@@ -25,7 +25,7 @@ try {
          JOIN device d ON d.device_id = r.device_id
          WHERE r.rental_status = 'Returned'
            AND r.returned_at IS NOT NULL
-           AND r.returned_at > r.end_time
+           AND r.returned_at >= r.end_time + INTERVAL '1 hour'
            AND r.late_fee_paid_at IS NULL
          ORDER BY r.returned_at DESC"
     );
@@ -37,6 +37,10 @@ try {
             $row['end_time'],
             $row['returned_at']
         );
+
+        if ($lateFee <= 0) {
+            continue;
+        }
 
         $result[] = [
             'rental_id' => (int) $row['rental_id'],

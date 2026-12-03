@@ -85,7 +85,6 @@ $initials = $initials ?: 'NP';
     <script src="/assets/js/shared/validation.js" defer></script>
     <script src="/assets/js/shared/image.js" defer></script>
     <script src="/assets/js/shared/orders.js" defer></script>
-    <script src="/assets/js/shared/rental-alerts.js" defer></script>
     <script src="<?= asset('/assets/js/account.js') ?>" defer></script>
 </head>
 

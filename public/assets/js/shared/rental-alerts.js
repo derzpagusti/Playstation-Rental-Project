@@ -6,7 +6,7 @@
  *  - less than 1 hour left   -> pop-up (once per rental)
  *  - overdue                 -> pop-up that cannot be closed. The customer can
  *    only open Time Remaining (and pay an extension): no ordering, no profile.
- *    Late fee: Rp 1.000 for every minute after the time is over.
+ *    Late fee: Rp 10.000 for every completed hour after the rental deadline.
  *
  * Demo: the timers run in the browser. Real deadlines must be kept by the server.
  */
@@ -134,24 +134,26 @@
   }
 
   var COPY = {
-    h4: {
-      tone: "bg-amber-100 text-amber-600",
-      icon: CLOCK_ICON,
-      title: "Your rental ends in less than 4 hours",
-      text: "Please return the unit to NovaPS, or extend your rental before the time runs out. After that, a late fee of Rp 1.000 per minute applies.",
-    },
-    h1: {
-      tone: "bg-orange-100 text-orange-700",
-      icon: CLOCK_ICON,
-      title: "Less than 1 hour left!",
-      text: "Return the unit now, or extend your rental. After the time is over, a late fee of Rp 1.000 per minute applies.",
-    },
-    over: {
-      tone: "bg-red-100 text-red-700",
-      icon: WARN_ICON,
-      title: "Your rental is overdue",
-      text: "Return the unit to NovaPS, or extend your rental and pay the late fee. Until then you can only view Time Remaining and you cannot order.",
-    },
+      h4: {
+          tone: "bg-amber-100 text-amber-600",
+          icon: CLOCK_ICON,
+          title: "Your rental ends in less than 4 hours",
+          text: "Please return the unit to NovaPS, or extend your rental before the deadline. A late fee of Rp10.000 applies for every completed hour of delay.",
+      },
+
+      h1: {
+          tone: "bg-orange-100 text-orange-700",
+          icon: CLOCK_ICON,
+          title: "Less than 1 hour left!",
+          text: "Return the unit now, or extend your rental before the deadline. Late fees apply once the delay reaches one full hour.",
+      },
+
+      over: {
+          tone: "bg-red-100 text-red-700",
+          icon: WARN_ICON,
+          title: "Your rental is overdue",
+          text: "Please return the unit to NovaPS. A late fee of Rp10.000 applies for every completed hour of delay.",
+      },
   };
 
   function open(kind, order) {
@@ -215,16 +217,16 @@
     clock.textContent = NovaPS.formatHMS(left);
     clock.className =
       "mt-4 font-display text-5xl font-bold " + NovaPS.rentalTone(left).text;
-    if (current.kind === "over") {
-      fineBox.textContent =
-        (current.waiting ? "Late fee paused at: " : "Late fee so far: ") +
-        NovaPS.money(NovaPS.rentals.fine(current.order)) +
-        " (" +
-        NovaPS.rentals.fineMinutes(current.order) +
-        " min × " +
-        NovaPS.money(NovaPS.FINE_PER_MIN) +
-        ")";
-    }
+      if (current.kind === "over") {
+          fineBox.textContent =
+              "Late fee so far: " +
+              NovaPS.money(NovaPS.rentals.fine(current.order)) +
+              " (" +
+              NovaPS.rentals.fineHours(current.order) +
+              " hour(s) × " +
+              NovaPS.money(NovaPS.FINE_PER_HOUR) +
+              ")";
+      }
   }
 
   /* ---------- banner on the pages an overdue customer may still use ---------- */

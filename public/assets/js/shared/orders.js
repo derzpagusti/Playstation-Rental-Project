@@ -27,7 +27,7 @@
   var PAY_WINDOW_MS = 5 * 60 * 1000;
   var DAY_MS = 24 * 60 * 60 * 1000;
   var HOUR_MS = 60 * 60 * 1000;
-  var FINE_PER_MIN = 1000; // late fee (Rp) per minute after the rental time is over
+  var FINE_PER_HOUR = 10000; // late fee (Rp) per minute after the rental time is over
 
   // Statuses that keep a unit busy
   var ACTIVE = ["not_paid", "pending", "shipped", "complete"];
@@ -53,7 +53,7 @@
   NovaPS.MAX_TOTAL_DAYS = 7; // rental + extensions together
   NovaPS.MAX_UNITS = 2;
   NovaPS.LOW_STOCK = 3;
-  NovaPS.FINE_PER_MIN = FINE_PER_MIN;
+  NovaPS.FINE_PER_HOUR = FINE_PER_HOUR;
   NovaPS.HOUR_MS = HOUR_MS;
 
   // Order statuses as customers see them
@@ -228,13 +228,14 @@
     return order.hold ? Math.min(now, order.hold.at) : now;
   }
 
-  function overdueMinutes(order) {
-    var late = nowFor(order) - dueOf(order);
-    return late > 0 ? Math.ceil(late / 60000) : 0; // every started minute counts
+  function overdueHours(order) {
+      var late = nowFor(order) - dueOf(order);
+
+      return Math.floor(Math.max(0, late) / HOUR_MS);
   }
 
   function fineOf(order) {
-    return overdueMinutes(order) * FINE_PER_MIN;
+      return overdueHours(order) * FINE_PER_HOUR;
   }
 
   function clearAlerts(orderId) {
@@ -440,7 +441,7 @@
         items: items,
         notes: "",
         fine: fine,
-        fineMinutes: overdueMinutes(parent),
+        fineHours: overdueHours(parent),
         total: total(items) + fine,
         status: "not_paid",
         createdAt: new Date(now).toISOString(),
@@ -610,12 +611,12 @@
         order.completedAt = now;
         order.dueAt = Date.now() + longestDays(order) * DAY_MS; // the rental starts now
       } else {
-        var late = overdueMinutes(order);
+        var late = overdueHours(order);
         order.status = "returned";
         order.returnedAt = now;
-        order.returnedLate = late > 0;
-        order.lateMinutes = late;
-        order.lateFee = late * FINE_PER_MIN; // to be collected from the customer
+        order.returnedLate = Date.parse(now) > dueOf(order);
+        order.lateHours = late;
+        order.lateFee = late * FINE_PER_HOUR; // to be collected from the customer
       }
       write(ORDERS_KEY, orders);
       return order;
@@ -630,7 +631,7 @@
       return dueOf(order) - nowFor(order);
     },
     fine: fineOf,
-    fineMinutes: overdueMinutes,
+    fineHours: overdueHours,
     // A paid extension that the admin has not verified yet (or null)
     pendingExtension: function (order) {
       return (
@@ -762,7 +763,9 @@
     if (data.fine) {
       rows.push({ divider: true });
       rows.push({
-        label: "Late fee (" + data.fineMinutes + " min)",
+        label: data.fineHours != null
+          ? "Late fee (" + data.fineHours + " hour(s))"
+          : "Late fee",
         value: NovaPS.money(data.fine),
         valueClass: "text-red-600",
       });

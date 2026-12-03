@@ -180,7 +180,7 @@ function expire_unpaid_bookings(PDO $pdo): void
     );
 }
 
-function calculate_late_fee(string $endTime, ?string $returnedAt = null, ?DateTimeImmutable $now = null): int
+function calculate_late_fee(string $endTime, ?string $returnedAt = null, ?DateTimeImmutable $now = null): int 
 {
     $deadline = new DateTimeImmutable($endTime);
 
@@ -188,9 +188,13 @@ function calculate_late_fee(string $endTime, ?string $returnedAt = null, ?DateTi
         ? new DateTimeImmutable($returnedAt)
         : ($now ?? new DateTimeImmutable('now'));
 
-    $lateSeconds = max(0, $actualTime->getTimestamp() - $deadline->getTimestamp());
+    $lateSeconds = max(
+        0,
+        $actualTime->getTimestamp() - $deadline->getTimestamp()
+    );
 
-    $lateHours = intdiv($lateSeconds + 3599, 3600);
+    // Denda hanya berlaku untuk setiap jam penuh.
+    $lateHours = intdiv($lateSeconds, 3600);
 
     return $lateHours * 10000;
 }
@@ -219,7 +223,7 @@ function customer_order_block_reason(PDO $pdo, int $customerId): ?string
                 WHERE b.customer_id = :customer_unpaid
                   AND r.rental_status = 'Returned'
                   AND r.returned_at IS NOT NULL
-                  AND r.returned_at > r.end_time
+                  AND r.returned_at >= r.end_time + INTERVAL '1 hour'
                   AND r.late_fee_paid_at IS NULL
             ) AS has_unpaid_fee"
     );

@@ -268,26 +268,37 @@ $tabs = [
                         <p class="text-[13px] text-slate-500">
                             Total <?= rental_money($rental['total_cost']) ?>
                         </p>
+                        <div
+                            class="mt-2"
+                            data-late-fee
+                            <?= $rental['late_fee'] <= 0 ? 'hidden' : '' ?>
+                        >
+                            <p class="text-sm font-semibold text-red-600">
+                                Late Fee:
+                                <span data-late-fee-amount>
+                                    <?= rental_money($rental['late_fee']) ?>
+                                </span>
+                            </p>
 
-                        <?php if ($rental['late_fee'] > 0): ?>
-                            <div class="mt-2">
-                                <p class="text-sm font-semibold text-red-600">
-                                    Late Fee: <?= rental_money($rental['late_fee']) ?>
+                            <?php if ($rental['late_fee_paid_at'] !== null): ?>
+
+                                <p class="text-xs text-green-600">
+                                    Late fee paid
                                 </p>
 
-                                <?php if ($rental['late_fee_paid_at'] !== null): ?>
-                                    <p class="text-xs text-green-600">
-                                        Late fee paid
-                                    </p>
+                            <?php else: ?>
 
-                                <?php else: ?>
-                                    <p class="text-xs text-red-500">
-                                        Late fee unpaid
-                                    </p>
-                                <?php endif; ?>
-                                
-                            </div>
-                        <?php endif; ?>
+                                <p class="text-xs text-red-500">
+                                    Late fee unpaid
+                                </p>
+
+                            <?php endif; ?>
+
+                            <p class="mt-1 text-xs text-slate-500">
+                                Rp10.000 per completed hour of delay.
+                            </p>
+                        </div>
+
                         <p class="text-[12px] text-slate-400">
                             Booking:
                             <?= rental_escape($rental['booking_code']) ?>

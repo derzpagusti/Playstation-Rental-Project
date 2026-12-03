@@ -301,6 +301,37 @@
         });
     });
 
+    function updateLateFee(card) {
+        //Denda rental yang sudah dikembalikan tidak berubah
+        if (card.dataset.status === "Returned") {
+            return;
+        }
+
+        const feeContainer = card.querySelector("[data-late-fee]");
+
+        const feeAmount = card.querySelector("[data-late-fee-amount]");
+
+        if (!feeContainer || !feeAmount) {
+            return;
+        }
+
+        const endTimestamp = Number(card.dataset.end);
+
+        const overdueSeconds = Math.max(0, nowSeconds() - endTimestamp);
+
+        const lateHours = Math.floor(overdueSeconds / 3600);
+
+        const lateFee = lateHours * 10000;
+
+        feeContainer.hidden = lateFee <= 0;
+
+        feeAmount.textContent = new Intl.NumberFormat("id-ID", {
+            style: "currency",
+            currency: "IDR",
+            maximumFractionDigits: 0
+        }).format(lateFee);
+    }
+
     function tick() {
         let newlyOverdue = false;
 
@@ -309,6 +340,7 @@
 
             updateClock(card);
             updateProgress(card);
+            updateLateFee(card);
 
             if (
                 previousStatus === "Rented" &&

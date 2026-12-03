@@ -46,10 +46,10 @@
   }
 
   function estimatedLateFee(rental) {
-    const overdueMs = Math.max(0, -timeLeft(rental));
-    const lateHours = Math.ceil(overdueMs / HOUR);
+      const overdueMs = Math.max(0, -timeLeft(rental));
+      const lateHours = Math.floor(overdueMs / HOUR);
 
-    return lateHours * 10000;
+      return lateHours * 10000;
   }
 
   function formatDuration(ms) {
