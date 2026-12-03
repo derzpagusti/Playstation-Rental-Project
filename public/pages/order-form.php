@@ -157,34 +157,6 @@ foreach ($devices as $device) {
 
         </div>
 
-          <!-- Pilihan sumber alamat pengiriman -->
-          <fieldset class="mb-4">
-            <legend class="mb-2 text-base font-semibold">
-              Metode Penentuan Alamat Pengiriman
-            </legend>
-
-            <div class="grid gap-2">
-              <label class="flex cursor-pointer items-center gap-3 rounded-md border border-slate-200 p-3">
-                <input
-                  type="radio"
-                  name="delivery_mode"
-                  value="address"
-                  checked
-                />
-                <span>Gunakan alamat teks</span>
-              </label>
-
-              <label class="flex cursor-pointer items-center gap-3 rounded-md border border-slate-200 p-3">
-                <input
-                  type="radio"
-                  name="delivery_mode"
-                  value="map"
-                />
-                <span>Gunakan titik lokasi pada peta</span>
-              </label>
-            </div>
-          </fieldset>
-
           <div data-field class="group/field mb-3">
             <label
               for="address"
@@ -208,8 +180,34 @@ foreach ($devices as $device) {
               id="delivery-address-hint"
               class="mt-1 text-xs text-slate-500"
             >
-              Alamat My Profile digunakan sebagai default.
-              Kamu boleh mengubahnya untuk pesanan ini.
+              Tuliskan alamat pengiriman secara lengkap.
+              Titik pada peta akan menjadi tujuan utama pengiriman.
+            </p>
+          </div>
+
+          <div data-field class="group/field mb-3">
+            <label
+              for="landmark"
+              id="landmark-label"
+              class="mb-1 block text-base"
+            >
+              Patokan Tambahan (Opsional)
+            </label>
+
+            <input
+              type="text"
+              id="landmark"
+              name="landmark"
+              maxlength="300"
+              class="field-input h-10"
+              placeholder="Contoh: Kos Melati, pagar hitam"
+            />
+
+            <p
+              id="landmark-hint"
+              class="mt-1 text-xs text-slate-500"
+            >
+              Berikan patokan agar kurir mudah menemukan lokasi.
             </p>
           </div>
 
@@ -221,8 +219,7 @@ foreach ($devices as $device) {
             </h3>
             <p class="mb-3 text-sm text-slate-500">
               Klik peta, geser pin, atau gunakan lokasi perangkat.
-              Memilih pin akan otomatis menjadikan titik peta
-              sebagai tujuan utama pengiriman.
+              Titik pada peta WAJIB dipilih sebagai tujuan pengiriman.
             </p>
 
             <div id="delivery-map" class="w-full rounded-lg border-slate-200" aria-label="Peta lokasi pengiriman"></div>
@@ -231,7 +228,7 @@ foreach ($devices as $device) {
               <button type="button" id="clear-delivery-pin" class="btn border border-slate-300 px-4 py-2 text-sm">Hapus pin</button>
             </div>
 
-            <p id="delivery-location-status" role="status" aria-live="polite" class="mt-2 text-sm text-slate-600">Belum ada titik pengiriman yang dipilih</p>
+            <p id="delivery-location-status" role="status" aria-live="polite" class="mt-2 text-sm text-slate-600">Belum ada titik pengiriman yang dipilih (WAJIB)</p>
             <p id="delivery-coordinates" class="mt-1 text-xs text-slate-500"></p>
 
             <input type="hidden" id="delivery-latitude" name="delivery_latitude">

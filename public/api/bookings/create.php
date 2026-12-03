@@ -18,10 +18,10 @@ if ($customerId === false || $customerId === null) {
 
 $input = read_json_body();
 
-$deliveryMode = $input['delivery_mode'] ?? 'legacy';
+$deliveryMode = $input['delivery_mode'] ?? 'map';
 
-if (!in_array($deliveryMode, ['address', 'map' , 'legacy'], true)) {
-    json_error('VALIDATION_ERROR', 'Metode lokasi pengiriman tidak valid', 422);
+if ($deliveryMode !== 'map') {
+    json_error('VALIDATION_ERROR', 'Metode lokasi pengiriman tidak valid. Harus menggunakan peta.', 422);
 }
 
 
@@ -41,6 +41,22 @@ if ($hasCustomAddress) {
     }
 }
 
+// Landmark/patokan tambahan
+$hasCustomLandmark = array_key_exists('delivery_landmark', $input);
+$deliveryLandmark = $input['delivery_landmark'] ?? null;
+
+if ($hasCustomLandmark && !is_string($deliveryLandmark)) {
+    json_error('VALIDATION_ERROR', 'Patokan tambahan harus berupa teks', 422);
+}
+
+if ($hasCustomLandmark) {
+    $deliveryLandmark = trim($deliveryLandmark);
+
+    if (mb_strlen($deliveryLandmark) > 300) {
+        json_error('VALIDATION_ERROR', 'Patokan tambahan maksimal 300 karakter', 422);
+    }
+}
+
 $latitude = $input['delivery_latitude'] ?? null;
 $longitude = $input['delivery_longitude'] ?? null;
 
@@ -53,6 +69,11 @@ if ($hasLatitude !== $hasLongitude) {
 }
 
 $hasCoordinates = $hasLatitude && $hasLongitude;
+
+// Koordinat WAJIB ada (mode peta selalu)
+if (!$hasCoordinates) {
+    json_error('DELIVERY_LOCATION_REQUIRED', 'Pilih titik lokasi pengiriman pada peta', 422);
+}
 
 if ($hasCoordinates) {
     if (
@@ -67,16 +88,6 @@ if ($hasCoordinates) {
     ) {
         json_error('VALIDATION_ERROR', 'Koordinat lokasi pengiriman tidak valid', 422);
     }
-}
-
-//Mode alamat teks tidak boleh membawa koordianat supaya tidak ada dua tujuan yang berbeda
-if ($deliveryMode === 'address' && $hasCoordinates) {
-    json_error('VALIDATION_ERROR', 'Mode alamat tidak boleh menyertakan koordinat', 422);
-}
-
-//Mode peta wajib memiliki titik lokasi
-if ($deliveryMode === 'map' && !$hasCoordinates) {
-    json_error('DELIVERY_LOCATION_REQUIRED', 'Pilih titik lokasi pengiriman pada peta', 422);
 }
 // c. Validasi start_time (Wajib, format YYYY-MM-DDTHH:MM:SS, maksimal 5 menit di masa lalu)
 $timeZone = new DateTimeZone('Asia/Jakarta');
@@ -208,48 +219,17 @@ try {
 
     $profileAddress = trim((string) ($user['address'] ?? ''));
 
-    if ($deliveryMode === 'map') {
-        // Koordinat menjadi sumber utama tujuan pengiriman.
-        // Teks hanya patokan tambahan, bukan alamat profil.
-        $landmark = $hasCustomAddress
-            ? $deliveryAddress
-            : '';
+    // Mode peta selalu wajib - koordinat adalah tujuan utama, landmark sebagai patokan
+    $landmark = $hasCustomLandmark
+        ? $deliveryLandmark
+        : '';
 
-        $addressSnapshot = $landmark !== ''
-            ? 'Lokasi pin - Patokan: ' . $landmark
-            : 'Titik pengiriman dipilih melalui peta';
+    $addressSnapshot = $landmark !== ''
+        ? 'Lokasi pin - Patokan: ' . $landmark
+        : 'Titik pengiriman dipilih melalui peta';
 
-    } elseif ($deliveryMode === 'address') {
-        // Alamat yang customer isi secara eksplisit.
-        $addressSnapshot = $hasCustomAddress
-            ? $deliveryAddress
-            : '';
-
-    } else {
-        // Kompatibilitas dengan versi checkout lama.
-        $addressSnapshot = $hasCustomAddress
-            ? $deliveryAddress
-            : $profileAddress;
-
-        if ($addressSnapshot === '' && $hasCoordinates) {
-            $addressSnapshot =
-                'Titik pengiriman dipilih melalui peta';
-        }
-    }
-
-    if ($addressSnapshot === '') {
-        $pdo->rollBack();
-
-        json_error(
-            'DELIVERY_LOCATION_REQUIRED',
-            'Isi alamat pengiriman atau pilih titik pada peta',
-            422
-        );
-    }
-
-    // Koordinat disimpan hanya jika menggunakan mode peta
-    // atau format lama yang masih menyertakan titik lokasi.
-    $saveCoordinates = $hasCoordinates && $deliveryMode !== 'address';
+    // Koordinat selalu disimpan karena mode peta wajib
+    $saveCoordinates = $hasCoordinates;
 
     $unpaidBooking = get_unpaid_booking($pdo, $customerId);
 
@@ -466,9 +446,10 @@ try {
         'data' => [
             'booking_code'   => $bookingCode,
             'address_snapshot' => $addressSnapshot,
-            'delivery_mode' => $deliveryMode,
-            'delivery_latitude' => $saveCoordinates ? (float) $latitude : null,
-            'delivery_longitude' => $saveCoordinates ? (float) $longitude : null,
+            'delivery_mode' => 'map',
+            'delivery_landmark' => $landmark,
+            'delivery_latitude' => (float) $latitude,
+            'delivery_longitude' => (float) $longitude,
             'start_time' => $startDt->format('Y-m-d\TH:i:sP'),
             'payment_method' => $paymentMethod,
             'total_cost'     => $grandTotal,

@@ -97,7 +97,7 @@
       `Latitude: ${latitudeInput.value} | ` +
       `Longitude: ${longitudeInput.value}`;
 
-    setStatus("Titik pengiriman dipilih. Pastikan lokasinya benar.");
+    setStatus("Titik pengiriman dipilih. Pastikan lokasinya benar. (WAJIB)");
 
     if (zoom) {
       map.setView(position, 17);
@@ -166,7 +166,7 @@
     latitudeInput.dispatchEvent(new Event("change", {bubbles: true}));
     longitudeInput.dispatchEvent(new Event("change", {bubbles: true}));
 
-    setStatus("Pin dihapus. Gunakan alamat teks atau pilih titik baru.");
+    setStatus("Pin dihapus. Wajib memilih titik pengiriman pada peta.");
   });
 
   // Agar peta tampil benar saat layout selesai dihitung.

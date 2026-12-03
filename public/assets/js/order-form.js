@@ -16,12 +16,9 @@
   const summary = document.getElementById("summary");
   const summaryRows = document.getElementById("summary-rows");
   const deliveryAddress = document.getElementById("address");
+  const deliveryLandmark = document.getElementById("landmark");
   const deliveryLatitude = document.getElementById("delivery-latitude");
   const deliveryLongitude = document.getElementById("delivery-longitude");
-
-  const deliveryModeInputs = form.querySelectorAll('input[name="delivery_mode"]');
-  const addressLabel = document.getElementById("delivery-address-label");
-  const addressHint = document.getElementById("delivery-address-hint");
 
   if (!form || !template) {
     console.error("Elemen Order Form tidak lengkap.", {
@@ -51,59 +48,6 @@
 
   let addressDraft = deliveryAddress.value;
   let mapDraft = "";
-
-  function getDeliveryMode() {
-    return form.querySelector(
-      'input[name="delivery_mode"]:checked'
-    )?.value || "address";
-  }
-
-  function switchDeliveryMode(nextMode) {
-    const currentMode = getDeliveryMode();
-
-    // Simpan draft masing-masing mode.
-    if (currentMode !== nextMode) {
-      if (currentMode === "address") {
-        addressDraft = deliveryAddress.value;
-      } else {
-        mapDraft = deliveryAddress.value;
-      }
-
-      deliveryModeInputs.forEach(radio => {
-        radio.checked = radio.value === nextMode;
-      });
-
-      deliveryAddress.value =
-        nextMode === "map" ? mapDraft : addressDraft;
-    }
-
-    const isMapMode = nextMode === "map";
-
-    addressLabel.textContent = isMapMode
-      ? "Patokan Tambahan (Opsional)"
-      : "Alamat Pengiriman";
-
-    deliveryAddress.placeholder = isMapMode
-      ? "Contoh: Kos Melati, pagar hitam"
-      : "Masukkan alamat pengiriman";
-
-    addressHint.textContent = isMapMode
-      ? "Pin pada peta adalah tujuan utama. " +
-        "Isi patokan tambahan jika diperlukan."
-      : "Alamat ini akan digunakan sebagai tujuan " +
-        "pengiriman tanpa koordinat pin.";
-
-    refresh();
-  }
-
-  // Customer mengganti pilihan secara manual.
-  deliveryModeInputs.forEach(radio => {
-    radio.addEventListener("change", () => {
-      if (radio.checked) {
-        switchDeliveryMode(radio.value);
-      }
-    });
-  });
 
   async function getAPI(path) {
     const response = await fetch(`${API_BASE}/${path}`, {
@@ -333,9 +277,10 @@ function loadIdentityPreview() {
           NovaPS.summaryRows({
             customer: {
               fullname: customer?.full_name || "-",
-              address: getDeliveryMode() === "map" ? 
-                ("Titik lokasi pada peta" + (deliveryAddress.value.trim() ? " — " + deliveryAddress.value.trim() : "")) 
-                    : (deliveryAddress.value.trim() || "-")
+              address: "Titik lokasi pada peta" +
+                (deliveryLandmark && deliveryLandmark.value.trim()
+                  ? " — " + deliveryLandmark.value.trim()
+                  : "")
             },
             items: validItems.map(item => ({
               unit: item.unit,
@@ -351,11 +296,8 @@ function loadIdentityPreview() {
 
     const hasDeliveryPin = deliveryLatitude.value !== "" && deliveryLongitude.value !== "";
 
-  const deliveryMode = getDeliveryMode();
-
-  const validDelivery = deliveryMode === "map"
-    ? hasDeliveryPin
-    : hasDeliveryAddress;
+  // Pin pada peta selalu wajib sebagai tujuan pengiriman.
+  const validDelivery = hasDeliveryPin;
 
   const valid =
       customer.identity_doc_uploaded &&
@@ -377,17 +319,10 @@ function loadIdentityPreview() {
 
   deliveryAddress.addEventListener("input", refresh);
 
-  function onDeliveryPinChange() {
-    const hasPin =
-      deliveryLatitude.value !== "" &&
-      deliveryLongitude.value !== "";
+  deliveryLandmark.addEventListener("input", refresh);
 
-    // Klik peta atau GPS otomatis mengaktifkan mode peta.
-    if (hasPin && getDeliveryMode() !== "map") {
-      switchDeliveryMode("map");
-    } else {
-      refresh();
-    }
+  function onDeliveryPinChange() {
+    refresh();
   }
 
   deliveryLatitude.addEventListener(
@@ -462,9 +397,6 @@ function loadIdentityPreview() {
 
       console.log("Device terpilih:", items);
 
-      const deliveryMode = getDeliveryMode();
-      const address = deliveryAddress.value.trim();
-
       const latitudeText = deliveryLatitude.value;
       const longitudeText = deliveryLongitude.value;
 
@@ -472,13 +404,7 @@ function loadIdentityPreview() {
         latitudeText !== "" &&
         longitudeText !== "";
 
-      if (deliveryMode === "address" && !address) {
-        throw new Error(
-          "Alamat pengiriman wajib diisi."
-        );
-      }
-
-      if (deliveryMode === "map" && !hasPin) {
+      if (!hasPin) {
         throw new Error(
           "Pilih titik pengiriman pada peta terlebih dahulu."
         );
@@ -494,17 +420,14 @@ function loadIdentityPreview() {
 
       const payload = {
         payment_method: paymentMethod,
-        delivery_mode: deliveryMode,
-        delivery_address: address,
+        delivery_mode: "map",
+        delivery_address: deliveryAddress.value.trim(),
+        delivery_landmark: deliveryLandmark.value.trim(),
+        delivery_latitude: Number(latitudeText),
+        delivery_longitude: Number(longitudeText),
         additional_notes: notes,
         items
       };
-
-      // Koordinat hanya dikirim untuk mode peta.
-      if (deliveryMode === "map") {
-        payload.delivery_latitude = Number(latitudeText);
-        payload.delivery_longitude = Number(longitudeText);
-      }
 
       const booking = await postAPI(
         "bookings/create.php",
