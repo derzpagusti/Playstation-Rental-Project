@@ -13,6 +13,7 @@ CREATE TABLE booking (
             )
         ),
     shipped_at              TIMESTAMPTZ,
+    shipping_cost           INTEGER NOT NULL DEFAULT 0,
     completed_at            TIMESTAMPTZ,
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     cancel_reason           VARCHAR(255),
