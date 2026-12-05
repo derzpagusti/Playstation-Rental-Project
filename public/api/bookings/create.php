@@ -296,12 +296,14 @@ try {
     $stmtBooking = $pdo->prepare(
         "INSERT INTO booking (
         customer_id,
+        scheduled_at,
         address_snapshot,
         delivery_latitude,
         delivery_longitude,
         additional_notes
     )VALUES (
         :customer_id,
+        :scheduled_at,
         :address_snapshot,
         :delivery_latitude,
         :delivery_longitude,

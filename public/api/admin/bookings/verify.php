@@ -255,22 +255,22 @@ try {
         );
     }
 
-    // 7. Catat admin yang memverifikasi booking.
+    // 7. Konfirmasi booking setelah pembayaran diverifikasi.
     $stmt = $pdo->prepare(
         "UPDATE booking
-         SET staff_id = :staff_id,
-            fulfillment_status = 'Shipped',
-            shipped_at = NOW()
-         WHERE booking_id = :booking_id
-            AND fulfillment_status = 'Pending'"
+     SET staff_id = :staff_id,
+         fulfillment_status = 'Confirmed'
+     WHERE booking_id = :booking_id
+       AND fulfillment_status = 'Pending'"
     );
+
     $stmt->execute([
         'staff_id' => (int) $auth['user_id'],
         'booking_id' => $bookingId
     ]);
 
     if ($stmt->rowCount() !== 1) {
-        throw new RuntimeException('Gagal mengubah status pesanan menjadi Shipped');
+        throw new RuntimeException('Gagal mengubah status pesanan menjadi Confirmed');
     }
 
     $pdo->commit();
@@ -282,7 +282,7 @@ try {
             'booking_code' => $booking['booking_code'],
             'identity_doc_verified' => true,
             'payment_status' => 'Paid',
-            'fulfillment_status' => 'Shipped',
+            'fulfillment_status' => 'Confirmed',
             'verified_by' => $auth['full_name'],
             'items' => array_map(
                 static fn(array $rental): array => [

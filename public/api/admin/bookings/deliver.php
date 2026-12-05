@@ -35,12 +35,17 @@ try {
 
     // Kunci booking agar tidak bisa diproses dua kali.
     $stmt = $pdo->prepare(
-        "SELECT b.booking_id, b.booking_code,
-                b.fulfillment_status, p.payment_status
-         FROM booking b
-         JOIN payment p ON p.booking_id = b.booking_id
-         WHERE b.booking_id = :booking_id
-         FOR UPDATE OF b, p"
+        "SELECT
+        b.booking_id,
+        b.booking_code,
+        b.fulfillment_status,
+        b.scheduled_at,
+        p.payment_status
+     FROM booking b
+     JOIN payment p
+        ON p.booking_id = b.booking_id
+     WHERE b.booking_id = :booking_id
+     FOR UPDATE OF b, p"
     );
 
     $stmt->execute(['booking_id' => $bookingId]);
@@ -122,7 +127,30 @@ try {
     $stmt = $pdo->query(
         "SELECT date_trunc('second', clock_timestamp()) AS activated_at"
     );
+
     $activatedAt = $stmt->fetchColumn();
+
+    // Pre-order tidak dapat diaktifkan sebelum jadwal rental.
+    if ($booking['scheduled_at'] !== null) {
+
+        $scheduledAt = new DateTimeImmutable(
+            $booking['scheduled_at']
+        );
+
+        $actualStart = new DateTimeImmutable(
+            $activatedAt
+        );
+
+        if ($actualStart < $scheduledAt) {
+            $pdo->rollBack();
+
+            json_error(
+                'RENTAL_TOO_EARLY',
+                'Rental belum dapat dimulai sebelum jadwal pre-order',
+                409
+            );
+        }
+    }
 
     // Periksa bentrok dengan booking lain jika jadwal
     // digeser ke waktu penerimaan sesungguhnya.
@@ -152,7 +180,7 @@ try {
                       other_b.fulfillment_status = 'Shipped'
                       AND other_p.payment_status = 'Paid'
                   )
-                  OR other_r.rental_status = 'Overdue'
+                  OR other_r.rental_status = IN ('Rented', 'Overdue')
                   OR (
                       other_r.rental_status = 'Rented'
                       AND other_r.end_time < clock_timestamp()
@@ -252,6 +280,7 @@ try {
             'booking_code' => $booking['booking_code'],
             'payment_status' => 'Paid',
             'fulfillment_status' => 'Complete',
+            'scheduled_at' => $booking['scheduled_at'],
             'completed_at' => $activatedAt,
             'items' => $activated
         ]
