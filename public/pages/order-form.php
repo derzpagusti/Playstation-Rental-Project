@@ -999,51 +999,361 @@ foreach ($devices as $device) {
 
       </section>
 
-      <section class="mt-6 rounded-lg border border-slate-200 bg-white p-6">
-        <h2 class="mb-3 font-display text-base font-bold text-black">
-          Payment Method
-        </h2>
+        <!-- Payment & Checkout -->
+        <section class="novaps-checkout-section mt-6 rounded-lg border border-slate-200 bg-white p-6">
 
-        <fieldset>
-          <legend class="mb-3 text-sm text-slate-500">
-            Pilih metode pembayaran untuk pesanan ini.
-          </legend>
+            <h2 class="font-display font-bold text-black">
+                Payment &amp; Checkout
+            </h2>
 
-          <div class="novaps-payment-options grid gap-3">
-            <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-300 p-4 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
-              <input
-                type="radio"
-                name="payment_method"
-                value="QRIS"
-                checked
-                required
-              />
-              <span>
-                <strong class="block">QRIS</strong>
-                <span class="text-sm text-slate-500">
-                  Bayar melalui QRIS dan unggah bukti pembayaran.
-                </span>
-              </span>
-            </label>
+            <p class="novaps-checkout-description">
+                Choose your preferred payment method and review
+                your order before checkout.
+            </p>
 
-            <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-300 p-4 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
-              <input
-                type="radio"
-                name="payment_method"
-                value="Cash"
-                required
-              />
-              <span>
-                <strong class="block">Cash</strong>
-                <span class="text-sm text-slate-500">
-                  Bayar tunai kepada staff. Pesanan menunggu
-                  pembayaran dan verifikasi admin.
-                </span>
-              </span>
-            </label>
-          </div>
-        </fieldset>
-      </section>
+            <div class="novaps-checkout-layout">
+
+                <!-- Left Column: Payment Method -->
+                <div class="novaps-checkout-left">
+
+                    <fieldset class="novaps-payment-fieldset">
+
+                        <legend class="novaps-checkout-heading">
+                            Payment Method
+                        </legend>
+
+                        <div class="novaps-payment-grid">
+
+                            <!-- QRIS -->
+                            <label class="novaps-payment-card">
+
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="QRIS"
+                                    checked
+                                    required
+                                />
+
+                                <div class="novaps-payment-card-header">
+
+                                    <div class="novaps-payment-icon">
+
+                                        <svg
+                                            width="24"
+                                            height="24"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="1.7"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <rect x="3" y="3" width="6" height="6" rx="1"/>
+                                            <rect x="15" y="3" width="6" height="6" rx="1"/>
+                                            <rect x="3" y="15" width="6" height="6" rx="1"/>
+                                            <path d="M15 15h3v3h3v3h-6v-6Z"/>
+                                            <path d="M12 3v3M3 12h3M12 12h3M12 18v3M18 12h3"/>
+                                        </svg>
+
+                                    </div>
+
+                                    <div class="novaps-payment-name">
+                                        <strong>QRIS</strong>
+                                        <span>Digital Payment</span>
+                                    </div>
+
+                                    <span
+                                        class="novaps-payment-indicator"
+                                        aria-hidden="true"
+                                    ></span>
+
+                                </div>
+
+                                <p>
+                                    Scan the QR code and upload your
+                                    payment proof for verification.
+                                </p>
+
+                            </label>
+
+                            <!-- Cash -->
+                            <label class="novaps-payment-card">
+
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="Cash"
+                                    required
+                                />
+
+                                <div class="novaps-payment-card-header">
+
+                                    <div class="novaps-payment-icon">
+
+                                        <svg
+                                            width="24"
+                                            height="24"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="1.7"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <rect x="2" y="5" width="20" height="14" rx="2"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                            <path d="M6 12h.01M18 12h.01"/>
+                                        </svg>
+
+                                    </div>
+
+                                    <div class="novaps-payment-name">
+                                        <strong>Cash</strong>
+                                        <span>Cash Payment</span>
+                                    </div>
+
+                                    <span
+                                        class="novaps-payment-indicator"
+                                        aria-hidden="true"
+                                    ></span>
+
+                                </div>
+
+                                <p>
+                                    Pay directly to NovaPS staff.
+                                    Your order requires payment confirmation.
+                                </p>
+
+                            </label>
+
+                        </div>
+
+                    </fieldset>
+
+                    <!-- Dynamic Payment Instructions -->
+                    <div class="novaps-payment-instructions">
+
+                        <div class="novaps-payment-instructions-icon">
+
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.7"
+                                aria-hidden="true"
+                            >
+                                <circle cx="12" cy="12" r="9"/>
+                                <path d="M12 11v5M12 8h.01"/>
+                            </svg>
+
+                        </div>
+
+                        <div>
+
+                            <strong>Payment Instructions</strong>
+
+                            <p id="payment-instructions" aria-live="polite">
+                                You will be redirected to the QRIS payment
+                                page after checkout. Upload your payment
+                                proof before the payment deadline.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+                <!-- End Left Column -->
+
+
+                <!-- Right Column: Order Summary -->
+                <div
+                    id="summary"
+                    class="novaps-checkout-right"
+                >
+
+                    <div class="novaps-summary-header">
+
+                        <h3 class="novaps-checkout-heading">
+                            Order Summary
+                        </h3>
+
+                        <span id="summary-count">
+                            0 units
+                        </span>
+
+                    </div>
+
+                    <!-- Empty State -->
+                    <div
+                        id="summary-empty"
+                        class="novaps-summary-empty"
+                    >
+
+                        <svg
+                            width="30"
+                            height="30"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M6 7h12l2 14H4L6 7Z"/>
+                            <path d="M9 9V5a3 3 0 0 1 6 0v4"/>
+                        </svg>
+
+                        <strong>No rental units selected</strong>
+
+                        <p>
+                            Add a PlayStation console to your order.
+                        </p>
+
+                    </div>
+
+                    <!-- Rental Items -->
+                    <div
+                        id="summary-rows"
+                        class="novaps-summary-items"
+                    ></div>
+
+                    <!-- Price Breakdown -->
+                    <div class="novaps-summary-breakdown">
+
+                        <div class="novaps-summary-line">
+
+                            <span>Rental Subtotal</span>
+
+                            <strong id="summary-subtotal">
+                                Rp0
+                            </strong>
+
+                        </div>
+
+                        <div class="novaps-summary-line">
+
+                            <span>Payment Method</span>
+
+                            <strong id="summary-payment-method">
+                                QRIS
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Total Rental Cost -->
+                    <div class="novaps-summary-total">
+
+                        <div>
+
+                            <span>Rental Total</span>
+
+                            <small>Delivery fee not included.</small>
+
+                        </div>
+
+                        <strong id="summary-total">
+                            Rp0
+                        </strong>
+
+                    </div>
+
+                    <!-- Checkout Requirements -->
+                    <div class="novaps-checkout-checklist">
+
+                        <div
+                            class="novaps-checkout-check"
+                            id="check-rental"
+                            data-ready="false"
+                        >
+                            <span
+                                class="novaps-check-symbol"
+                                aria-hidden="true"
+                            ></span>
+
+                            <span>
+                                <span>Rental units selected</span>
+                                <small class="novaps-check-state">
+                                    Required
+                                </small>
+                            </span>
+                        </div>
+
+                        <div
+                            class="novaps-checkout-check"
+                            id="check-identity"
+                            data-ready="false"
+                        >
+                            <span
+                                class="novaps-check-symbol"
+                                aria-hidden="true"
+                            ></span>
+
+                            <span>
+                                <span>Identity document completed</span>
+                                <small class="novaps-check-state">
+                                    Required
+                                </small>
+                            </span>
+                        </div>
+
+                        <div
+                            class="novaps-checkout-check"
+                            id="check-delivery"
+                            data-ready="false"
+                        >
+                            <span
+                                class="novaps-check-symbol"
+                                aria-hidden="true"
+                            ></span>
+
+                            <span>
+                                <span>Delivery location selected</span>
+                                <small class="novaps-check-state">
+                                    Required
+                                </small>
+                            </span>
+                        </div>
+
+                    </div>
+
+                    <!-- Error Message -->
+                    <p
+                        id="form-error"
+                        class="novaps-checkout-error"
+                        role="alert"
+                    ></p>
+
+                    <!-- Checkout Button -->
+                    <button
+                        type="submit"
+                        id="checkout"
+                        class="novaps-checkout-button"
+                        disabled
+                    >
+                        Proceed to Payment
+                    </button>
+
+                    <p
+                        id="checkout-hint"
+                        class="novaps-checkout-hint"
+                        aria-live="polite"
+                    ></p>
+
+                </div>
+                <!-- End Right Column -->
+
+            </div>
+
+        </section>
 
         <section
           id="summary"
