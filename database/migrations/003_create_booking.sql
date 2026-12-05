@@ -7,11 +7,13 @@ CREATE TABLE booking (
     fulfillment_status      VARCHAR(20) NOT NULL DEFAULT 'Pending'
         CHECK (fulfillment_status IN (
                 'Pending',
+                'Confirmed',
                 'Shipped',
                 'Complete',
                 'Cancelled'
             )
         ),
+    scheduled_at            TIMESTAMPTZ,
     shipped_at              TIMESTAMPTZ,
     shipping_cost           INTEGER NOT NULL DEFAULT 0,
     completed_at            TIMESTAMPTZ,
