@@ -76,6 +76,7 @@ if (isset($_GET['fulfillment_status'])) {
 
     $allowedFulfillmentStatuses = [
         'Pending',
+        'Confirmed',
         'Shipped',
         'Complete',
         'Cancelled'
@@ -206,6 +207,10 @@ try {
                     u.full_name,
                     u.phone,
                     b.fulfillment_status,
+                    to_char(
+                        b.scheduled_at,
+                        'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM'
+                    ) AS scheduled_at,
 
                     to_char(
                         b.created_at,
@@ -362,6 +367,7 @@ try {
 
             'fulfillment_status' => $row['fulfillment_status'],
             'created_at' => $row['created_at'],
+            'scheduled_at' => $row['scheduled_at'],
             'shipped_at' => $row['shipped_at'],
             'completed_at' => $row['completed_at'],
 

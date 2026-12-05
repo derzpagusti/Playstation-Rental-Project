@@ -180,10 +180,10 @@ try {
                       other_b.fulfillment_status = 'Shipped'
                       AND other_p.payment_status = 'Paid'
                   )
-                  OR other_r.rental_status = IN ('Rented', 'Overdue')
+                  OR other_r.rental_status IN ('Rented', 'Overdue')
                   OR (
-                      other_r.rental_status = 'Rented'
-                      AND other_r.end_time < clock_timestamp()
+                      other_r.start_time < CAST(:new_ennd AS TIMESTAMPTZ)
+                      AND other_r.end_time > CAST(:new_start AS TIMESTAMPTZ)
                   )
                   OR (
                       other_r.start_time <

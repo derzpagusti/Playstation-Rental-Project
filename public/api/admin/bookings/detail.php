@@ -60,6 +60,10 @@ try {
             b.additional_notes,
             b.cancel_reason,
             to_char(
+                b.scheduled_at,
+                'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM'
+            ) AS scheduled_at,
+            to_char(
                 b.created_at,
                 'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM'
             ) AS created_at,
@@ -262,9 +266,34 @@ try {
         && $paymentReady
         && $allBooked;
 
+    $scheduledAt = $booking['scheduled_at'] !== null
+        ? new DateTimeImmutable($booking['scheduled_at'])
+        : null;
+
+    $now = new DateTimeImmutable(
+        'now',
+        new DateTimeZone('Asia/Jakarta')
+    );
+
+    $shippingAvailableAt = $scheduledAt?->modify('-1 hour');
+
+    $shippingTimeReady =
+        $shippingAvailableAt === null ||
+        $now >= $shippingAvailableAt;
+
+    $deliveryTimeReady =
+        $scheduledAt === null ||
+        $now >= $scheduledAt;
+
+    $canShip = $booking['fulfillment_status'] === 'Confirmed'
+        && $booking['payment_status'] === 'Paid'
+        && $allBooked
+        && $shippingTimeReady;
+
     $canDeliver = $booking['fulfillment_status'] === 'Shipped'
         && $booking['payment_status'] === 'Paid'
-        && $allBooked;
+        && $allBooked
+        && $deliveryTimeReady;
 
     $canReject = $booking['fulfillment_status'] === 'Pending'
         &&  (($booking['payment_method'] === 'QRIS' && $booking['payment_status'] === 'AwaitingVerification') || 
@@ -282,6 +311,8 @@ try {
             'delivery_latitude' => $booking['delivery_latitude'] !== null ? (float) $booking['delivery_latitude'] : null,
             'delivery_longitude' => $booking['delivery_longitude'] !== null ? (float) $booking['delivery_longitude'] : null,
             'fulfillment_status' => $booking['fulfillment_status'],
+            'scheduled_at' => $booking['scheduled_at'],
+            'shipping_available_at' => $shippingAvailableAt?->format(DATE_ATOM),
             'shipped_at' => $booking['shipped_at'],
             'completed_at' => $booking['completed_at'],
             'cancel_reason' => $booking['cancel_reason'],
@@ -322,6 +353,7 @@ try {
                 'payment_proof_uploaded' => $proofUploaded,
                 'payment_verified' => $paymentVerified,
                 'can_verify' => $canVerify,
+                'can_ship' => $canShip,
                 'can_deliver' => $canDeliver,
                 'can_reject' => $canReject
             ],
