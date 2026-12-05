@@ -111,7 +111,7 @@ foreach ($devices as $device) {
 
       <form id="order-form" method="post" novalidate>
       <!-- Rental Details -->
-      <section class="novaps-rental-section mt-6 rounded-lg border border-slate-200 bg-white p-6">
+      <section class="novaps-rental-section rounded-lg border border-slate-200 bg-white p-6">
 
           <h2 class="font-display font-bold text-black">
               Rental Details
@@ -330,6 +330,8 @@ foreach ($devices as $device) {
 
           </div>
 
+        </div>
+        <!-- End Rental Left -->                 
           <div class="novaps-rental-right">
 
           <!-- Shopping Cart -->
@@ -441,7 +443,7 @@ foreach ($devices as $device) {
 
       </section>
 
-        <section class="rounded-lg border border-slate-200 bg-white p-6">
+        <section class="mt-6 rounded-lg border border-slate-200 bg-white p-6">
           <h2 class="font-display text-base font-bold text-black mb-3">
             Customer Information
           </h2>
