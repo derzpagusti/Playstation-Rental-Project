@@ -2517,4 +2517,289 @@
 }
 
 
+/* =========================================
+   NovaPS - Compact Rental Layout
+   ========================================= */
+
+.novaps-order-page {
+    width: min(1120px, calc(100% - 32px));
+}
+
+
+/* Two-column rental layout */
+
+.novaps-rental-layout {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1.15fr)
+        minmax(0, 1fr);
+
+    align-items: start;
+    gap: 24px;
+
+    margin-bottom: 16px;
+}
+
+.novaps-rental-left,
+.novaps-rental-right {
+    min-width: 0;
+}
+
+.novaps-rental-left {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.novaps-rental-right {
+    padding: 18px;
+
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.novaps-rental-layout .novaps-rental-group,
+.novaps-rental-layout .novaps-rental-config {
+    margin-bottom: 0;
+}
+
+.novaps-rental-right > .novaps-rental-group
++ .novaps-rental-group {
+    margin-top: 18px;
+    padding-top: 16px;
+
+    border-top: 1px solid #e2e8f0;
+}
+
+
+/* Compact console cards */
+
+.novaps-console-grid {
+    gap: 12px;
+}
+
+.novaps-console-card {
+    padding: 14px;
+    gap: 8px;
+    border-radius: 10px;
+}
+
+.novaps-console-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+}
+
+.novaps-console-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.novaps-console-name {
+    font-size: 16px;
+}
+
+.novaps-console-pricing strong {
+    font-size: 18px;
+}
+
+.novaps-console-pricing small {
+    font-size: 10px;
+}
+
+.novaps-console-stock {
+    padding: 4px 8px;
+    font-size: 11px;
+}
+
+
+/* Compact configuration */
+
+.novaps-rental-config {
+    padding: 16px;
+    border-radius: 12px;
+}
+
+.novaps-config-header {
+    margin-bottom: 14px;
+}
+
+.novaps-config-grid {
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.novaps-config-subtotal {
+    margin-top: 12px;
+    padding-top: 12px;
+}
+
+.novaps-config-subtotal strong {
+    font-size: 20px;
+}
+
+.novaps-add-order {
+    margin-top: 12px;
+    min-height: 44px;
+}
+
+
+/* Compact cart */
+
+.novaps-cart-header {
+    margin-bottom: 12px;
+}
+
+.novaps-rental-cart {
+    gap: 8px;
+}
+
+.novaps-cart-empty {
+    min-height: 110px;
+    padding: 16px;
+    background: #fff;
+}
+
+.novaps-cart-empty svg {
+    width: 26px;
+    height: 26px;
+}
+
+.novaps-cart-item {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr) auto auto;
+
+    align-items: center;
+    gap: 10px;
+
+    padding: 12px;
+}
+
+.novaps-cart-icon {
+    display: none;
+}
+
+.novaps-cart-details strong {
+    font-size: 13px;
+}
+
+.novaps-cart-details p {
+    font-size: 11px;
+}
+
+.novaps-cart-price {
+    font-size: 13px;
+}
+
+.novaps-cart-remove {
+    width: 30px;
+    height: 30px;
+}
+
+.novaps-cart-total {
+    padding: 12px;
+    margin-top: 12px;
+}
+
+.novaps-cart-total strong {
+    font-size: 18px;
+}
+
+.novaps-rental-right #notes {
+    min-height: 72px;
+}
+
+.novaps-rental-description {
+    margin-bottom: 18px;
+}
+
+
+/* Tablet and mobile */
+
+@media (max-width: 850px) {
+
+    .novaps-rental-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .novaps-rental-right {
+        padding: 16px;
+    }
+
+}
+
+@media (max-width: 640px) {
+
+    .novaps-rental-left {
+        gap: 12px;
+    }
+
+    .novaps-console-grid {
+        gap: 10px;
+    }
+
+    .novaps-console-card {
+        padding: 12px;
+    }
+
+    .novaps-console-name {
+        font-size: 14px;
+    }
+
+    .novaps-console-pricing strong {
+        font-size: 16px;
+    }
+
+    .novaps-config-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .novaps-quantity-control button {
+        width: 36px;
+    }
+
+    .novaps-duration-select {
+        min-width: 0;
+        padding-inline: 8px;
+    }
+
+    .novaps-cart-empty {
+        min-height: 90px;
+    }
+
+    .novaps-cart-item {
+        gap: 8px;
+        padding: 10px;
+    }
+
+}
+
+@media (max-width: 360px) {
+
+    .novaps-console-grid,
+    .novaps-config-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .novaps-cart-item {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .novaps-cart-price {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .novaps-cart-remove {
+        grid-column: 2;
+        grid-row: 1 / 3;
+    }
+
+}
+
 

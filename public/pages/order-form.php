@@ -110,209 +110,6 @@ foreach ($devices as $device) {
       </h1>
 
       <form id="order-form" method="post" novalidate>
-        <section class="rounded-lg border border-slate-200 bg-white p-6">
-          <h2 class="font-display text-base font-bold text-black mb-3">
-            Customer Information
-          </h2>
-
-        <div class="novaps-customer-row">
-
-            <!-- Full Name -->
-            <div data-field class="group/field mb-2.5">
-                <label for="fullname" class="mb-0.5 block text-base">
-                    Full Name
-                </label>
-                <input
-                    type="text"
-                    id="fullname"
-                    name="fullname"
-                    autocomplete="name"
-                    data-validate="required"
-                    class="field-input h-10"
-                    readonly
-                    value="<?= htmlspecialchars($profile['full_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                />
-                <p data-error role="alert"
-                  class="mt-0.5 text-[11px] text-red-600 empty:hidden"></p>
-            </div>
-
-            <!-- Phone Number -->
-            <div data-field class="group/field mb-2.5">
-                <label for="phone" class="mb-0.5 block text-base">
-                    Phone Number (WA)
-                </label>
-                <input
-                    type="tel"
-                    id="phone"
-                    name="phone"
-                    autocomplete="tel"
-                    data-validate="phone"
-                    class="field-input h-10"
-                    readonly
-                    value="<?= htmlspecialchars($profile['phone'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                />
-                <p data-error role="alert"
-                  class="mt-0.5 text-[11px] text-red-600 empty:hidden"></p>
-            </div>
-
-        </div>
-
-          <div data-field class="group/field mb-3">
-            <label
-              for="address"
-              id="delivery-address-label"
-              class="mb-1 block text-base"
-            >
-              Alamat Pengiriman
-            </label>
-
-            <input
-              type="text"
-              id="address"
-              name="address"
-              autocomplete="street-address"
-              maxlength="1000"
-              class="field-input h-10"
-              value="<?= htmlspecialchars($profile['address'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-            />
-
-            <p
-              id="delivery-address-hint"
-              class="mt-1 text-xs text-slate-500"
-            >
-              Tuliskan alamat pengiriman secara lengkap.
-              Titik pada peta akan menjadi tujuan utama pengiriman.
-            </p>
-          </div>
-
-          <div data-field class="group/field mb-3">
-            <label
-              for="landmark"
-              id="landmark-label"
-              class="mb-1 block text-base"
-            >
-              Patokan Tambahan (Opsional)
-            </label>
-
-            <input
-              type="text"
-              id="landmark"
-              name="landmark"
-              maxlength="300"
-              class="field-input h-10"
-              placeholder="Contoh: Kos Melati, pagar hitam"
-            />
-
-            <p
-              id="landmark-hint"
-              class="mt-1 text-xs text-slate-500"
-            >
-              Berikan patokan agar kurir mudah menemukan lokasi.
-            </p>
-          </div>
-
-
-          <!-- Delivery Location -->
-           <div class="mb-4">
-            <h3 class="mb-2 text-base font-semibold">
-              Delivery Location
-            </h3>
-            <p class="mb-3 text-sm text-slate-500">
-              Klik peta, geser pin, atau gunakan lokasi perangkat.
-              Titik pada peta WAJIB dipilih sebagai tujuan pengiriman.
-            </p>
-
-            <div id="delivery-map" class="w-full rounded-lg border-slate-200" aria-label="Peta lokasi pengiriman"></div>
-            <div class="mt-3 flex flex-wrap gap-2">
-              <button type="button" id="use-current-location" class="btn btn-indigo px-4 py-2 text-sm">Gunakan lokasi saat ini</button>
-              <button type="button" id="clear-delivery-pin" class="btn border border-slate-300 px-4 py-2 text-sm">Hapus pin</button>
-            </div>
-
-            <p id="delivery-location-status" role="status" aria-live="polite" class="mt-2 text-sm text-slate-600">Belum ada titik pengiriman yang dipilih (WAJIB)</p>
-            <p id="delivery-coordinates" class="mt-1 text-xs text-slate-500"></p>
-
-            <input type="hidden" id="delivery-latitude" name="delivery_latitude">
-            <input type="hidden" id="delivery-longitude" name="delivery_longitude">
-
-            <p class="mt-2 text-xs text-slate-500">
-              Pastikan pin sesuai tujuan pengiriman.
-              Alamat di My Profile tidak akan berubah
-            </p>
-           </div>
-
-          <div data-field class="group/field mb-2.5">
-            <label for="email" class="mb-0.5 block text-base">Email</label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              autocomplete="email"
-              data-validate="email"
-              class="field-input h-10"
-              readonly
-              value="<?= htmlspecialchars($profile['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-            />
-            <p
-              data-error
-              role="alert"
-              class="mt-0.5 text-[11px] text-red-600 empty:hidden"
-            ></p>
-          </div>
-          <div data-field class="group/field mb-1">
-            <p class="mb-0.5 block text-base">
-              ID Card Photo (From My Account)
-            </p>
-            <label
-              for="idcard"
-              data-upload
-              class="group/upload relative grid h-16 cursor-pointer place-items-center overflow-hidden rounded-lg border-[1.5px] border-dashed border-slate-300 bg-slate-100 text-slate-400 transition-all duration-150 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-500 focus-within:ring-[3px] focus-within:ring-indigo-500/20 has-[:disabled]:cursor-default has-[:disabled]:hover:border-slate-300 has-[:disabled]:hover:bg-slate-100 has-[:disabled]:hover:text-slate-400 group-data-[invalid]/field:border-red-600 data-[has-image]:h-40"
-            >
-              <svg
-                class="group-data-[has-image]/upload:hidden"
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <circle cx="9" cy="10" r="1.5" />
-                <path d="m21 16-5-5-9 9" />
-              </svg>
-              <img
-                id="idcard-preview"
-                alt="Your uploaded ID Card"
-                class="hidden size-full object-contain group-data-[has-image]/upload:block"
-              />
-              <input
-                type="file"
-                id="idcard"
-                name="idcard"
-                accept="image/*"
-                data-validate="file"
-                class="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default"
-              />
-            </label>
-            <p
-              data-error
-              role="alert"
-              class="mt-0.5 text-[11px] text-red-600 empty:hidden"
-            ></p>
-          </div>
-          <p id="customer-hint" class="mt-3 text-xs text-slate-500">
-            Filled in from your account. To change it, go to
-            <a
-              href="account.php"
-              class="text-blue-600 underline underline-offset-2 hover:text-blue-700"
-              >My Profile</a
-            >.
-          </p>
-        </section>
-
       <!-- Rental Details -->
       <section class="novaps-rental-section mt-6 rounded-lg border border-slate-200 bg-white p-6">
 
@@ -324,6 +121,10 @@ foreach ($devices as $device) {
               Choose your PlayStation console, configure your rental,
               and add it to your order.
           </p>
+        
+        <div class="novaps-rental-layout">
+
+          <div class="novaps-rental-left">
 
           <!-- Console Selection -->
           <div class="novaps-rental-group">
@@ -529,6 +330,8 @@ foreach ($devices as $device) {
 
           </div>
 
+          <div class="novaps-rental-right">
+
           <!-- Shopping Cart -->
           <div class="novaps-rental-group">
 
@@ -610,7 +413,9 @@ foreach ($devices as $device) {
                   class="field-input h-auto resize-none py-2"
               ></textarea>
 
+            </div>
           </div>
+        </div>
 
           <div class="novaps-rental-info">
 
@@ -635,6 +440,209 @@ foreach ($devices as $device) {
           </div>
 
       </section>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-6">
+          <h2 class="font-display text-base font-bold text-black mb-3">
+            Customer Information
+          </h2>
+
+          <div class="novaps-customer-row">
+
+            <!-- Full Name -->
+            <div data-field class="group/field mb-2.5">
+                <label for="fullname" class="mb-0.5 block text-base">
+                    Full Name
+                </label>
+                <input
+                    type="text"
+                    id="fullname"
+                    name="fullname"
+                    autocomplete="name"
+                    data-validate="required"
+                    class="field-input h-10"
+                    readonly
+                    value="<?= htmlspecialchars($profile['full_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                />
+                <p data-error role="alert"
+                  class="mt-0.5 text-[11px] text-red-600 empty:hidden"></p>
+            </div>
+
+            <!-- Phone Number -->
+            <div data-field class="group/field mb-2.5">
+                <label for="phone" class="mb-0.5 block text-base">
+                    Phone Number (WA)
+                </label>
+                <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    autocomplete="tel"
+                    data-validate="phone"
+                    class="field-input h-10"
+                    readonly
+                    value="<?= htmlspecialchars($profile['phone'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                />
+                <p data-error role="alert"
+                  class="mt-0.5 text-[11px] text-red-600 empty:hidden"></p>
+            </div>
+
+          </div>
+
+          <div data-field class="group/field mb-3">
+            <label
+              for="address"
+              id="delivery-address-label"
+              class="mb-1 block text-base"
+            >
+              Alamat Pengiriman
+            </label>
+
+            <input
+              type="text"
+              id="address"
+              name="address"
+              autocomplete="street-address"
+              maxlength="1000"
+              class="field-input h-10"
+              value="<?= htmlspecialchars($profile['address'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+            />
+
+            <p
+              id="delivery-address-hint"
+              class="mt-1 text-xs text-slate-500"
+            >
+              Tuliskan alamat pengiriman secara lengkap.
+              Titik pada peta akan menjadi tujuan utama pengiriman.
+            </p>
+          </div>
+
+          <div data-field class="group/field mb-3">
+            <label
+              for="landmark"
+              id="landmark-label"
+              class="mb-1 block text-base"
+            >
+              Patokan Tambahan (Opsional)
+            </label>
+
+            <input
+              type="text"
+              id="landmark"
+              name="landmark"
+              maxlength="300"
+              class="field-input h-10"
+              placeholder="Contoh: Kos Melati, pagar hitam"
+            />
+
+            <p
+              id="landmark-hint"
+              class="mt-1 text-xs text-slate-500"
+            >
+              Berikan patokan agar kurir mudah menemukan lokasi.
+            </p>
+          </div>
+
+
+          <!-- Delivery Location -->
+           <div class="mb-4">
+            <h3 class="mb-2 text-base font-semibold">
+              Delivery Location
+            </h3>
+            <p class="mb-3 text-sm text-slate-500">
+              Klik peta, geser pin, atau gunakan lokasi perangkat.
+              Titik pada peta WAJIB dipilih sebagai tujuan pengiriman.
+            </p>
+
+            <div id="delivery-map" class="w-full rounded-lg border-slate-200" aria-label="Peta lokasi pengiriman"></div>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" id="use-current-location" class="btn btn-indigo px-4 py-2 text-sm">Gunakan lokasi saat ini</button>
+              <button type="button" id="clear-delivery-pin" class="btn border border-slate-300 px-4 py-2 text-sm">Hapus pin</button>
+            </div>
+
+            <p id="delivery-location-status" role="status" aria-live="polite" class="mt-2 text-sm text-slate-600">Belum ada titik pengiriman yang dipilih (WAJIB)</p>
+            <p id="delivery-coordinates" class="mt-1 text-xs text-slate-500"></p>
+
+            <input type="hidden" id="delivery-latitude" name="delivery_latitude">
+            <input type="hidden" id="delivery-longitude" name="delivery_longitude">
+
+            <p class="mt-2 text-xs text-slate-500">
+              Pastikan pin sesuai tujuan pengiriman.
+              Alamat di My Profile tidak akan berubah
+            </p>
+           </div>
+
+          <div data-field class="group/field mb-2.5">
+            <label for="email" class="mb-0.5 block text-base">Email</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              autocomplete="email"
+              data-validate="email"
+              class="field-input h-10"
+              readonly
+              value="<?= htmlspecialchars($profile['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+            />
+            <p
+              data-error
+              role="alert"
+              class="mt-0.5 text-[11px] text-red-600 empty:hidden"
+            ></p>
+          </div>
+          <div data-field class="group/field mb-1">
+            <p class="mb-0.5 block text-base">
+              ID Card Photo (From My Account)
+            </p>
+            <label
+              for="idcard"
+              data-upload
+              class="group/upload relative grid h-16 cursor-pointer place-items-center overflow-hidden rounded-lg border-[1.5px] border-dashed border-slate-300 bg-slate-100 text-slate-400 transition-all duration-150 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-500 focus-within:ring-[3px] focus-within:ring-indigo-500/20 has-[:disabled]:cursor-default has-[:disabled]:hover:border-slate-300 has-[:disabled]:hover:bg-slate-100 has-[:disabled]:hover:text-slate-400 group-data-[invalid]/field:border-red-600 data-[has-image]:h-40"
+            >
+              <svg
+                class="group-data-[has-image]/upload:hidden"
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <circle cx="9" cy="10" r="1.5" />
+                <path d="m21 16-5-5-9 9" />
+              </svg>
+              <img
+                id="idcard-preview"
+                alt="Your uploaded ID Card"
+                class="hidden size-full object-contain group-data-[has-image]/upload:block"
+              />
+              <input
+                type="file"
+                id="idcard"
+                name="idcard"
+                accept="image/*"
+                data-validate="file"
+                class="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default"
+              />
+            </label>
+            <p
+              data-error
+              role="alert"
+              class="mt-0.5 text-[11px] text-red-600 empty:hidden"
+            ></p>
+          </div>
+          <p id="customer-hint" class="mt-3 text-xs text-slate-500">
+            Filled in from your account. To change it, go to
+            <a
+              href="account.php"
+              class="text-blue-600 underline underline-offset-2 hover:text-blue-700"
+              >My Profile</a
+            >.
+          </p>
+        </section>
 
       <section class="mt-6 rounded-lg border border-slate-200 bg-white p-6">
         <h2 class="mb-3 font-display text-base font-bold text-black">
