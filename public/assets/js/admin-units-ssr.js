@@ -70,15 +70,8 @@
             }
         );
 
-        if (
-            response.status === 401 ||
-            (
-                response.status === 403 &&
-                path === "list.php"
-            )
-        ) {
+        if (response.status === 401 || (response.status === 403 && data === null)) {
             location.replace("/admin/login.php");
-
             throw new Error("Sesi admin berakhir");
         }
 
@@ -1088,6 +1081,616 @@
         }
     );
 
+    /* =====================================
+    Device Scheduler
+    ===================================== */
+
+    const inventoryView = $("inventory-view");
+    const scheduleView = $("schedule-view");
+
+    const scheduleCategory = $("schedule-category");
+    const scheduleStart = $("schedule-start");
+    const scheduleDays = $("schedule-days");
+
+    const scheduleMessage = $("schedule-message");
+    const scheduleDetail = $("schedule-detail");
+
+    let activeView = "inventory";
+    let scheduler = null;
+
+    let scheduleRequestId = 0;
+
+
+    /* =====================================
+    Schedule Date Helpers
+    ===================================== */
+
+    function getTodayWIB() {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Jakarta",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit"
+        }).formatToParts(new Date());
+
+        const get = type =>
+            parts.find(part => part.type === type)?.value;
+
+        return `${get("year")}-${get("month")}-${get("day")}`;
+    }
+
+    function shiftScheduleDate(value, days) {
+        // Treat the selected date as a calendar date,
+        // independent of the browser's local timezone.
+
+        const date = new Date(
+            `${value}T00:00:00Z`
+        );
+
+        if (!Number.isFinite(date.getTime())) {
+            return getTodayWIB();
+        }
+
+        date.setUTCDate(
+            date.getUTCDate() + days
+        );
+
+        return date.toISOString().slice(0, 10);
+    }
+
+    function formatScheduleDay(value) {
+        if (!value) return "—";
+
+        const date = new Date(
+            `${value}T00:00:00Z`
+        );
+
+        return new Intl.DateTimeFormat("en-GB", {
+            timeZone: "UTC",
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+        }).format(date);
+    }
+
+    function formatScheduleDateTime(value) {
+        if (!value) return "—";
+
+        // API timestamps are already expressed in WIB.
+        const date = new Date(`${value}+07:00`);
+
+        if (!Number.isFinite(date.getTime())) {
+            return "—";
+        }
+
+        return new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Jakarta",
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23"
+        }).format(date) + " WIB";
+    }
+
+
+    /* =====================================
+    Schedule Event Details
+    ===================================== */
+
+    function closeScheduleDetail() {
+        scheduleDetail.hidden = true;
+
+        $("schedule-detail-content")
+            .replaceChildren();
+
+        $("schedule-detail-note")
+            .textContent = "";
+    }
+
+    function appendScheduleDetail(label, value) {
+        const wrapper = document.createElement("div");
+
+        const title = document.createElement("dt");
+        const content = document.createElement("dd");
+
+        title.textContent = label;
+
+        content.textContent =
+            String(value ?? "—");
+
+        wrapper.append(title, content);
+
+        $("schedule-detail-content")
+            .appendChild(wrapper);
+    }
+
+    function showScheduleDetail(eventData) {
+
+        const tags = eventData.tags || {};
+
+        closeScheduleDetail();
+
+        $("schedule-detail-title").textContent =
+            tags.type === "maintenance"
+                ? "Maintenance Details"
+                : "Rental Schedule Details";
+
+        appendScheduleDetail(
+            "Device",
+            tags.device_name
+        );
+
+        if (tags.type === "maintenance") {
+
+            appendScheduleDetail(
+                "Status",
+                "Maintenance"
+            );
+
+            appendScheduleDetail(
+                "Availability",
+                "Unavailable"
+            );
+
+            $("schedule-detail-note").textContent =
+                "This device is under maintenance. " +
+                "Its completion date has not been determined.";
+
+        } else {
+
+            appendScheduleDetail(
+                "Inventory Code",
+                tags.serial_number
+            );
+
+            appendScheduleDetail(
+                "Booking Code",
+                tags.booking_code
+            );
+
+            appendScheduleDetail(
+                "Customer",
+                tags.customer_name
+            );
+
+            appendScheduleDetail(
+                "Booking Type",
+                tags.booking_type
+            );
+
+            appendScheduleDetail(
+                "Schedule Status",
+                tags.display_status
+            );
+
+            appendScheduleDetail(
+                "Scheduled Delivery",
+                tags.scheduled_at
+                    ? formatScheduleDateTime(
+                        tags.scheduled_at
+                    )
+                    : "Rent Now"
+            );
+
+            appendScheduleDetail(
+                "Rental Start",
+                formatScheduleDateTime(
+                    tags.start_time
+                )
+            );
+
+            appendScheduleDetail(
+                "Expected Return",
+                formatScheduleDateTime(
+                    tags.expected_end
+                )
+            );
+
+            if (tags.returned_at) {
+
+                appendScheduleDetail(
+                    "Actual Return",
+                    formatScheduleDateTime(
+                        tags.returned_at
+                    )
+                );
+            }
+
+            appendScheduleDetail(
+                "Duration",
+                `${Number(tags.duration_hours) / 24} day(s)`
+            );
+
+            appendScheduleDetail(
+                "Daily Rate",
+                rupiah(tags.price_per_day)
+            );
+
+            appendScheduleDetail(
+                "Rental Subtotal",
+                rupiah(tags.total_cost)
+            );
+
+            appendScheduleDetail(
+                "Payment Method",
+                tags.payment_method
+            );
+
+            appendScheduleDetail(
+                "Payment Status",
+                tags.payment_status
+            );
+
+            appendScheduleDetail(
+                "Fulfillment Status",
+                tags.fulfillment_status
+            );
+
+            if (tags.open_ended) {
+
+                $("schedule-detail-note").textContent =
+                    "This is an open-ended blocking event. " +
+                    "The device remains unavailable until " +
+                    "the current condition is resolved.";
+
+            } else {
+
+                $("schedule-detail-note").textContent =
+                    "This schedule is read-only. " +
+                    "Use the Orders or Time Remaining page " +
+                    "to manage the rental.";
+            }
+        }
+
+        scheduleDetail.hidden = false;
+
+        scheduleDetail.scrollIntoView({
+            behavior: "auto",
+            block: "nearest"
+        });
+    }
+
+
+    /* =====================================
+    DayPilot Initialization
+    ===================================== */
+
+    function initializeScheduler() {
+
+        if (scheduler !== null) {
+            return scheduler;
+        }
+
+        if (
+            typeof window.DayPilot === "undefined" ||
+            typeof window.DayPilot.Scheduler !== "function"
+        ) {
+            throw new Error(
+                "DayPilot Scheduler library is not available."
+            );
+        }
+
+        const instance = new window.DayPilot.Scheduler(
+            "device-scheduler",
+            {
+                startDate: scheduleStart.value,
+                days: Number(scheduleDays.value),
+
+                scale: "Day",
+
+                timeHeaders: [
+                    {
+                        groupBy: "Month",
+                        format: "MMMM yyyy"
+                    },
+                    {
+                        groupBy: "Day",
+                        format: "ddd d"
+                    }
+                ],
+
+                cellWidth: 100,
+                rowHeaderWidth: 165,
+
+                eventHeight: 30,
+                rowMinHeight: 44,
+
+                heightSpec: "Max",
+                height: 560,
+
+                resources: [],
+                events: [],
+
+                // Read-only schedule.
+                timeRangeSelectedHandling: "Disabled",
+                eventMoveHandling: "Disabled",
+                eventResizeHandling: "Disabled",
+                eventDeleteHandling: "Disabled",
+                eventEditHandling: "Disabled",
+                eventClickHandling: "Enabled",
+
+                onEventClick: args => {
+
+                    showScheduleDetail(
+                        args.e.data
+                    );
+                }
+            }
+        );
+
+        instance.init();
+
+        scheduler = instance;
+
+        return scheduler;
+    }
+
+
+    /* =====================================
+    Load Device Schedule
+    ===================================== */
+
+    async function loadSchedule() {
+
+        if (activeView !== "schedule") {
+            return;
+        }
+
+        const requestId = ++scheduleRequestId;
+
+        closeScheduleDetail();
+
+        scheduleMessage.dataset.state = "loading";
+
+        scheduleMessage.textContent =
+            "Loading device schedule...";
+
+        $("schedule-range-label").textContent = "—";
+
+        // Hide previous data while a new range is loading.
+        $("device-scheduler").style.visibility = "hidden";
+
+        const start = scheduleStart.value;
+        const days = Number(scheduleDays.value);
+        const category = scheduleCategory.value;
+
+        try {
+
+            if (
+                !start ||
+                !scheduleStart.checkValidity() ||
+                ![7, 14, 31].includes(days) ||
+                !["all", "PS3", "PS4"].includes(category)
+            ) {
+                throw new Error(
+                    "Invalid schedule filter."
+                );
+            }
+
+            const params = new URLSearchParams({
+                start,
+                days: String(days),
+                category
+            });
+
+            const data = await request(
+                `schedule.php?${params.toString()}`
+            );
+
+            // Ignore responses from older requests.
+            if (
+                requestId !== scheduleRequestId ||
+                activeView !== "schedule"
+            ) {
+                return;
+            }
+
+            if (
+                !data ||
+                !Array.isArray(data.resources) ||
+                !Array.isArray(data.events)
+            ) {
+                throw new Error(
+                    "Invalid schedule response."
+                );
+            }
+
+            // Initialize only after the schedule view is visible.
+            const dp = initializeScheduler();
+
+            // Show the container before updating layout.
+            $("device-scheduler").style.visibility =
+                "visible";
+
+            dp.update({
+                startDate: data.start,
+                days: Number(data.days),
+
+                cellWidth: days === 7
+                    ? 100
+                    : days === 14
+                        ? 75
+                        : 55,
+
+                resources: data.resources,
+                events: data.events
+            });
+
+            // API end is exclusive.
+            const lastDay = shiftScheduleDate(
+                data.end,
+                -1
+            );
+
+            $("schedule-range-label").textContent =
+                `${formatScheduleDay(data.start)} – ` +
+                formatScheduleDay(lastDay);
+
+            scheduleMessage.dataset.state = "ready";
+
+            scheduleMessage.textContent =
+                `${data.resources.length} devices · ` +
+                `${data.events.length} schedule events · WIB`;
+
+        } catch (error) {
+
+            if (
+                requestId !== scheduleRequestId ||
+                activeView !== "schedule"
+            ) {
+                return;
+            }
+
+            scheduleMessage.dataset.state = "error";
+
+            scheduleMessage.textContent =
+                error.message ||
+                "Unable to load device schedule.";
+
+            $("device-scheduler").style.visibility =
+                "hidden";
+        }
+    }
+
+
+    /* =====================================
+    Switch Inventory / Schedule
+    ===================================== */
+
+    function switchUnitsView(view) {
+
+        if (!["inventory", "schedule"].includes(view)) {
+            return;
+        }
+
+        if (activeView === view) {
+            return;
+        }
+
+        activeView = view;
+
+        // Invalidate pending schedule requests.
+        scheduleRequestId++;
+
+        inventoryView.hidden =
+            view !== "inventory";
+
+        scheduleView.hidden =
+            view !== "schedule";
+
+        $("add-device").hidden =
+            view === "schedule";
+
+        document.querySelectorAll(
+            "[data-units-view]"
+        ).forEach(button => {
+
+            button.setAttribute(
+                "aria-pressed",
+                String(
+                    button.dataset.unitsView === view
+                )
+            );
+        });
+
+        if (view === "schedule") {
+
+            // Render after the panel becomes visible.
+            requestAnimationFrame(() => {
+
+                if (activeView === "schedule") {
+                    loadSchedule();
+                }
+            });
+
+        } else {
+
+            closeScheduleDetail();
+
+            load();
+        }
+    }
+
+
+    /* =====================================
+    Schedule Navigation
+    ===================================== */
+
+    function navigateSchedule(direction) {
+
+        const days = Number(scheduleDays.value);
+
+        scheduleStart.value = shiftScheduleDate(
+            scheduleStart.value || getTodayWIB(),
+            direction * days
+        );
+
+        loadSchedule();
+    }
+
+
+    /* =====================================
+    Schedule Events
+    ===================================== */
+
+    document.querySelectorAll(
+        "[data-units-view]"
+    ).forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            switchUnitsView(
+                button.dataset.unitsView
+            );
+        });
+    });
+
+    scheduleCategory.addEventListener(
+        "change",
+        loadSchedule
+    );
+
+    scheduleStart.addEventListener(
+        "change",
+        loadSchedule
+    );
+
+    scheduleDays.addEventListener(
+        "change",
+        loadSchedule
+    );
+
+    $("schedule-refresh").addEventListener(
+        "click",
+        loadSchedule
+    );
+
+    $("schedule-prev").addEventListener(
+        "click",
+        () => navigateSchedule(-1)
+    );
+
+    $("schedule-next").addEventListener(
+        "click",
+        () => navigateSchedule(1)
+    );
+
+    $("schedule-today").addEventListener(
+        "click",
+        () => {
+
+            scheduleStart.value = getTodayWIB();
+
+            loadSchedule();
+        }
+    );
+
+    $("schedule-detail-close").addEventListener(
+        "click",
+        closeScheduleDetail
+);
 
     /* =====================================
        Initialization

@@ -99,6 +99,14 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
 
           </div>
 
+          <!-- View Navigation -->
+           <nav class="units-view-tabs" aria-label="Inventory view">
+
+            <button type="button" class="units-view-tab" data-units-view="inventory" aria-pressed="true" aria-controls="inventory-view">Inventory</button>
+
+            <button type="button" class="units-view-tab" data-units-view="schedule" aria-pressed="false" aria-controls="schedule-view">Schedule</button>
+
+           </nav>
 
           <!-- Inventory Statistics -->
           <section
@@ -338,6 +346,249 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
               </div>
 
           </section>
+
+            </div>
+            <!-- End Inventory View -->
+
+
+            <!-- =====================================
+                Device Schedule View
+                ===================================== -->
+
+            <section
+                id="schedule-view"
+                class="units-panel units-schedule-panel"
+                hidden
+            >
+
+                <!-- Scheduler Header -->
+                <div class="units-toolbar">
+
+                    <div>
+                        <h2 class="units-heading">
+                            Device Schedule
+                        </h2>
+
+                        <p class="units-status">
+                            Monitor rental reservations and device availability.
+                        </p>
+                    </div>
+
+                    <button
+                        id="schedule-refresh"
+                        type="button"
+                        class="units-secondary"
+                    >
+                        Refresh
+                    </button>
+
+                </div>
+
+
+                <!-- Schedule Filters -->
+                <div class="units-schedule-filters">
+
+                    <div class="units-schedule-field">
+
+                        <label for="schedule-category">
+                            Category
+                        </label>
+
+                        <select
+                            id="schedule-category"
+                            class="units-field"
+                        >
+                            <option value="all">All Categories</option>
+                            <option value="PS3">PlayStation 3</option>
+                            <option value="PS4">PlayStation 4</option>
+                        </select>
+
+                    </div>
+
+                    <div class="units-schedule-field">
+
+                        <label for="schedule-start">
+                            Start Date
+                        </label>
+
+                        <input
+                            id="schedule-start"
+                            type="date"
+                            class="units-field"
+                            value="<?= (new DateTimeImmutable(
+                                'now',
+                                new DateTimeZone('Asia/Jakarta')
+                            ))->format('Y-m-d') ?>"
+                        />
+
+                    </div>
+
+                    <div class="units-schedule-field">
+
+                        <label for="schedule-days">
+                            Display Range
+                        </label>
+
+                        <select
+                            id="schedule-days"
+                            class="units-field"
+                        >
+                            <option value="7" selected>7 Days</option>
+                            <option value="14">14 Days</option>
+                            <option value="31">31 Days</option>
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Schedule Navigation -->
+                <div class="units-schedule-navigation">
+
+                    <div class="units-schedule-nav-buttons">
+
+                        <button
+                            id="schedule-prev"
+                            type="button"
+                            class="units-secondary"
+                            aria-label="Previous period"
+                        >
+                            &lsaquo;
+                        </button>
+
+                        <button
+                            id="schedule-today"
+                            type="button"
+                            class="units-secondary"
+                        >
+                            Today
+                        </button>
+
+                        <button
+                            id="schedule-next"
+                            type="button"
+                            class="units-secondary"
+                            aria-label="Next period"
+                        >
+                            &rsaquo;
+                        </button>
+
+                    </div>
+
+                    <strong
+                        id="schedule-range-label"
+                        class="units-schedule-range"
+                    >
+                        —
+                    </strong>
+
+                </div>
+
+
+                <!-- Schedule Legend -->
+                <div class="units-schedule-legend">
+
+                    <?php
+                    $scheduleLegend = [
+                        ['Pending Payment', 'pending'],
+                        ['Awaiting Verification', 'verification'],
+                        ['Confirmed', 'confirmed'],
+                        ['On Delivery', 'delivery'],
+                        ['Rented', 'rented'],
+                        ['Overdue', 'overdue'],
+                        ['Maintenance', 'maintenance'],
+                        ['Returned', 'returned']
+                    ];
+                    ?>
+
+                    <?php foreach ($scheduleLegend as [$label, $state]): ?>
+
+                        <span class="units-legend-item">
+
+                            <span
+                                class="units-legend-dot"
+                                data-state="<?= $state ?>"
+                            ></span>
+
+                            <?= $esc($label) ?>
+
+                        </span>
+
+                    <?php endforeach; ?>
+
+                </div>
+
+
+                <!-- Scheduler Status -->
+                <p
+                    id="schedule-message"
+                    class="units-status"
+                    role="status"
+                    aria-live="polite"
+                >
+                    Loading device schedule...
+                </p>
+
+
+                <!-- DayPilot Scheduler -->
+                <div class="units-scheduler-container">
+
+                    <div id="device-scheduler"></div>
+
+                </div>
+
+                <p class="units-schedule-note">
+                    All times are displayed in WIB (UTC+7).
+                    Open-ended events indicate devices that are still
+                    unavailable. Empty slots are not a guarantee of
+                    availability.
+                </p>
+
+
+                <!-- Selected Event Details -->
+                <section
+                    id="schedule-detail"
+                    class="units-schedule-detail"
+                    aria-labelledby="schedule-detail-title"
+                    hidden
+                >
+
+                    <div class="units-toolbar">
+
+                        <h3
+                            id="schedule-detail-title"
+                            class="units-heading"
+                        >
+                            Schedule Details
+                        </h3>
+
+                        <button
+                            id="schedule-detail-close"
+                            type="button"
+                            class="units-secondary"
+                            aria-label="Close schedule details"
+                        >
+                            &times;
+                        </button>
+
+                    </div>
+
+                    <dl
+                        id="schedule-detail-content"
+                        class="units-schedule-detail-grid"
+                    ></dl>
+
+                    <p
+                        id="schedule-detail-note"
+                        class="units-status"
+                    ></p>
+
+                </section>
+
+            </section>
+
+            <!-- End Schedule View -->
 
       </div>
 

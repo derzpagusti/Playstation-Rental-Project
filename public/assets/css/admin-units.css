@@ -2093,3 +2093,343 @@
         transition: none;
     }
 }
+
+
+/* =========================================
+   NovaPS - Device Schedule
+   ========================================= */
+
+
+/* View Navigation */
+
+.units-view-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.units-view-tab {
+    min-width: 110px;
+    min-height: 40px;
+
+    padding: 9px 18px;
+
+    background: #fff;
+    color: #475569;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: background-color .15s;
+}
+
+.units-view-tab:hover {
+    background: #eef2ff;
+}
+
+.units-view-tab[aria-pressed="true"] {
+    background: #4f46e5;
+    border-color: #4f46e5;
+    color: #fff;
+}
+
+.units-view-tab:focus-visible {
+    outline: 2px solid #818cf8;
+    outline-offset: 3px;
+}
+
+.units-view-content {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+}
+
+
+/* Scheduler Panel */
+
+.units-schedule-panel {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+}
+
+
+/* Schedule Filters */
+
+.units-schedule-filters {
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr)
+        minmax(0, 1fr);
+
+    gap: 12px;
+}
+
+.units-schedule-field {
+    min-width: 0;
+}
+
+.units-schedule-field label {
+    display: block;
+
+    margin-bottom: 6px;
+
+    color: #475569;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+/* Schedule Navigation */
+
+.units-schedule-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    gap: 12px;
+}
+
+.units-schedule-nav-buttons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.units-schedule-nav-buttons button {
+    min-height: 36px;
+}
+
+#schedule-prev,
+#schedule-next {
+    min-width: 38px;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.units-schedule-range {
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* Schedule Legend */
+
+.units-schedule-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+
+    gap: 10px 16px;
+
+    padding: 12px;
+
+    background: #f8fafc;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.units-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    color: #475569;
+
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.units-legend-dot {
+    display: inline-block;
+
+    width: 10px;
+    height: 10px;
+
+    flex-shrink: 0;
+
+    border-radius: 3px;
+}
+
+.units-legend-dot[data-state="pending"] {
+    background: #64748b;
+}
+
+.units-legend-dot[data-state="verification"] {
+    background: #eab308;
+}
+
+.units-legend-dot[data-state="confirmed"] {
+    background: #6366f1;
+}
+
+.units-legend-dot[data-state="delivery"] {
+    background: #0284c7;
+}
+
+.units-legend-dot[data-state="rented"] {
+    background: #16a34a;
+}
+
+.units-legend-dot[data-state="overdue"] {
+    background: #dc2626;
+}
+
+.units-legend-dot[data-state="maintenance"] {
+    background: #d97706;
+}
+
+.units-legend-dot[data-state="returned"] {
+    background: #94a3b8;
+}
+
+
+/* DayPilot Container */
+
+.units-scheduler-container {
+    min-width: 0;
+    width: 100%;
+
+    overflow: hidden;
+
+    background: #fff;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+#device-scheduler {
+    width: 100%;
+    min-width: 0;
+
+    font-family: Inter, sans-serif;
+}
+
+#schedule-message[data-state="error"] {
+    color: #b91c1c;
+}
+
+.units-schedule-note {
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+
+/* Event Detail */
+
+.units-schedule-detail {
+    display: grid;
+    gap: 14px;
+
+    padding: 18px;
+
+    background: #f8fafc;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.units-schedule-detail-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    gap: 14px;
+}
+
+.units-schedule-detail-grid > div {
+    display: grid;
+    gap: 5px;
+
+    min-width: 0;
+
+    padding: 12px;
+
+    background: #fff;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+}
+
+.units-schedule-detail-grid dt {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.units-schedule-detail-grid dd {
+    margin: 0;
+
+    color: #0f172a;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* Responsive */
+
+@media (max-width: 900px) {
+
+    .units-schedule-detail-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+
+    .units-view-content {
+        gap: 14px;
+    }
+
+    .units-schedule-filters {
+        grid-template-columns:
+            minmax(0, 1fr);
+    }
+
+    .units-schedule-panel {
+        gap: 14px;
+    }
+
+    .units-schedule-detail {
+        padding: 12px;
+    }
+
+    .units-schedule-range {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 380px) {
+
+    .units-schedule-detail-grid {
+        grid-template-columns:
+            minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .units-view-tab {
+        transition: none;
+    }
+}
+
