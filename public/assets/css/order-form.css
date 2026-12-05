@@ -3464,4 +3464,33 @@ textarea.novaps-customer-input {
     }
 }
 
+/* NovaPS - Location Loading State */
+
+.novaps-map-locate[aria-busy="true"] {
+    opacity: .85;
+    cursor: wait;
+}
+
+.novaps-map-locate[aria-busy="true"] svg {
+    animation: novaps-location-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes novaps-location-pulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: .4;
+        transform: scale(.85);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .novaps-map-locate[aria-busy="true"] svg {
+        animation: none;
+    }
+}
+
 
