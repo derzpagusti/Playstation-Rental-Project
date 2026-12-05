@@ -108,6 +108,9 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
 
            </nav>
 
+        <!-- Inventory View -->
+        <div id="inventory-view" class="units-view-content"></div>
+
           <!-- Inventory Statistics -->
           <section
               class="units-grid"

@@ -1099,6 +1099,7 @@
     let scheduler = null;
 
     let scheduleRequestId = 0;
+    let scheduleLoading = false;
 
 
     /* =====================================
@@ -1356,7 +1357,6 @@
     /* =====================================
     DayPilot Initialization
     ===================================== */
-
     function initializeScheduler() {
 
         if (scheduler !== null) {
@@ -1393,22 +1393,38 @@
 
                 cellWidth: 100,
                 rowHeaderWidth: 165,
+                cornerText: "Device",
 
+                // Event appearance.
                 eventHeight: 30,
-                rowMinHeight: 44,
+                rowMarginTop: 7,
+                rowMarginBottom: 7,
+                eventBorderRadius: 4,
 
+                // Use exact rental start/end times.
+                useEventBoxes: "Never",
+                durationBarVisible: false,
+
+                // Scheduler height.
                 heightSpec: "Max",
                 height: 560,
+
+                locale: "en-us",
 
                 resources: [],
                 events: [],
 
                 // Read-only schedule.
+                timeRangeClickHandling: "Disabled",
                 timeRangeSelectedHandling: "Disabled",
+
                 eventMoveHandling: "Disabled",
                 eventResizeHandling: "Disabled",
                 eventDeleteHandling: "Disabled",
-                eventEditHandling: "Disabled",
+                eventRightClickHandling: "Disabled",
+                eventTapAndHoldHandling: "Disabled",
+
+                // Allow inspection of event details.
                 eventClickHandling: "Enabled",
 
                 onEventClick: args => {
@@ -1431,26 +1447,37 @@
     /* =====================================
     Load Device Schedule
     ===================================== */
-
-    async function loadSchedule() {
+    async function loadSchedule({ silent = false } = {}) {
 
         if (activeView !== "schedule") {
             return;
         }
 
+        if (
+            silent &&
+            (scheduleLoading || !scheduleDetail.hidden)
+        ) {
+            return;
+        }
+
         const requestId = ++scheduleRequestId;
 
-        closeScheduleDetail();
+        scheduleLoading = true;
 
-        scheduleMessage.dataset.state = "loading";
+        if (!silent) {
 
-        scheduleMessage.textContent =
-            "Loading device schedule...";
+            closeScheduleDetail();
 
-        $("schedule-range-label").textContent = "—";
+            scheduleMessage.dataset.state = "loading";
 
-        // Hide previous data while a new range is loading.
-        $("device-scheduler").style.visibility = "hidden";
+            scheduleMessage.textContent =
+                "Loading device schedule...";
+
+            $("schedule-range-label").textContent = "—";
+
+            $("device-scheduler").style.visibility =
+                "hidden";
+        }
 
         const start = scheduleStart.value;
         const days = Number(scheduleDays.value);
@@ -1480,10 +1507,11 @@
             );
 
             // Ignore responses from older requests.
-            if (
-                requestId !== scheduleRequestId ||
-                activeView !== "schedule"
-            ) {
+            if (requestId !== scheduleRequestId || activeView !== "schedule") {
+                return;
+            }
+
+            if (silent && !scheduleDetail.hidden) {
                 return;
             }
 
@@ -1533,7 +1561,7 @@
             scheduleMessage.textContent =
                 `${data.resources.length} devices · ` +
                 `${data.events.length} schedule events · WIB`;
-
+        
         } catch (error) {
 
             if (
@@ -1545,13 +1573,29 @@
 
             scheduleMessage.dataset.state = "error";
 
-            scheduleMessage.textContent =
-                error.message ||
-                "Unable to load device schedule.";
+            if (silent) {
 
-            $("device-scheduler").style.visibility =
-                "hidden";
+                scheduleMessage.textContent =
+                    "Auto-refresh failed. Displayed schedule " +
+                    "may be outdated. Use Refresh to retry.";
+
+            } else {
+
+                scheduleMessage.textContent =
+                    error.message ||
+                    "Unable to load device schedule.";
+
+                $("device-scheduler").style.visibility =
+                    "hidden";
+            }
+
+        } finally {
+
+            if (requestId === scheduleRequestId) {
+                scheduleLoading = false;
+            }
         }
+
     }
 
 
@@ -1573,6 +1617,7 @@
 
         // Invalidate pending schedule requests.
         scheduleRequestId++;
+        scheduleLoading = false;
 
         inventoryView.hidden =
             view !== "inventory";
@@ -1690,7 +1735,48 @@
     $("schedule-detail-close").addEventListener(
         "click",
         closeScheduleDetail
-);
+    );
+
+
+    /* =====================================
+    Schedule Auto Refresh
+    ===================================== */
+
+    function canAutoRefreshSchedule() {
+
+        return (
+            activeView === "schedule" &&
+            !document.hidden &&
+            !scheduleLoading &&
+            scheduleDetail.hidden &&
+            scheduler !== null &&
+            scheduleMessage.dataset.state === "ready"
+        );
+    }
+
+    function autoRefreshSchedule() {
+
+        if (!canAutoRefreshSchedule()) {
+            return;
+        }
+
+        loadSchedule({
+            silent: true
+        });
+    }
+
+    // Refresh every 30 seconds.
+    setInterval(
+        autoRefreshSchedule,
+        30000
+    );
+
+    // Refresh when returning to the browser tab.
+    document.addEventListener(
+        "visibilitychange",
+        autoRefreshSchedule
+    );
+
 
     /* =====================================
        Initialization
