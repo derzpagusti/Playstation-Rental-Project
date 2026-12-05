@@ -27,6 +27,7 @@ CREATE TABLE rental
     )
 );
 
+--View untuk menghitung waktu selesai sewa dan total biaya
 CREATE VIEW v_rental
 WITH (security_invoker = true) AS
     SELECT

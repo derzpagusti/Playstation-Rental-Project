@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS users, device, booking, rental, payment CASCADE;
+DROP TABLE IF EXISTS rental_extension, rental, payment, booking, device, users CASCADE;

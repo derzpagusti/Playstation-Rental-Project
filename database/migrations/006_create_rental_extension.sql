@@ -49,4 +49,5 @@ WHERE status IN (
     'PendingPayment',
     'AwaitingVerification'
 );
+
 CREATE INDEX idx_extension_status ON rental_extension(status);
