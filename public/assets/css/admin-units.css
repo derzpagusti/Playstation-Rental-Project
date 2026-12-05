@@ -1532,3 +1532,564 @@
     }
   }
 }
+
+
+
+/* =========================================
+   NovaPS - Manage Units
+   ========================================= */
+
+.units-page {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+    color: #0f172a;
+}
+
+.units-page [hidden],
+.units-dialog [hidden] {
+    display: none !important;
+}
+
+.units-title {
+    margin: 0;
+    font-family: Poppins, sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.units-heading {
+    margin: 0;
+    font-family: Poppins, sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.units-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.units-status {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.units-panel {
+    min-width: 0;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+
+/* =========================================
+   Buttons and Fields
+   ========================================= */
+
+.units-primary,
+.units-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    min-height: 40px;
+    padding: 9px 14px;
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    font-family: Inter, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+}
+
+.units-primary {
+    background: #4f46e5;
+    color: #fff;
+}
+
+.units-primary:hover:not(:disabled) {
+    background: #4338ca;
+}
+
+.units-secondary {
+    background: #fff;
+    color: #475569;
+    border-color: #cbd5e1;
+}
+
+.units-secondary:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+
+.units-primary:disabled,
+.units-secondary:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.units-primary:focus-visible,
+.units-secondary:focus-visible,
+.units-tabs button:focus-visible {
+    outline: 2px solid #818cf8;
+    outline-offset: 3px;
+}
+
+.units-field {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+
+    padding: 9px 12px;
+
+    background: #fff;
+    color: #0f172a;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+
+    font-family: Inter, sans-serif;
+    font-size: 13px;
+}
+
+.units-field:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, .12);
+}
+
+.units-field:disabled {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+
+/* =========================================
+   Inventory Statistics
+   ========================================= */
+
+.units-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.units-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    padding: 16px;
+
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.units-number {
+    font-family: Poppins, sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+
+/* =========================================
+   Category Pricing
+   ========================================= */
+
+.units-pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+
+    margin-top: 16px;
+}
+
+.units-price-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    min-width: 0;
+    padding: 18px;
+
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.units-category-name {
+    color: #4f46e5;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.units-category-price {
+    font-family: Poppins, sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.units-tag {
+    display: inline-flex;
+
+    padding: 4px 8px;
+
+    background: #e2e8f0;
+    color: #475569;
+    border-radius: 6px;
+
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.units-price-card .units-secondary {
+    margin-top: auto;
+}
+
+.units-price-card[data-state="inconsistent"] {
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.units-price-card[data-state="inconsistent"]
+.units-category-price {
+    color: #92400e;
+}
+
+
+/* =========================================
+   Inventory Filter
+   ========================================= */
+
+.units-filter-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px;
+    gap: 10px;
+
+    margin-top: 18px;
+}
+
+.units-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    margin-block: 14px;
+}
+
+.units-tabs button {
+    padding: 8px 14px;
+
+    background: #f1f5f9;
+    color: #475569;
+
+    border: 1px solid transparent;
+    border-radius: 7px;
+
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.units-tabs button[aria-pressed="true"] {
+    background: #4f46e5;
+    color: #fff;
+}
+
+
+/* =========================================
+   Inventory Table
+   ========================================= */
+
+.units-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.units-table {
+    width: 100%;
+    min-width: 620px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.units-table th,
+.units-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+}
+
+.units-table th {
+    background: #f8fafc;
+    color: #64748b;
+
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.units-table td {
+    color: #334155;
+    font-size: 13px;
+}
+
+.units-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.units-device-name {
+    display: block;
+    color: #0f172a;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.units-device-code {
+    display: block;
+    margin-top: 4px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+.units-device-status {
+    display: inline-flex;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.units-device-status[data-state="available"] {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.units-device-status[data-state="rented"] {
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+.units-device-status[data-state="maintenance"] {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.units-table .units-secondary {
+    min-height: 32px;
+    padding: 6px 11px;
+    font-size: 12px;
+}
+
+.units-empty {
+    padding: 30px 12px !important;
+    text-align: center;
+    color: #64748b !important;
+}
+
+
+/* =========================================
+   Pagination
+   ========================================= */
+
+.units-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    margin-top: 16px;
+}
+
+.units-pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.units-pagination-actions button {
+    min-width: 36px;
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 16px;
+}
+
+#units-page-label {
+    color: #475569;
+    font-size: 12px;
+}
+
+
+/* =========================================
+   Device Management Dialog
+   ========================================= */
+
+.units-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+
+    width: min(calc(100% - 32px), 480px);
+    max-height: calc(100dvh - 32px);
+
+    padding: 22px;
+    overflow-y: auto;
+
+    background: #fff;
+    color: #0f172a;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .2);
+}
+
+.units-dialog:not([open]) {
+    display: none;
+}
+
+.units-dialog::backdrop {
+    background: rgba(15, 23, 42, .55);
+}
+
+.units-form-grid {
+    display: grid;
+    gap: 15px;
+    margin-top: 18px;
+}
+
+.units-form-grid label {
+    display: block;
+    margin-bottom: 6px;
+
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.units-form-grid .units-status {
+    margin-top: 5px;
+}
+
+.units-modal-summary {
+    display: grid;
+    gap: 5px;
+
+    padding: 12px;
+
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.units-modal-summary strong {
+    color: #334155;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.units-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.units-error {
+    padding: 10px 12px;
+
+    background: #fef2f2;
+    color: #b91c1c;
+    border-radius: 7px;
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.units-error:empty {
+    display: none;
+}
+
+
+/* =========================================
+   Responsive
+   ========================================= */
+
+@media (max-width: 900px) {
+
+    .units-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+
+    .units-page {
+        gap: 14px;
+    }
+
+    .units-title {
+        font-size: 24px;
+    }
+
+    .units-panel {
+        padding: 14px;
+    }
+
+    .units-stat,
+    .units-price-card {
+        padding: 12px;
+    }
+
+    .units-category-price {
+        font-size: 20px;
+    }
+
+    .units-number {
+        font-size: 24px;
+    }
+
+    .units-filter-bar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .units-field {
+        font-size: 16px;
+    }
+
+    .units-dialog {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 380px) {
+
+    .units-pricing-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .units-primary,
+    .units-secondary {
+        transition: none;
+    }
+}
