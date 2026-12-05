@@ -152,6 +152,38 @@ try {
         )"
     );
 
+    /* =========================================
+    Check earlier delayed reservations
+    ========================================= */
+    $delayedConflict = $pdo->prepare(
+        "SELECT EXISTS (
+            SELECT 1
+            FROM rental r
+
+            JOIN booking b
+                ON b.booking_id = r.booking_id
+            JOIN payment p
+                ON p.booking_id = b.booking_id
+
+            WHERE r.device_id = :device_id
+            AND r.booking_id <> :booking_id
+            AND r.rental_status = 'Booked'
+            AND b.fulfillment_status = 'Confirmed'
+            AND p.payment_status = 'Paid'
+            AND b.scheduled_at IS NOT NULL
+            AND b.scheduled_at <
+                statement_timestamp()
+            AND (
+                b.scheduled_at,
+                b.booking_id
+            ) < (
+                CAST(:priority_start AS TIMESTAMPTZ),
+                CAST(:priority_id AS INTEGER)
+            )
+        )"
+    );
+
+
     // 7. Periksa konflik jadwal dengan reservasi lain.
     $scheduleConflict = $pdo->prepare(
         "SELECT EXISTS (
@@ -189,6 +221,8 @@ try {
         $scheduledAt > $now
     ) ? $scheduledAt : $now;
 
+    $priorityStart = $scheduledAt ?? $now;
+
     foreach ($rentals as $rental) {
         if ($rental['rental_status'] !== 'Booked') {
             $pdo->rollBack();
@@ -207,6 +241,20 @@ try {
             $pdo->rollBack();
 
             json_error('DEVICE_UNAVAILABLE', "Perangkat ID {$deviceId} masih digunakan atau dikirim", 409);
+        }
+
+        $delayedConflict->execute([
+            'device_id' => $deviceId,
+            'booking_id' => $bookingId,
+            'priority_start' => $priorityStart->format(DATE_ATOM),
+            'priority_id' => $bookingId
+        ]);
+
+        $hasDelayedConflict = in_array($delayedConflict->fetchColumn(), [true, 1, '1', 't', 'true'], true);
+
+        if ($hasDelayedConflict) {
+            $pdo->rollBack();
+            json_error('EARLIER_RESERVATION_PENDING', 'Perangkat masih memiliki reservasi ' . 'terlambat dengan jadwal yang lebih awal. ' . 'Selesaikan reservasi tersebut terlebih dahulu', 409);
         }
 
         $estimatedEnd = $estimatedStart->modify(

@@ -41,7 +41,7 @@ try {
 
     // 1. Kunci booking dan cari customer.
     $stmt = $pdo->prepare(
-        "SELECT booking_id, booking_code, customer_id, fulfillment_status
+        "SELECT booking_id, booking_code, customer_id, fulfillment_status, scheduled_at
          FROM booking
          WHERE booking_id = :booking_id
          FOR UPDATE"
@@ -193,9 +193,40 @@ try {
         );
     }
 
+    //Lock booking devices
+    $deviceStmt = $pdo->prepare(
+        "SELECT
+            d.device_id,
+            d.status
+        FROM device d
+        JOIN rental r
+            ON r.device_id = d.device_id
+        WHERE r.booking_id = :booking_id
+        ORDER BY d.device_id
+        FOR UPDATE OF d"
+    );
+
+    $deviceStmt->execute([
+        'booking_id' => $bookingId
+    ]);
+
+    $devices = $deviceStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if (!$devices) {
+        $pdo->rollBack();
+        json_error('DEVICE_NOT_FOUND', 'Booking tidak memiliki perangkat', 409);
+    }
+
+    foreach ($devices as $device) {
+        if ($device['status'] !== 'Available') {
+            $pdo->rollBack();
+            json_error('DEVICE_UNAVAILABLE', "Perangkat ID {$device['device_id']} " . "tidak tersedia", 409);
+        }
+    }
+
     // 4. Pastikan seluruh rental masih berstatus Booked.
     $stmt = $pdo->prepare(
-        "SELECT rental_id, device_id, rental_status
+        "SELECT rental_id, device_id, rental_status, start_time, duration_hours
          FROM rental
          WHERE booking_id = :booking_id
          ORDER BY rental_id
@@ -221,6 +252,116 @@ try {
                 'Seluruh item rental harus berstatus Booked',
                 409
             );
+        }
+    }
+
+    /* =========================================
+    Recheck reservation availability
+    ========================================= */
+    $timezone = new DateTimeZone('Asia/Jakarta');
+
+    $now = new DateTimeImmutable('now', $timezone);
+
+    $conflictStmt = $pdo->prepare(
+        "SELECT EXISTS (
+        SELECT 1
+        FROM v_rental r
+
+        JOIN booking b
+            ON b.booking_id = r.booking_id
+
+        JOIN payment p
+            ON p.booking_id = b.booking_id
+
+        WHERE r.device_id = :device_id
+
+          AND r.booking_id <> :booking_id
+
+          AND b.fulfillment_status <> 'Cancelled'
+
+          AND r.rental_status IN (
+              'Booked',
+              'Rented',
+              'Overdue'
+          )
+
+          AND p.payment_status IN (
+              'Pending',
+              'AwaitingVerification',
+              'Paid'
+          )
+
+          AND (
+              p.payment_status <> 'Pending'
+              OR p.payment_expires_at IS NULL
+              OR p.payment_expires_at >
+                  statement_timestamp()
+          )
+
+          AND (
+              (
+                  b.fulfillment_status = 'Shipped'
+                  AND p.payment_status = 'Paid'
+              )
+
+              OR
+
+              (
+                  r.rental_status = 'Booked'
+                  AND b.fulfillment_status = 'Confirmed'
+                  AND p.payment_status = 'Paid'
+                  AND b.scheduled_at IS NOT NULL
+                  AND b.scheduled_at <
+                      statement_timestamp()
+              )
+
+              OR
+
+              r.rental_status = 'Overdue'
+
+              OR
+
+              (
+                  r.rental_status = 'Rented'
+                  AND r.end_time <
+                      statement_timestamp()
+              )
+
+              OR
+
+              (
+                  r.start_time <
+                      CAST(:end_time AS TIMESTAMPTZ)
+
+                  AND r.end_time >
+                      CAST(:start_time AS TIMESTAMPTZ)
+                )
+            )
+        )"
+    );
+
+    foreach ($rentals as $rental) {
+        $plannedStart = new DateTimeImmutable($rental['start_time']);
+
+        //Estimate the earliest possible rental start
+        $estimatedStart = $plannedStart > $now
+            ? $plannedStart
+            : $now;
+        
+        $estimatedEnd = $estimatedStart->modify('+' . (int) $rental['duration_hours'] . ' hours');
+
+        $conflictStmt->execute([
+            'device_id' => (int) $rental['device_id'],
+            'booking_id' => $bookingId,
+            'start_time' => $estimatedStart->format(DATE_ATOM),
+            'end_time' => $estimatedEnd->format(DATE_ATOM)
+        ]);
+
+        $hasConflict = in_array($conflictStmt->fetchColumn(), [true, 1, '1', 't', 'true'], true);
+
+        if ($hasConflict) {
+            $pdo->rollBack();
+            json_error('SLOT_TAKEN', 'Jadwal perangkat sudah tidak tersedia. ' . 'Periksa reservasi yang berbenturan ' . 'sebelum menyetujui pembayaran', 409);
         }
     }
 
