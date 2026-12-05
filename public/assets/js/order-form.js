@@ -12,6 +12,12 @@
   const formError = document.getElementById("form-error");
   const summary = document.getElementById("summary");
   const summaryRows = document.getElementById("summary-rows");
+  const summaryEmpty = document.getElementById("summary-empty");
+  const summaryCount = document.getElementById("summary-count");
+  const summarySubTotal = document.getElementById("summary-subtotal");
+  const summaryTotal = document.getElementById("summary-total");
+  const summaryPaymentMethod = document.getElementById("summary-payment-method");
+  const paymentInstructions = document.getElementById("payment-instructions");
   const deliveryAddress = document.getElementById("address");
   const deliveryLandmark = document.getElementById("landmark");
   const deliveryLatitude = document.getElementById("delivery-latitude");
@@ -558,44 +564,117 @@
     cartTotal.textContent = money(getTotal());
   }
 
-
   /* =========================================
-     Order Summary
-     ========================================= */
+    Compact Order Summary
+    ========================================= */
+
+  function getPaymentMethod() {
+      return form.querySelector(
+          'input[name="payment_method"]:checked'
+      )?.value || "";
+  }
+
+  function createSummaryItem(item) {
+      const row = document.createElement("div");
+
+      row.className = "novaps-summary-item";
+
+      const icon = document.createElement("div");
+
+      icon.className = "novaps-summary-item-icon";
+      icon.textContent = item.unit.toUpperCase();
+
+      const details = document.createElement("div");
+
+      details.className = "novaps-summary-item-details";
+
+      const name = document.createElement("strong");
+
+      name.textContent = consoleName(item.unit);
+
+      const description = document.createElement("p");
+
+      const duration =
+          `${item.days} ${item.days === 1 ? "day" : "days"}`;
+
+      description.textContent =
+          `${duration} × ${money(item.price)}`;
+
+      details.append(name, description);
+
+      const price = document.createElement("strong");
+
+      price.className = "novaps-summary-item-price";
+
+      price.textContent = money(
+          item.price * item.days
+      );
+
+      row.append(icon, details, price);
+
+      return row;
+  }
+
+  function renderPaymentInstructions() {
+      const method = getPaymentMethod();
+
+      summaryPaymentMethod.textContent = method || "—";
+
+      if (method === "QRIS") {
+
+          paymentInstructions.textContent =
+              "You will be redirected to the QRIS payment page " +
+              "after checkout. Upload your payment proof " +
+              "before the payment deadline.";
+
+      } else if (method === "Cash") {
+
+          paymentInstructions.textContent =
+              "Complete your booking and pay directly to NovaPS staff. " +
+              "Your order will be processed after payment confirmation.";
+
+      } else {
+
+          paymentInstructions.textContent =
+              "Select a payment method to continue.";
+      }
+
+      // Keep the processing or redirecting label
+      // while a booking is being submitted.
+      if (!submitting) {
+
+          checkout.textContent = method === "QRIS"
+              ? "Proceed to Payment"
+              : method === "Cash"
+                  ? "Confirm Booking"
+                  : "Checkout";
+      }
+  }
 
   function renderSummary() {
-    summary.hidden = cart.length === 0;
+      // The summary remains visible, even when empty.
+      summary.hidden = false;
 
-    if (cart.length === 0) {
       summaryRows.replaceChildren();
-      return;
-    }
 
-    NovaPS.renderRows(
-      summaryRows,
+      summaryEmpty.hidden = cart.length > 0;
 
-      NovaPS.summaryRows({
-        customer: {
-          fullname: customer?.full_name || "-",
+      summaryCount.textContent =
+          `${cart.length} ${cart.length === 1 ? "unit" : "units"}`;
 
-          address:
-            "Titik lokasi pada peta" +
-            (
-              deliveryLandmark.value.trim()
-                ? " — " + deliveryLandmark.value.trim()
-                : ""
-            )
-        },
+      for (const item of cart) {
+          summaryRows.appendChild(
+              createSummaryItem(item)
+          );
+      }
 
-        items: cart.map(item => ({
-          unit: item.unit,
-          days: item.days,
-          price: item.price * item.days
-        })),
+      const total = getTotal();
 
-        total: getTotal()
-      })
-    );
+      summarySubtotal.textContent = money(total);
+
+      summaryTotal.textContent = money(total);
+
+      renderPaymentInstructions();
   }
 
 
@@ -644,47 +723,115 @@
     }
   }
 
-  function refreshCheckout() {
-    const valid =
-      !submitting &&
-      customer.identity_doc_uploaded &&
-      Boolean(customer.identity_doc_type) &&
-      hasDeliveryPin() &&
-      cart.length > 0 &&
-      cart.length <= MAX_UNITS;
 
-    checkout.disabled = !valid;
+function setCheckoutRequirement(id, ready) {
+    const element = document.getElementById(id);
 
-    if (submitting) {
-      hint.textContent = "Processing your booking...";
+    if (!element) return;
 
-    } else if (!customer.identity_doc_uploaded) {
-      hint.textContent =
-        "Upload ID Card melalui My Account terlebih dahulu.";
+    element.dataset.ready = String(Boolean(ready));
 
-    } else if (!customer.identity_doc_type) {
-      hint.textContent =
-        "Lengkapi jenis identitas melalui My Account.";
+    const state = element.querySelector(
+        ".novaps-check-state"
+    );
 
-    } else if (!hasDeliveryPin()) {
-      hint.textContent =
-        "Pilih titik lokasi pengiriman pada peta.";
-
-    } else if (cart.length === 0) {
-      hint.textContent =
-        "Tambahkan minimal satu unit ke pesanan.";
-
-    } else {
-      hint.textContent =
-        "Waktu mulai sewa akan dihitung otomatis saat Checkout.";
+    if (state) {
+        state.textContent = ready
+            ? "Completed"
+            : "Required";
     }
+}
+
+  function refreshCheckout() {
+      const rentalReady =
+          cart.length > 0 &&
+          cart.length <= MAX_UNITS;
+
+      const identityReady =
+          customer.identity_doc_uploaded &&
+          Boolean(customer.identity_doc_type);
+
+      const deliveryReady = hasDeliveryPin();
+
+      const method = getPaymentMethod();
+
+      const paymentReady =
+          ["QRIS", "Cash"].includes(method);
+
+      setCheckoutRequirement(
+          "check-rental",
+          rentalReady
+      );
+
+      setCheckoutRequirement(
+          "check-identity",
+          identityReady
+      );
+
+      setCheckoutRequirement(
+          "check-delivery",
+          deliveryReady
+      );
+
+      const valid =
+          !submitting &&
+          rentalReady &&
+          identityReady &&
+          deliveryReady &&
+          paymentReady;
+
+      checkout.disabled = !valid;
+
+      checkout.setAttribute(
+          "aria-busy",
+          String(submitting)
+      );
+
+      // Prevent payment method changes during submission.
+      form.querySelectorAll(
+          'input[name="payment_method"]'
+      ).forEach(input => {
+          input.disabled = submitting;
+      });
+
+      if (submitting) {
+
+          hint.textContent =
+              "Processing your booking. Please do not close this page.";
+
+      } else if (!rentalReady) {
+
+          hint.textContent =
+              `Add between 1 and ${MAX_UNITS} rental units to your order.`;
+
+      } else if (!identityReady) {
+
+          hint.textContent =
+              "Complete your identity document in My Profile.";
+
+      } else if (!deliveryReady) {
+
+          hint.textContent =
+              "Select your delivery destination on the map.";
+
+      } else if (!paymentReady) {
+
+          hint.textContent =
+              "Choose your preferred payment method.";
+
+      } else {
+
+          hint.textContent =
+              "Your order is ready. Rental start time " +
+              "will be calculated during checkout.";
+      }
   }
 
   function refresh() {
     renderConsoleCards();
     renderConfiguration();
     renderSummary();
-    
+
     updateDeliveryStatus();
     refreshCheckout();
   }
@@ -695,6 +842,14 @@
   deliveryLatitude.addEventListener("change", refresh);
   deliveryLongitude.addEventListener("change", refresh);
 
+  form.querySelectorAll('input[name="payment_method"]').forEach(input => {
+    input.addEventListener("change", () => {
+      if (submitting) return;
+
+      renderPaymentInstructions();
+      refreshCheckout();
+    });
+  });
 
   /* =========================================
      Availability Refresh
@@ -898,8 +1053,6 @@
       showMessage(error.message);
 
       submitting = false;
-
-      checkout.textContent = "Checkout";
 
       renderCart();
       refresh();
