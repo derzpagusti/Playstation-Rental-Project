@@ -33,8 +33,17 @@ function get_devices(PDO $pdo): array
 
                 OR (
                     r.rental_status = 'Booked'
-                    AND b.fulfillment_status = 'Shipped'
                     AND p.payment_status = 'Paid'
+                    AND (
+                        b.fulfillment_status = 'Shipped'
+
+                        OR (
+                            b.fulfillment_status = 'Confirmed'
+                            AND b.scheduled_at IS NOT NULL
+                            AND b.scheduled_at <
+                                statement_timestamp()
+                        )
+                    )
                 )
 
                 OR (
@@ -138,14 +147,38 @@ function get_available_devices(PDO $pdo, DateTimeImmutable $startTime, DateTimeI
                      OR p.payment_expires_at IS NULL
                      OR p.payment_expires_at > statement_timestamp()
                  )
+
+                AND b.fulfillment_status <> 'Cancelled'
+
                 AND (
+
+                    -- Device currently being delivered.
                     (
                         b.fulfillment_status = 'Shipped'
                         AND p.payment_status = 'Paid'
                     )
-                    OR (
-                        r.start_time < CAST(:end_time AS timestamptz)
-                        AND r.end_time > CAST(:start_time AS timestamptz)
+
+                    OR
+
+                    -- Confirmed pre-order with delayed delivery.
+                    (
+                        r.rental_status = 'Booked'
+                        AND b.fulfillment_status = 'Confirmed'
+                        AND p.payment_status = 'Paid'
+                        AND b.scheduled_at IS NOT NULL
+                        AND b.scheduled_at <
+                            statement_timestamp()
+                    )
+
+                    OR
+
+                    -- Normal reservation overlap.
+                    (
+                        r.start_time <
+                            CAST(:end_time AS TIMESTAMPTZ)
+
+                        AND r.end_time >
+                            CAST(:start_time AS TIMESTAMPTZ)
                     )
                 )
            )

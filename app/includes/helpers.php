@@ -102,36 +102,86 @@ function device_is_held(PDO $pdo, int $deviceId): bool
     return (bool)$stmt->fetchColumn();
 }
 
-function slot_is_free(PDO $pdo, int $deviceId, string $startDb, string $endDb): bool
-{
+function slot_is_free(PDO $pdo, int $deviceId, string $startDb, string $endDb): bool {
     $stmt = $pdo->prepare(
         "SELECT NOT EXISTS (
             SELECT 1
             FROM v_rental r
+
             JOIN booking b
                 ON b.booking_id = r.booking_id
+
             JOIN payment p
                 ON p.booking_id = b.booking_id
+
             WHERE r.device_id = :device_id
+
+              AND b.fulfillment_status <> 'Cancelled'
+
               AND r.rental_status IN (
                   'Booked',
                   'Rented',
                   'Overdue'
               )
+
               AND p.payment_status IN (
                   'Pending',
                   'AwaitingVerification',
                   'Paid'
               )
+
               AND (
                   p.payment_status <> 'Pending'
                   OR p.payment_expires_at IS NULL
-                  OR p.payment_expires_at > statement_timestamp()
+                  OR p.payment_expires_at >
+                     statement_timestamp()
               )
-        
-                AND ((b.fulfillment_status = 'Shipped' AND p.payment_status = 'Paid') OR r.rental_status = 'Overdue'
-                    OR (r.rental_status = 'Rented' AND r.end_time < statement_timestamp())
-                    OR (r.start_time < CAST(:end_db AS TIMESTAMPTZ) AND r.end_time > CAST(:start_db AS TIMESTAMPTZ))))"
+
+              AND (
+
+                  -- Device currently being delivered.
+                  (
+                      b.fulfillment_status = 'Shipped'
+                      AND p.payment_status = 'Paid'
+                  )
+
+                  OR
+
+                  -- Confirmed pre-order with delayed delivery.
+                  (
+                      r.rental_status = 'Booked'
+                      AND b.fulfillment_status = 'Confirmed'
+                      AND p.payment_status = 'Paid'
+                      AND b.scheduled_at IS NOT NULL
+                      AND b.scheduled_at <
+                          statement_timestamp()
+                  )
+
+                  OR
+
+                  -- Device has not been returned.
+                  r.rental_status = 'Overdue'
+
+                  OR
+
+                  (
+                      r.rental_status = 'Rented'
+                      AND r.end_time <
+                          statement_timestamp()
+                  )
+
+                  OR
+
+                  -- Normal rental interval overlap.
+                  (
+                      r.start_time <
+                          CAST(:end_db AS TIMESTAMPTZ)
+
+                      AND r.end_time >
+                          CAST(:start_db AS TIMESTAMPTZ)
+                  )
+              )
+        )"
     );
 
     $stmt->execute([
@@ -140,7 +190,11 @@ function slot_is_free(PDO $pdo, int $deviceId, string $startDb, string $endDb): 
         'end_db' => $endDb
     ]);
 
-    return (bool)$stmt->fetchColumn();
+    return in_array(
+        $stmt->fetchColumn(),
+        [true, 1, '1', 't', 'true'],
+        true
+    );
 }
 
 function mark_overdue(PDO $pdo): void

@@ -82,6 +82,12 @@ $eventStyles = [
         'font' => '#ffffff'
     ],
 
+    'DelayedDelivery' => [
+        'label' => 'Delayed Delivery',
+        'color' => '#c2410c',
+        'font' => '#ffffff'
+    ],
+
     'Shipped' => [
         'label' => 'On Delivery',
         'color' => '#0284c7',
@@ -384,6 +390,18 @@ try {
 
                 OR
 
+                -- Confirmed pre-orders with delayed delivery.
+                (
+                    r.rental_status = 'Booked'
+                    AND b.fulfillment_status = 'Confirmed'
+                    AND p.payment_status = 'Paid'
+                    AND b.scheduled_at IS NOT NULL
+                    AND b.scheduled_at < sr.as_of
+                    AND r.start_time < sr.range_end
+                )
+
+                OR
+
                 -- Normal reservation/rental overlap.
                 (
                     r.rental_status IN (
@@ -488,6 +506,20 @@ try {
 
             $openEnded = true;
 
+        } elseif (
+            $rentalStatus === 'Booked' &&
+            $fulfillmentStatus === 'Confirmed' &&
+            $paymentStatus === 'Paid' &&
+            $scheduledAt !== null &&
+            $scheduledAt < $now
+        ) {
+            $eventStatus = 'DelayedDelivery';
+
+            //Keep unresolved reservations visible
+            $eventEnd = $rangeEnd;
+
+            $openEnded = true;
+
         } elseif ($paymentStatus === 'Paid') {
             $eventStatus = 'Confirmed';
 
@@ -547,6 +579,7 @@ try {
                 'serial_number' => $rental['serial_number'],
                 'category' => $rental['category'],
                 'display_status' => $style['label'],
+                'display_status_code' => $eventStatus,
                 'rental_status' => $rentalStatus,
                 'fulfillment_status' => $fulfillmentStatus,
                 'payment_status' => $paymentStatus,
@@ -563,6 +596,11 @@ try {
                 'returned_at' =>
                     $returnedAt !== null
                         ? $formatScheduleDate($returnedAt)
+                        : null,
+                'delivery_delay_minutes' => 
+                    $eventStatus === 'DelayedDelivery' &&
+                    $scheduledAt !== null
+                        ? intdiv(max(0, $now->getTimestamp() - $scheduledAt->getTimestamp()), 60)
                         : null,
                 'open_ended' => $openEnded
             ]
@@ -600,6 +638,6 @@ try {
 
     error_log('Admin Device Schedule: ' .$e->getMessage()
     );
-    
+
     json_error('SERVER_ERROR', 'Gagal mengambil jadwal perangkat', 500);
 }
