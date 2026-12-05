@@ -1179,9 +1179,11 @@
     /* =====================================
     Schedule Event Details
     ===================================== */
-
     function closeScheduleDetail() {
-        scheduleDetail.hidden = true;
+
+        if (scheduleDetail.open) {
+            scheduleDetail.close();
+        }
 
         $("schedule-detail-content")
             .replaceChildren();
@@ -1345,12 +1347,9 @@
             }
         }
 
-        scheduleDetail.hidden = false;
-
-        scheduleDetail.scrollIntoView({
-            behavior: "auto",
-            block: "nearest"
-        });
+        if (!scheduleDetail.open) {
+            scheduleDetail.showModal();
+        }
     }
 
 
@@ -1453,10 +1452,7 @@
             return;
         }
 
-        if (
-            silent &&
-            (scheduleLoading || !scheduleDetail.hidden)
-        ) {
+        if (silent && (scheduleLoading || scheduleDetail.open)) {
             return;
         }
 
@@ -1511,7 +1507,7 @@
                 return;
             }
 
-            if (silent && !scheduleDetail.hidden) {
+            if (silent && scheduleDetail.open) {
                 return;
             }
 
@@ -1737,18 +1733,31 @@
         closeScheduleDetail
     );
 
+    $("schedule-detail-dismiss").addEventListener(
+        "click",
+        closeScheduleDetail
+    );
+
+    //Close with escape
+    scheduleDetail.addEventListener(
+        "cancel",
+        event => {
+            event.preventDefault();
+            closeScheduleDetail();
+        }
+    );
+
 
     /* =====================================
     Schedule Auto Refresh
     ===================================== */
-
     function canAutoRefreshSchedule() {
 
         return (
             activeView === "schedule" &&
             !document.hidden &&
             !scheduleLoading &&
-            scheduleDetail.hidden &&
+            !scheduleDetail.open &&
             scheduler !== null &&
             scheduleMessage.dataset.state === "ready"
         );

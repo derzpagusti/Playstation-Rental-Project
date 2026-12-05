@@ -109,7 +109,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
            </nav>
 
         <!-- Inventory View -->
-        <div id="inventory-view" class="units-view-content"></div>
+        <div id="inventory-view" class="units-view-content">
 
           <!-- Inventory Statistics -->
           <section
@@ -547,51 +547,59 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
                     unavailable. Empty slots are not a guarantee of
                     availability.
                 </p>
-
-
-                <!-- Selected Event Details -->
-                <section
-                    id="schedule-detail"
-                    class="units-schedule-detail"
-                    aria-labelledby="schedule-detail-title"
-                    hidden
-                >
-
-                    <div class="units-toolbar">
-
-                        <h3
-                            id="schedule-detail-title"
-                            class="units-heading"
-                        >
-                            Schedule Details
-                        </h3>
-
-                        <button
-                            id="schedule-detail-close"
-                            type="button"
-                            class="units-secondary"
-                            aria-label="Close schedule details"
-                        >
-                            &times;
-                        </button>
-
-                    </div>
-
-                    <dl
-                        id="schedule-detail-content"
-                        class="units-schedule-detail-grid"
-                    ></dl>
-
-                    <p
-                        id="schedule-detail-note"
-                        class="units-status"
-                    ></p>
-
-                </section>
-
+            <!-- End Schedule View -->
             </section>
 
-            <!-- End Schedule View -->
+            <!-- Rental Schedule Detail Modal -->
+            <dialog
+                id="schedule-detail"
+                class="units-schedule-detail-modal"
+                aria-labelledby="schedule-detail-title"
+            >
+
+                <div class="units-toolbar">
+
+                    <h2
+                        id="schedule-detail-title"
+                        class="units-heading"
+                    >
+                        Rental Schedule Details
+                    </h2>
+
+                    <button
+                        id="schedule-detail-close"
+                        type="button"
+                        class="units-secondary"
+                        aria-label="Close schedule details"
+                    >
+                        &times;
+                    </button>
+
+                </div>
+
+                <dl
+                    id="schedule-detail-content"
+                    class="units-schedule-detail-grid"
+                ></dl>
+
+                <p
+                    id="schedule-detail-note"
+                    class="units-schedule-detail-note"
+                ></p>
+
+                <div class="units-modal-actions">
+
+                    <button
+                        id="schedule-detail-dismiss"
+                        type="button"
+                        class="units-primary"
+                    >
+                        Close Details
+                    </button>
+
+                </div>
+
+            </dialog>
 
       </div>
 
