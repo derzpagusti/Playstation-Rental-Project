@@ -148,10 +148,26 @@ foreach ($rawItems as $index => $item) {
         json_error('VALIDATION_ERROR', 'Sistem tidak lagi menggunakan paket rental', 422);
     }
 
+
     $durationDays = $item['duration_days'] ?? null;
 
     if (!is_int($durationDays) || $durationDays < 1 || $durationDays > 7) {
         json_error('VALIDATION_ERROR', "Durasi untuk device ID {$deviceId} harus 1-7 hari", 422);
+    }
+
+    // Validasi harga yang disetujui customer.
+    $expectedPrice = $item['expected_price_per_day'] ?? null;
+
+    if ((!is_int($expectedPrice) && !is_float($expectedPrice)) || !is_finite((float) $expectedPrice) ||
+        $expectedPrice <= 0 ||
+        $expectedPrice > 99999999.99
+    ) {
+        json_error('VALIDATION_ERROR', "Harga untuk device ID {$deviceId} tidak valid",422);
+    }
+
+    // Sesuaikan presisi dengan NUMERIC(10, 2).
+    if (round((float) $expectedPrice, 2) !== (float) $expectedPrice) {
+        json_error('VALIDATION_ERROR', 'Harga perangkat maksimal memiliki dua angka desimal',422);
     }
 
     $deviceIds[] = $deviceId;
@@ -159,6 +175,7 @@ foreach ($rawItems as $index => $item) {
     $validatedItems[] = [
         'device_id' => $deviceId,
         'duration_days' => $durationDays,
+        'expected_price_per_day' => (float) $expectedPrice
     ];
 }
 
@@ -406,7 +423,30 @@ try {
         // Hitung harga sewa berdasarkan durasi harian.
         $durationDays = $item['duration_days'];
         $itemDuration = $durationDays * 24;
+
+        // Harga aktual dari database.
         $pricePerDay = (float) $device['price_per_day'];
+
+        // Harga yang disetujui customer.
+        $expectedPrice = $item['expected_price_per_day'];
+
+        // Bandingkan harga dalam satuan perseratus Rupiah.
+        $actualPriceCents = (int) round($pricePerDay * 100);
+        $expectedPriceCents = (int) round($expectedPrice * 100);
+
+        if ($actualPriceCents !== $expectedPriceCents) {
+            $pdo->rollBack();
+
+            json_error(
+                'PRICE_CHANGED',
+                'Harga perangkat telah berubah menjadi Rp' .
+                number_format($pricePerDay, 2, ',', '.') .
+                ' per hari. Hapus unit tersebut dari keranjang ' .
+                'dan tambahkan kembali sebelum checkout.',
+                409
+            );
+        }
+
         $itemTotal = $durationDays * $pricePerDay;
 
         // Tentukan waktu selesai penyewaan.

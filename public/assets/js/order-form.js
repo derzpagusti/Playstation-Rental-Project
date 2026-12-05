@@ -1173,52 +1173,52 @@ function setCheckoutRequirement(id, ready) {
      ========================================= */
 
   async function resolveItems(startTime, snapshot) {
-    const cache = new Map();
-    const result = [];
+      const cache = new Map();
+      const result = [];
 
-    for (const item of snapshot) {
-      const key = `${item.unit}:${item.days}`;
+      for (const item of snapshot) {
+          const key = `${item.unit}:${item.days}`;
 
-      if (!cache.has(key)) {
-        cache.set(
-          key,
+          if (!cache.has(key)) {
+              cache.set(
+                  key,
 
-          await fetchAvailable(
-            item.unit,
-            item.days,
-            startTime
-          )
-        );
+                  await fetchAvailable(
+                      item.unit,
+                      item.days,
+                      startTime
+                  )
+              );
+          }
+
+          const devices = cache.get(key);
+
+          const device = devices.find(
+              candidate =>
+                  candidate.device_id === item.device_id
+          );
+
+          if (!device) {
+              throw new Error(
+                  `${consoleName(item.unit)} tidak lagi tersedia. ` +
+                  "Hapus unit tersebut dan tambahkan kembali."
+              );
+          }
+
+          if (device.price !== item.price) {
+              throw new Error(
+                  `Harga ${consoleName(item.unit)} telah berubah. ` +
+                  "Hapus unit tersebut dan tambahkan kembali."
+              );
+          }
+
+          result.push({
+              device_id: item.device_id,
+              duration_days: item.days,
+              expected_price_per_day: item.price
+          });
       }
-
-      const devices = cache.get(key);
-
-      const device = devices.find(
-        candidate =>
-          candidate.device_id === item.device_id
-      );
-
-      if (!device) {
-        throw new Error(
-          `${consoleName(item.unit)} tidak lagi tersedia. ` +
-          "Hapus unit tersebut dan tambahkan kembali."
-        );
-      }
-
-      if (device.price !== item.price) {
-        throw new Error(
-          `Harga ${consoleName(item.unit)} telah berubah. ` +
-          "Hapus unit tersebut dan tambahkan kembali."
-        );
-      }
-
-      result.push({
-        device_id: item.device_id,
-        duration_days: item.days
-      });
-    }
-
-    return result;
+      return result;
   }
 
 
