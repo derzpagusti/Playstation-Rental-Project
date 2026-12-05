@@ -1354,43 +1354,7 @@ foreach ($devices as $device) {
             </div>
 
         </section>
-
-        <section
-          id="summary"
-          hidden
-          class="mt-6 rounded-lg border border-slate-200 bg-white p-6"
-        >
-          <h2 class="font-display text-base font-bold text-black mb-3">
-            Order Summary
-          </h2>
-          <div id="summary-rows"></div>
-        </section>
-
-        <p
-          id="form-error"
-          role="alert"
-          class="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 empty:hidden"
-        ></p>
-        <div class="mt-6 flex items-center justify-between">
-          <a
-            href="/index.php"
-            class="btn border-2 border-slate-800 bg-white px-[25px] py-2.5 text-base font-semibold text-slate-800 hover:bg-slate-800 hover:text-white"
-            >Back to home</a
-          >
-          <button
-            type="submit"
-            id="checkout"
-            disabled
-            class="btn btn-indigo px-6 py-2.5 text-base font-semibold"
-          >
-            Checkout
-          </button>
-        </div>
-        <p
-          id="checkout-hint"
-          aria-live="polite"
-          class="mt-2 text-right text-xs text-slate-500"
-        ></p>
+        
       </form>
     </main>
     <script type="application/json" id="initial-order-data">

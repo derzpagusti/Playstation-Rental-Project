@@ -14,7 +14,7 @@
   const summaryRows = document.getElementById("summary-rows");
   const summaryEmpty = document.getElementById("summary-empty");
   const summaryCount = document.getElementById("summary-count");
-  const summarySubTotal = document.getElementById("summary-subtotal");
+  const summarySubtotal = document.getElementById("summary-subtotal");
   const summaryTotal = document.getElementById("summary-total");
   const summaryPaymentMethod = document.getElementById("summary-payment-method");
   const paymentInstructions = document.getElementById("payment-instructions");

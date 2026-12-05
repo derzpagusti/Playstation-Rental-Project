@@ -1781,10 +1781,6 @@
 
 /* Mobile */
 @media (max-width: 640px) {
-    .novaps-payment-options {
-        grid-template-columns: 1fr;
-    }
-
     .novaps-order-page form > section {
         padding: 20px;
     }
@@ -1792,11 +1788,6 @@
     .novaps-order-page #delivery-map {
         height: 250px;
         min-height: 250px;
-    }
-
-    .novaps-payment-options > label {
-        min-height: auto;
-        padding: 16px;
     }
 }
 
