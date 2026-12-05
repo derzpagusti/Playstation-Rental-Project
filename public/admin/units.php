@@ -520,6 +520,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
                         ['Pending Payment', 'pending'],
                         ['Awaiting Verification', 'verification'],
                         ['Confirmed', 'confirmed'],
+                        ['Delayed Delivery', 'delayed'],
                         ['On Delivery', 'delivery'],
                         ['Rented', 'rented'],
                         ['Overdue', 'overdue'],

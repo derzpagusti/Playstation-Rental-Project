@@ -1175,6 +1175,55 @@
         }).format(date) + " WIB";
     }
 
+    function formatDeliveryDelay(minutes) {
+
+        if (minutes === null || minutes === undefined) {
+            return "—";
+        }
+
+        const totalMinutes = Number(minutes);
+
+        if (!Number.isFinite(totalMinutes) || totalMinutes < 0) {
+            return "—";
+        }
+
+        const total = Math.floor(totalMinutes);
+
+        if (total === 0) {
+            return "Less than 1 minute";
+        }
+
+        const days = Math.floor(total / 1440);
+
+        const hours = Math.floor(
+            (total % 1440) / 60
+        );
+
+        const remainingMinutes = total % 60;
+
+        const parts = [];
+
+        if (days > 0) {
+            parts.push(
+                `${days} day${days === 1 ? "" : "s"}`
+            );
+        }
+
+        if (hours > 0) {
+            parts.push(
+                `${hours} hour${hours === 1 ? "" : "s"}`
+            );
+        }
+
+        if (remainingMinutes > 0) {
+            parts.push(
+                `${remainingMinutes} minute${remainingMinutes === 1 ? "" : "s"}`
+            );
+        }
+
+        return parts.join(" ");
+    }
+
 
     /* =====================================
     Schedule Event Details
@@ -1188,15 +1237,24 @@
         $("schedule-detail-content")
             .replaceChildren();
 
-        $("schedule-detail-note")
-            .textContent = "";
+        const note = $("schedule-detail-note");
+
+        note.textContent = "";
+
+        delete note.dataset.state;
     }
 
-    function appendScheduleDetail(label, value) {
+    function appendScheduleDetail(label, value, state = "") {
+
         const wrapper = document.createElement("div");
 
         const title = document.createElement("dt");
+
         const content = document.createElement("dd");
+
+        if (state) {
+            wrapper.dataset.state = state;
+        }
 
         title.textContent = label;
 
@@ -1213,12 +1271,18 @@
 
         const tags = eventData.tags || {};
 
+        const isDelayed = tags.display_status_code === "DelayedDelivery";
+
+        const hasStarted = ["Rented", "Overdue", "Returned"].includes(tags.rental_status);
+
         closeScheduleDetail();
 
         $("schedule-detail-title").textContent =
             tags.type === "maintenance"
                 ? "Maintenance Details"
-                : "Rental Schedule Details";
+                : isDelayed
+                    ? "Delayed Delivery Details"
+                    : "Rental Schedule Details";
 
         appendScheduleDetail(
             "Device",
@@ -1265,8 +1329,13 @@
 
             appendScheduleDetail(
                 "Schedule Status",
-                tags.display_status
+                tags.display_status,
+                isDelayed ? "delayed" : ""
             );
+
+            if (isDelayed) {
+                appendScheduleDetail("Delivery Delay", formatDeliveryDelay(tags.delivery_delay_minutes), "delayed");
+            }
 
             appendScheduleDetail(
                 "Scheduled Delivery",
@@ -1278,18 +1347,18 @@
             );
 
             appendScheduleDetail(
-                "Rental Start",
-                formatScheduleDateTime(
-                    tags.start_time
-                )
+                hasStarted ? "Rental Start" : "Planned Rental Start",
+                formatScheduleDateTime(tags.start_time)
             );
 
             appendScheduleDetail(
-                "Expected Return",
-                formatScheduleDateTime(
-                    tags.expected_end
-                )
+                hasStarted ? "Expected Return" : "Planned Return",
+                formatScheduleDateTime(tags.expected_end)
             );
+
+            if (!hasStarted) {
+                appendScheduleDetail("Rental Activation", "Not started");
+            }
 
             if (tags.returned_at) {
 
@@ -1331,20 +1400,35 @@
                 tags.fulfillment_status
             );
 
-            if (tags.open_ended) {
+            const note = $("schedule-detail-note");
 
-                $("schedule-detail-note").textContent =
+            if (isDelayed) {
+
+                note.dataset.state = "delayed";
+
+                note.textContent =
+                    "The scheduled delivery time has passed, " +
+                    "but this device has not been dispatched. " +
+                    "New reservations for this device are blocked " +
+                    "until the delayed booking is resolved. " +
+                    "Rental duration will begin when the device " +
+                    "is received by the customer.";
+
+            } else if (tags.open_ended) {
+
+                note.textContent =
                     "This is an open-ended blocking event. " +
                     "The device remains unavailable until " +
                     "the current condition is resolved.";
 
             } else {
 
-                $("schedule-detail-note").textContent =
+                note.textContent =
                     "This schedule is read-only. " +
                     "Use the Orders or Time Remaining page " +
                     "to manage the rental.";
             }
+
         }
 
         if (!scheduleDetail.open) {

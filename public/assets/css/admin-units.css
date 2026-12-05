@@ -2300,6 +2300,10 @@
   background: #6366f1;
 }
 
+.units-legend-dot[data-state="delayed"] {
+    background: #c2410c;
+}
+
 .units-legend-dot[data-state="delivery"] {
   background: #0284c7;
 }
@@ -2414,6 +2418,34 @@
 
   font-size: 12px;
   line-height: 1.7;
+}
+
+/* Delayed Delivery Warning */
+
+.units-schedule-detail-note[data-state="delayed"] {
+    background: #fff7ed;
+    color: #9a3412;
+
+    border: 1px solid #fed7aa;
+    border-left: 4px solid #c2410c;
+
+    font-weight: 500;
+}
+
+.units-schedule-detail-grid
+> div[data-state="delayed"] {
+    background: #fff7ed;
+    border-color: #fed7aa;
+}
+
+.units-schedule-detail-grid
+> div[data-state="delayed"] dt {
+    color: #9a3412;
+}
+
+.units-schedule-detail-grid
+> div[data-state="delayed"] dd {
+    color: #c2410c;
 }
 
 .units-schedule-detail-note:empty {
