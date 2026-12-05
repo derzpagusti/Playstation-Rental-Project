@@ -195,7 +195,6 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
             b.booking_id,
             b.booking_code,
             b.address_snapshot,
-            b.scheduled_at,
             b.created_at,
             b.scheduled_at,
             b.fulfillment_status,
