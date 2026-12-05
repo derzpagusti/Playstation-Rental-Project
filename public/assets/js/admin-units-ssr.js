@@ -1390,7 +1390,7 @@
                     }
                 ],
 
-                cellWidth: 100,
+                cellWidth: calculateScheduleCellWidth(Number(scheduleDays.value)),
                 rowHeaderWidth: 165,
                 cornerText: "Device",
 
@@ -1440,6 +1440,31 @@
         scheduler = instance;
 
         return scheduler;
+    }
+
+    function calculateScheduleCellWidth(days) {
+
+        const container = $("device-scheduler");
+
+        const rowHeaderWidth = 165;
+        const scrollbarWidth = 20;
+
+        const availableWidth =
+            container.clientWidth -
+            rowHeaderWidth -
+            scrollbarWidth;
+
+        const minimumWidth =
+            days === 7
+                ? 100
+                : days === 14
+                    ? 75
+                    : 55;
+
+        return Math.max(
+            minimumWidth,
+            Math.floor(availableWidth / days)
+        );
     }
 
 
@@ -1532,11 +1557,7 @@
                 startDate: data.start,
                 days: Number(data.days),
 
-                cellWidth: days === 7
-                    ? 100
-                    : days === 14
-                        ? 75
-                        : 55,
+                cellWidth: calculateScheduleCellWidth(Number(data.days)),
 
                 resources: data.resources,
                 events: data.events
@@ -1567,7 +1588,7 @@
                 return;
             }
 
-            scheduleMessage.dataset.state = "error";
+            scheduleMessage.dataset.state = silent ? "stale" : "error";
 
             if (silent) {
 
@@ -1759,7 +1780,9 @@
             !scheduleLoading &&
             !scheduleDetail.open &&
             scheduler !== null &&
-            scheduleMessage.dataset.state === "ready"
+            ["ready", "stale"].includes(
+                scheduleMessage.dataset.state
+            )
         );
     }
 
@@ -1784,6 +1807,47 @@
     document.addEventListener(
         "visibilitychange",
         autoRefreshSchedule
+    );
+    
+
+    /* =====================================
+    Responsive Scheduler Width
+    ===================================== */
+
+    let scheduleResizeTimer = null;
+
+    const scheduleResizeObserver = new ResizeObserver(() => {
+
+        clearTimeout(scheduleResizeTimer);
+
+        scheduleResizeTimer = setTimeout(() => {
+
+            if (
+                activeView !== "schedule" ||
+                scheduler === null ||
+                scheduleLoading ||
+                scheduleDetail.open
+            ) {
+                return;
+            }
+
+            const days = Number(scheduler.days);
+
+            const newWidth =
+                calculateScheduleCellWidth(days);
+
+            if (scheduler.cellWidth !== newWidth) {
+
+                scheduler.update({
+                    cellWidth: newWidth
+                });
+            }
+
+        }, 150);
+    });
+
+    scheduleResizeObserver.observe(
+        $("device-scheduler")
     );
 
 

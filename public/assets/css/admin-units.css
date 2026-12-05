@@ -2303,6 +2303,10 @@
   color: #b91c1c;
 }
 
+#schedule-message[data-state="stale"] {
+    color: #b45309;
+}
+
 .units-schedule-note {
   color: #64748b;
   font-size: 11px;
@@ -2492,3 +2496,4 @@ body:has(.units-schedule-detail-modal[open]) {
     transition: none;
   }
 }
+
