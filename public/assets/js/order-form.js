@@ -47,55 +47,6 @@
 
     return result.data;
   }
-  
-
-function loadIdentityPreview() {
-    const upload = form.querySelector("[data-upload]");
-    const preview = upload?.querySelector("img");
-    const customerHint = document.getElementById("customer-hint");
-
-    if (!upload || !preview || !customerHint) return;
-
-    upload.style.cursor = "default";
-    upload.removeAttribute("data-has-image");
-
-    preview.removeAttribute("src");
-    preview.style.display = "none";
-
-    if (!customer.identity_doc_uploaded) {
-        customerHint.textContent =
-            "ID Card belum diunggah. Silakan unggah melalui My Account.";
-
-        return;
-    }
-
-    preview.onload = () => {
-        preview.classList.remove("hidden");
-        preview.style.display = "block";
-        preview.style.width = "100%";
-        preview.style.height = "100%";
-        preview.style.objectFit = "contain";
-
-        upload.setAttribute("data-has-image", "");
-        upload.style.minHeight = "160px";
-    };
-
-    preview.onerror = () => {
-        preview.style.display = "none";
-        upload.removeAttribute("data-has-image");
-        upload.style.minHeight = "";
-
-        customerHint.textContent =
-            "Foto ID Card gagal ditampilkan. Silakan cek My Account.";
-    };
-
-    preview.src =
-        `${API_BASE}/me/profile.php?image=1&t=${Date.now()}`;
-
-    customerHint.textContent = customer.identity_doc_verified
-        ? "ID Card sudah diverifikasi oleh admin."
-        : "ID Card sudah diunggah. Admin akan memverifikasinya bersama pembayaran.";
-}
 
   async function postAPI(path, body) {
     const response = await fetch(`${API_BASE}/${path}`, {
@@ -673,6 +624,26 @@ function loadIdentityPreview() {
     );
   }
 
+  function updateDeliveryStatus() {
+    const statusCard = document.getElementById("delivery-status-card");
+
+    const statusTitle = document.getElementById("delivery-status-title");
+
+    const clearPinButton = document.getElementById("clear-delivery-pin");
+
+    if (!statusCard || !statusTitle) return;
+
+    const hasPin = hasDeliveryPin();
+
+    statusCard.dataset.state = hasPin ? "selected" : "required";
+
+    statusTitle.textContent = hasPin ? "Location Selected" : "Location Required";
+
+    if (clearPinButton) {
+      clearPinButton.disabled = !hasPin;
+    }
+  }
+
   function refreshCheckout() {
     const valid =
       !submitting &&
@@ -713,6 +684,8 @@ function loadIdentityPreview() {
     renderConsoleCards();
     renderConfiguration();
     renderSummary();
+    
+    updateDeliveryStatus();
     refreshCheckout();
   }
 
@@ -951,7 +924,6 @@ function loadIdentityPreview() {
   refresh();
 
   updateAvailability();
-  loadIdentityPreview();
 
   document.addEventListener(
     "visibilitychange",
