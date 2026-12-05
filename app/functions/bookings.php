@@ -67,6 +67,7 @@ function get_customer_booking(PDO $pdo, int $customerId, string $bookingCode): ?
         "SELECT
             b.booking_code,
             b.created_at,
+            b.scheduled_at,
             b.fulfillment_status,
             b.shipped_at,
             b.completed_at,
@@ -162,6 +163,7 @@ function get_customer_booking(PDO $pdo, int $customerId, string $bookingCode): ?
     return [
       'booking_code' => (string) $first['booking_code'],
       'fulfillment_status' => $first['fulfillment_status'],
+      'scheduled_at' => $first['scheduled_at'],
       'shipped_at' => $first['shipped_at'],
       'completed_at' => $first['completed_at'],
       'created_at' => $first['created_at'],
@@ -193,7 +195,9 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
             b.booking_id,
             b.booking_code,
             b.address_snapshot,
+            b.scheduled_at,
             b.created_at,
+            b.scheduled_at,
             b.fulfillment_status,
             b.shipped_at,
             b.completed_at,
@@ -280,7 +284,8 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
 
         // Status UI berasal dari payment + fulfillment.
         $uiStatus = match (true) {
-            $paymentStatus === 'Rejected' => 'rejected',
+            $paymentStatus === 'Rejected'
+                => 'rejected',
 
             $fulfillmentStatus === 'Cancelled',
             in_array(
@@ -289,17 +294,27 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
                 true
             ) => 'canceled',
 
-            $paymentStatus === 'Pending' && $booking['payment_method'] === 'Cash' => 'pending',
+            $paymentStatus === 'Pending'
+                && $booking['payment_method'] === 'Cash'
+                => 'pending',
 
-            $paymentStatus === 'Pending' => 'not-paid',
+            $paymentStatus === 'Pending'
+                => 'not-paid',
 
-            $paymentStatus === 'AwaitingVerification' => 'pending',
+            $paymentStatus === 'AwaitingVerification'
+                => 'pending',
 
             $paymentStatus === 'Paid'
-                && $fulfillmentStatus === 'Shipped' => 'shipped',
+                && $fulfillmentStatus === 'Confirmed'
+                => 'confirmed',
 
             $paymentStatus === 'Paid'
-                && $fulfillmentStatus === 'Complete' => 'complete',
+                && $fulfillmentStatus === 'Shipped'
+                => 'shipped',
+
+            $paymentStatus === 'Paid'
+                && $fulfillmentStatus === 'Complete'
+                => 'complete',
 
             default => 'pending'
         };
@@ -314,6 +329,7 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
             'payment_method' => $booking['payment_method'],
             'payment_status' => $paymentStatus,
             'fulfillment_status' => $fulfillmentStatus,
+            'scheduled_at' => $booking['scheduled_at'],
             'shipped_at' =>  $booking['shipped_at'],
             'completed_at' => $booking['completed_at'],
             'status' => $uiStatus,

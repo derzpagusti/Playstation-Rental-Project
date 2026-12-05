@@ -54,6 +54,7 @@ function order_status_label(array $booking): string
             count(array_unique($booking['rental_statuses'])) === 1 &&
             $booking['rental_statuses'][0] === 'Returned'
                 => 'Returned',
+            $booking['fulfillment_status'] === 'Confirmed' => 'Confirmed',
             default => 'Payment Verified'
         },
         'Expired', 'Cancelled' => 'Canceled',
@@ -71,7 +72,7 @@ function order_status_color(array $booking): string
         'Rented', 'Returned', 'Payment Verified' => '#16a34a',
         'Waiting Cash Verification' => '#d97706',
         'Not Paid' => '#d97706',
-        'Waiting Verification' => '#6366f1',
+        'Waiting Verification', 'Confirmed' => '#6366f1',
         'Canceled', 'Rejected' => '#dc2626',
         default => '#64748b'
     };
@@ -81,6 +82,7 @@ $tabs = [
     'all' => 'All',
     'not-paid' => 'Not paid',
     'pending' => 'Pending',
+    'confirmed' => 'Confirmed',
     'shipped' => 'Shipped',
     'complete' => 'Complete',
     'canceled' => 'Canceled',
@@ -206,6 +208,30 @@ $tabs = [
                                     implode(', ', $unitDescriptions)
                                 ) ?>
                                 · <?= order_status_escape($booking['address']) ?>
+                            </p>
+
+                            <p
+                                class="text-[13px] font-medium"
+                                style="color: #4f46e5;"
+                            >
+                                <?php if ($booking['scheduled_at'] !== null): ?>
+
+                                    Pre-order ·
+                                    <?= order_status_escape(
+                                        (new DateTimeImmutable(
+                                            $booking['scheduled_at']
+                                        ))
+                                        ->setTimezone(
+                                            new DateTimeZone('Asia/Jakarta')
+                                        )
+                                        ->format('d M Y, H:i')
+                                    ) ?> WIB
+
+                                <?php else: ?>
+
+                                    Rent Now
+
+                                <?php endif; ?>
                             </p>
 
                             <p class="text-[13px] text-slate-500">

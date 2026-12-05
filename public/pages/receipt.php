@@ -70,6 +70,14 @@ $date = (new DateTimeImmutable($booking['created_at']))
     ->setTimezone(new DateTimeZone('Asia/Jakarta'))
     ->format('d M Y, H:i');
 
+$isPreOrder = $booking['scheduled_at'] !== null;
+
+$scheduledDelivery = $isPreOrder
+    ? (new DateTimeImmutable($booking['scheduled_at']))
+        ->setTimezone(new DateTimeZone('Asia/Jakarta'))
+        ->format('d M Y, H:i') . ' WIB'
+    : 'As soon as possible';
+
 $statusLabel = match ($status) {
     'Paid' => 'PAID',
     'AwaitingVerification' => 'WAITING VERIFICATION',
@@ -110,8 +118,27 @@ $statusNote = match ($status) {
     </div>
 
     <div class="row">
-        <span>Date</span>
-        <span><?= receiptEscape($date) ?> WIB</span>
+        <span>Order Date</span>
+
+        <span>
+            <?= receiptEscape($date) ?> WIB
+        </span>
+    </div>
+
+    <div class="row">
+        <span>Booking Type</span>
+
+        <span>
+            <?= $isPreOrder ? 'Pre-order' : 'Rent Now' ?>
+        </span>
+    </div>
+
+    <div class="row">
+        <span>Delivery Schedule</span>
+
+        <span>
+            <?= receiptEscape($scheduledDelivery) ?>
+        </span>
     </div>
 
     <div class="row">

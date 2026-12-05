@@ -182,7 +182,7 @@ try {
                   )
                   OR other_r.rental_status IN ('Rented', 'Overdue')
                   OR (
-                      other_r.start_time < CAST(:new_ennd AS TIMESTAMPTZ)
+                      other_r.start_time < CAST(:new_end AS TIMESTAMPTZ)
                       AND other_r.end_time > CAST(:new_start AS TIMESTAMPTZ)
                   )
               )

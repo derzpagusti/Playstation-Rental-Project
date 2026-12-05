@@ -78,6 +78,17 @@ $isShipped = $isPaid && in_array($booking['fulfillment_status'], ['Shipped', 'Co
 
 $isDelivered = $isPaid && $booking['fulfillment_status'] === 'Complete';
 
+$isConfirmed = $isPaid
+    && $booking['fulfillment_status'] === 'Confirmed';
+
+$isPreOrder = $booking['scheduled_at'] !== null;
+
+$scheduledDelivery = $isPreOrder
+    ? (new DateTimeImmutable($booking['scheduled_at']))
+        ->setTimezone(new DateTimeZone('Asia/Jakarta'))
+        ->format('d M Y, H:i') . ' WIB'
+    : 'As soon as possible';
+
 $proofSubmitted = $isQris && ($booking['payment']['proof_uploaded'] || in_array($status, ['AwaitingVerification', 'Paid', 'Rejected'], true));
 
 $returnedCount = count(array_filter($rentalStatuses, static fn(string $value): bool => $value === 'Returned'));
@@ -156,19 +167,44 @@ if ($isTerminal) {
             : null
     );
 
+    /* Waiting for dispatch */
+
+    $addStep(
+        'Waiting for Dispatch',
+
+        $isShipped
+            ? 'Your order has been dispatched.'
+            : (
+                $isPreOrder
+                    ? 'Scheduled delivery: ' . $scheduledDelivery
+                    : 'Your order is waiting to be dispatched.'
+            ),
+
+        $isShipped
+            ? 'done'
+            : ($isConfirmed ? 'active' : 'pending')
+    );
+
     /* Delivery */
 
     $addStep(
         'On Delivery',
+
         $isDelivered
             ? 'Your PlayStation has been delivered.'
-            : ($isShipped
-                ? 'Your PlayStation is on its way.'
-                : 'Waiting for order dispatch.'),
+            : (
+                $isShipped
+                    ? 'Your PlayStation is on its way.'
+                    : 'Waiting for order dispatch.'
+            ),
+
         $isDelivered
             ? 'done'
-            : ($isPaid ? 'active' : 'pending'),
-        $isShipped ? $booking['shipped_at'] : null
+            : ($isShipped ? 'active' : 'pending'),
+
+        $isShipped
+            ? $booking['shipped_at']
+            : null
     );
 
     /* Rental activation */
@@ -273,6 +309,23 @@ $view = match (true) {
         'note' => 'Your rental is not active yet.',
         'tone' => 'text-amber-500',
         'glyph' => 'clock'
+    ],
+
+    $isConfirmed => [
+        'title' => 'Booking Confirmed',
+
+        'subtitle' => $isPreOrder
+            ? 'Your reservation has been confirmed.'
+            : 'Your payment has been verified.',
+
+        'reason' => '',
+
+        'note' => $isPreOrder
+            ? 'Scheduled delivery: ' . $scheduledDelivery
+            : 'Your order is waiting to be dispatched.',
+
+        'tone' => 'text-green-500',
+        'glyph' => 'check'
     ],
 
     $status === 'Paid' && $booking['fulfillment_status'] === 'Shipped' => [
@@ -544,12 +597,18 @@ function detail_timeline_date(?string $value): string
             <?php
             $rows = [
                 'Order ID' => $booking['booking_code'],
-                'Payment Status' => $status === 'Expired' ? 'Expired' : $status,
+                'Payment Status' => $status,
                 'Customer' => $booking['customer']['full_name'],
                 'Address' => $booking['customer']['address'],
-                'Date' => (new DateTimeImmutable($booking['created_at']))
+                'Order Date' => (new DateTimeImmutable(
+                    $booking['created_at']
+                ))
                     ->setTimezone(new DateTimeZone('Asia/Jakarta'))
-                    ->format('d M Y, H:i')
+                    ->format('d M Y, H:i') . ' WIB',
+                'Booking Type' => $isPreOrder
+                    ? 'Pre-order'
+                    : 'Rent Now',
+                'Delivery Schedule' => $scheduledDelivery
             ];
 
             if ($view['reason'] !== '') {
@@ -622,23 +681,68 @@ function detail_timeline_date(?string $value): string
                     </span>
                 </div>
 
-                <div class="flex justify-between gap-4 py-0.5">
-                    <span>Rental Start</span>
-                    <span class="text-right">
-                        <?= detail_escape(
-                            $formatRentalDate($item['start_time'])
-                        ) ?>
-                    </span>
-                </div>
+                <?php if ($rentalStatus !== 'Cancelled'): ?>
 
-                <div class="flex justify-between gap-4 py-0.5">
-                    <span>Return Deadline</span>
-                    <span class="text-right">
-                        <?= detail_escape(
-                            $formatRentalDate($item['end_time'])
-                        ) ?>
-                    </span>
-                </div>
+                    <div class="flex justify-between gap-4 py-0.5">
+
+                        <span>
+                            <?= $rentalStatus === 'Booked'
+                                ? 'Expected Start'
+                                : 'Rental Start' ?>
+                        </span>
+
+                        <span class="text-right">
+
+                            <?php if (
+                                $rentalStatus === 'Booked' &&
+                                !$isPreOrder
+                            ): ?>
+
+                                Upon delivery
+
+                            <?php else: ?>
+
+                                <?= detail_escape(
+                                    $formatRentalDate($item['start_time'])
+                                ) ?> WIB
+
+                            <?php endif; ?>
+
+                        </span>
+
+                    </div>
+
+                    <div class="flex justify-between gap-4 py-0.5">
+
+                        <span>
+                            <?= $rentalStatus === 'Booked'
+                                ? 'Expected Return'
+                                : 'Return Deadline' ?>
+                        </span>
+
+                        <span class="text-right">
+
+                            <?php if (
+                                $rentalStatus === 'Booked' &&
+                                !$isPreOrder
+                            ): ?>
+
+                                <?= (int) $item['duration_days'] ?>
+                                day(s) after delivery
+
+                            <?php else: ?>
+
+                                <?= detail_escape(
+                                    $formatRentalDate($item['end_time'])
+                                ) ?> WIB
+
+                            <?php endif; ?>
+
+                        </span>
+
+                    </div>
+
+                <?php endif; ?>
 
                 <?php if ($item['returned_at'] !== null): ?>
                     <div class="flex justify-between gap-4 py-0.5">

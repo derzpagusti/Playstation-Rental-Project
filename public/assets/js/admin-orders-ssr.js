@@ -129,7 +129,7 @@
       "Total Unit",
       "Duration",
       "Total",
-      "Date",
+      "Delivery Schedule",
       "Status",
       "Action"
     ]) {

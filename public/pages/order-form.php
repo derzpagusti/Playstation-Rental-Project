@@ -1427,14 +1427,18 @@ foreach ($devices as $device) {
 
                         <div class="novaps-summary-line">
                             <span>Delivery Schedule</span>
-                            <strong id="summary-schedule">Rent Now</strong>
 
+                            <strong id="summary-schedule">
+                                Rent Now
+                            </strong>
+                        </div>
+
+                        <div class="novaps-summary-line">
                             <span>Rental Subtotal</span>
 
                             <strong id="summary-subtotal">
                                 Rp0
                             </strong>
-
                         </div>
 
                         <div class="novaps-summary-line">

@@ -49,6 +49,10 @@ try {
             b.booking_code,
             b.fulfillment_status,
             to_char(
+                b.scheduled_at,
+                'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM'
+            ) AS scheduled_at,
+            to_char(
                 b.shipped_at,
                 'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM'
             ) AS shipped_at,
@@ -217,6 +221,7 @@ try {
             'booking_code' => (string) $first['booking_code'],
             'created_at' => $first['created_at'],
             'fulfillment_status' => $first['fulfillment_status'],
+            'scheduled_at' => $first['scheduled_at'],
             'shipped_at' => $first['shipped_at'],
             'completed_at' => $first['completed_at'],
 
