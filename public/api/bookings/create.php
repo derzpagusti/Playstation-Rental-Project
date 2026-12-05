@@ -92,13 +92,20 @@ if ($hasCoordinates) {
 // c. Validasi start_time (Wajib, format YYYY-MM-DDTHH:MM:SS, maksimal 5 menit di masa lalu)
 $timeZone = new DateTimeZone('Asia/Jakarta');
 
-$startDt = new DateTimeImmutable('now', $timeZone);
+$scheduledAt = validate_scheduled_at($input['scheduled_at'] ?? null);
+
+$startDt = $scheduledAt ?? new DateTimeImmutable('now', $timeZone);
 
 // d. Validasi payment_method (Salah satu dari QRIS, Transfer Bank, Cash)
 $paymentMethod = $input['payment_method'] ?? '';
 $allowedMethods = ['QRIS', 'Cash'];
 if (!is_string($paymentMethod) || !in_array($paymentMethod, $allowedMethods, true)) {
     json_error('VALIDATION_ERROR', 'Metode pembayaran harus salah satu dari QRIS atau Cash', 422);
+}
+
+//Pre order sementara hanya mendukung QRIS
+if ($scheduledAt !== null && $paymentMethod !== 'QRIS') {
+    json_error('INVALID_PAYMENT_METHOD', 'Pre-order hanya mendukung pembayaran QRIS', 422);
 }
 
 // e. Validasi daftar items (1 sampai 2 item)
@@ -305,6 +312,7 @@ try {
 
     $stmtBooking->execute([
         'customer_id' => $customerId,
+        'scheduled_at' => $scheduledAt?->format('Y-m-d H:i:sP'),
         'address_snapshot' => $addressSnapshot,
         'delivery_latitude' => $saveCoordinates ? (string) $latitude : null,
         'delivery_longitude' => $saveCoordinates ? (string) $longitude : null,
@@ -450,6 +458,7 @@ try {
             'delivery_landmark' => $landmark,
             'delivery_latitude' => (float) $latitude,
             'delivery_longitude' => (float) $longitude,
+            'scheduled_at' => $scheduledAt?->format('Y-m-d\TH:i:sP'),
             'start_time' => $startDt->format('Y-m-d\TH:i:sP'),
             'payment_method' => $paymentMethod,
             'total_cost'     => $grandTotal,

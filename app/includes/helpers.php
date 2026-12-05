@@ -23,6 +23,45 @@ function normalize_phone(string $phone): string
     return $cleaned;
 }
 
+function validate_scheduled_at(mixed $value): ?DateTimeImmutable
+{
+    //Null berarti Rent Now.
+    if ($value === null) {
+        return null;
+    }
+
+    if (!is_string($value)) {
+        json_error('VALIDATION_ERROR', 'Jadwal rental harus berupa teks', 422);
+    }
+
+    $timezone = new DateTimeZone('Asia/Jakarta');
+
+    $scheduledAt = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s', $value, $timezone);
+
+    if ($scheduledAt === false || $scheduledAt->format('Y-m-d\TH:i:s') !== $value) {
+        json_error('INVALID_SCHEDULE', 'Format jadwal harus YYYY-MM-DDTHH:MM:SS dalam WIB', 422);
+    }
+
+    $now = new DateTimeImmutable('now', $timezone);
+
+    $minimumDate = $now->modify('tomorrow')->setTime(0, 0, 0);
+
+    $maximumDate = $now->modify('+30 days')->setTime(23, 59, 59);
+
+    if ($scheduledAt < $minimumDate || $scheduledAt > $maximumDate) {
+        json_error('INVALID_SCHEDULE', 'Pre-order hanya dapat dilakukan mulai besok hingga 30 hari ke depan', 422);
+    }
+
+    $hour = (int) $scheduledAt->format('H');
+    $minute = (int) $scheduledAt->format('i');
+    $second = (int) $scheduledAt->format('s');
+
+    if ($hour < 10 || $hour > 22 || ($hour === 22 && $minute !== 0) || !in_array($minute, [0, 30], true) || $second !== 0) {
+        json_error('INVALID_DELIVERY_TIME', 'Pilih jadwal pengiriman antara pukul 10.00 dan 22.00 WIB dengan interval 30 menit', 422);
+    }
+    return $scheduledAt;
+}
+
 function lock_device(PDO $pdo, int $deviceId): array|false
 {
     $query = $pdo->prepare(

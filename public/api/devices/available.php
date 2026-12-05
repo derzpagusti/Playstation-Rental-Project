@@ -28,10 +28,18 @@ if ($startTime === false || $startTime->format('Y-m-d\TH:i:s') !== $rawStartTime
 }
 
 //Menyamakan toleransi waktu dengan endpoint create.php
-$earlierStart = (new DateTimeImmutable('now', $timeZone))->modify('-5 minutes');
+$now = new DateTimeImmutable('now', $timeZone);
+
+$earlierStart = $now->modify('-5 minutes');
+$laterStart = $now->modify('+5 minutes');
 
 if ($startTime < $earlierStart) {
     json_error('VALIDATION_ERROR', 'Waktu mulai tidak boleh lebih dari 5 menit di masa lalu', 422);
+}
+
+//Jadwal di luar toleransi Rent Now dianggap pre-order
+if ($startTime > $laterStart) {
+    validate_scheduled_at($rawStartTime);
 }
 
 $rawDuration = $_GET['duration_days'] ?? null;
