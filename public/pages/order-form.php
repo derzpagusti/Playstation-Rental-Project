@@ -79,7 +79,7 @@ foreach ($devices as $device) {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="/assets/css/order-form.css" />
+    <link rel="stylesheet" href="<?= asset('/assets/css/order-form.css') ?>" />
     <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
     <script src="/assets/js/shared/session.js" data-require-login="/pages/login.php"></script>
 
@@ -313,56 +313,328 @@ foreach ($devices as $device) {
           </p>
         </section>
 
-        <section class="mt-6 rounded-lg border border-slate-200 bg-white p-6">
-          <h2 class="font-display text-base font-bold text-black mb-3">
-            Rental Details
+      <!-- Rental Details -->
+      <section class="novaps-rental-section mt-6 rounded-lg border border-slate-200 bg-white p-6">
+
+          <h2 class="font-display font-bold text-black">
+              Rental Details
           </h2>
 
-          <p class="mb-5 text-sm text-slate-500">
-            Waktu mulai penyewaan akan dihitung otomatis saat Checkout.
-            Seluruh waktu menggunakan WIB.
+          <p class="novaps-rental-description">
+              Choose your PlayStation console, configure your rental,
+              and add it to your order.
           </p>
 
-          <div id="units"></div>
+          <!-- Console Selection -->
+          <div class="novaps-rental-group">
 
-          <div id="add-unit-wrap" class="mt-3">
-            <p class="mb-0.5 text-base">Order unit #2</p>
-            <button
-              type="button"
-              id="add-unit"
-              class="flex w-full cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-slate-300 py-3 text-slate-400 transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-500 active:scale-[.98]"
-            >
-              <svg
-                width="32"
-                height="32"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                class="stroke-1"
+              <h3 class="novaps-rental-heading">
+                  Choose Your Console
+              </h3>
+
+              <div class="novaps-console-grid">
+
+                  <?php foreach (['ps3', 'ps4'] as $category): ?>
+
+                      <button
+                          type="button"
+                          class="novaps-console-card"
+                          data-console="<?= $category ?>"
+                          aria-pressed="false"
+                      >
+                          <div class="novaps-console-top">
+
+                              <div class="novaps-console-icon">
+                                  <svg
+                                      width="32"
+                                      height="32"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      stroke-width="1.6"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      aria-hidden="true"
+                                  >
+                                      <path d="M6 8h12a4 4 0 0 1 4 4v3a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2v-3a4 4 0 0 1 4-4Z"/>
+                                      <path d="M6 11v4M4 13h4"/>
+                                      <path d="M16 12h.01M19 14h.01"/>
+                                  </svg>
+                              </div>
+
+                              <span
+                                  class="novaps-console-indicator"
+                                  aria-hidden="true"
+                              ></span>
+
+                          </div>
+
+                          <strong class="novaps-console-name">
+                              PlayStation <?= $category === 'ps3' ? '3' : '4' ?>
+                          </strong>
+
+                          <div class="novaps-console-pricing">
+
+                              <small>Starting from</small>
+
+                              <div>
+                                  <strong data-price="<?= $category ?>">
+                                      <?= $prices[$category] !== null
+                                          ? 'Rp' . number_format(
+                                              $prices[$category],
+                                              0,
+                                              ',',
+                                              '.'
+                                          )
+                                          : '—' ?>
+                                  </strong>
+
+                                  <span>/day</span>
+                              </div>
+
+                          </div>
+
+                          <span
+                              class="novaps-console-stock"
+                              data-stock="<?= $category ?>"
+                          >
+                              Checking availability...
+                          </span>
+
+                      </button>
+
+                  <?php endforeach; ?>
+
+              </div>
+
+          </div>
+
+          <!-- Rental Configuration -->
+          <div class="novaps-rental-config">
+
+              <div class="novaps-config-header">
+
+                  <div>
+                      <h3 class="novaps-rental-heading">
+                          Configure Rental
+                      </h3>
+
+                      <p
+                          id="selected-console"
+                          class="novaps-rental-muted"
+                      >
+                          Select a console to continue
+                      </p>
+                  </div>
+
+              </div>
+
+              <div class="novaps-config-grid">
+
+                  <!-- Quantity -->
+                  <div>
+
+                      <label
+                          for="rental-quantity"
+                          class="novaps-config-label"
+                      >
+                          Quantity
+                      </label>
+
+                      <div class="novaps-quantity-control">
+
+                          <button
+                              type="button"
+                              id="quantity-minus"
+                              aria-label="Decrease quantity"
+                              disabled
+                          >
+                              −
+                          </button>
+
+                          <input
+                              id="rental-quantity"
+                              type="text"
+                              value="1"
+                              readonly
+                          />
+
+                          <button
+                              type="button"
+                              id="quantity-plus"
+                              aria-label="Increase quantity"
+                              disabled
+                          >
+                              +
+                          </button>
+
+                      </div>
+
+                  </div>
+
+                  <!-- Duration -->
+                  <div>
+
+                      <label
+                          for="rental-duration"
+                          class="novaps-config-label"
+                      >
+                          Rental Duration
+                      </label>
+
+                      <select
+                          id="rental-duration"
+                          class="novaps-duration-select"
+                      >
+                          <?php for ($day = 1; $day <= 7; $day++): ?>
+
+                              <option value="<?= $day ?>">
+                                  <?= $day ?> <?= $day === 1 ? 'day' : 'days' ?>
+                              </option>
+
+                          <?php endfor; ?>
+                      </select>
+
+                  </div>
+
+              </div>
+
+              <p
+                  id="rental-config-hint"
+                  class="novaps-rental-muted"
+                  aria-live="polite"
               >
-                <path d="M12 4v16M4 12h16" />
+                  Choose an available console.
+              </p>
+
+              <div class="novaps-config-subtotal">
+
+                  <span>Subtotal</span>
+
+                  <strong id="rental-subtotal">
+                      Rp0
+                  </strong>
+
+              </div>
+
+              <button
+                  type="button"
+                  id="add-to-order"
+                  class="novaps-add-order"
+                  disabled
+              >
+                  <span aria-hidden="true">+</span>
+                  Add to Order
+              </button>
+
+          </div>
+
+          <!-- Shopping Cart -->
+          <div class="novaps-rental-group">
+
+              <div class="novaps-cart-header">
+
+                  <h3 class="novaps-rental-heading">
+                      Your Order
+                  </h3>
+
+                  <span id="cart-count">
+                      0/2 units
+                  </span>
+
+              </div>
+
+              <div
+                  id="rental-cart"
+                  class="novaps-rental-cart"
+              ></div>
+
+              <div
+                  id="cart-empty"
+                  class="novaps-cart-empty"
+              >
+                  <svg
+                      width="36"
+                      height="36"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                  >
+                      <path d="M6 7h12l2 14H4L6 7Z"/>
+                      <path d="M9 9V5a3 3 0 0 1 6 0v4"/>
+                  </svg>
+
+                  <strong>Your order is empty</strong>
+
+                  <p>
+                      Select a console above and add it to your order.
+                  </p>
+
+              </div>
+
+              <div
+                  class="novaps-cart-total"
+                  id="cart-total-wrap"
+                  hidden
+              >
+                  <span>Rental Subtotal</span>
+
+                  <strong id="cart-total">
+                      Rp0
+                  </strong>
+              </div>
+
+          </div>
+
+          <!-- Additional Notes -->
+          <div class="novaps-rental-group">
+
+              <label
+                  for="notes"
+                  class="novaps-config-label"
+              >
+                  Additional Notes
+                  <span class="novaps-optional">(Optional)</span>
+              </label>
+
+              <textarea
+                  id="notes"
+                  name="notes"
+                  rows="3"
+                  maxlength="300"
+                  placeholder="Any additional requests?"
+                  class="field-input h-auto resize-none py-2"
+              ></textarea>
+
+          </div>
+
+          <div class="novaps-rental-info">
+
+              <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+              >
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M12 8v4l3 2"/>
               </svg>
-              <span class="text-[10px]">Add Unit #2</span>
-            </button>
+
+              <p>
+                  Rental time is calculated during checkout.
+                  All times use WIB (UTC+7).
+              </p>
+
           </div>
-          <div class="mt-3">
-            <label for="notes" class="mb-0.5 block text-base"
-              >Additional Notes</label
-            >
-            <textarea
-              id="notes"
-              name="notes"
-              rows="2"
-              maxlength="300"
-              placeholder="Optional"
-              class="field-input h-auto resize-none py-2"
-            ></textarea>
-          </div>
-        </section>
+
+      </section>
 
       <section class="mt-6 rounded-lg border border-slate-200 bg-white p-6">
         <h2 class="mb-3 font-display text-base font-bold text-black">
@@ -447,81 +719,6 @@ foreach ($devices as $device) {
           class="mt-2 text-right text-xs text-slate-500"
         ></p>
       </form>
-
-      <!-- One unit block (cloned by js/order-form.js) -->
-      <template id="unit-template">
-        <div data-unit-block class="mb-4">
-          <div class="mb-0.5 flex items-center justify-between">
-            <span data-unit-title class="text-base">Select a Unit</span>
-            <button
-              type="button"
-              data-remove-unit
-              hidden
-              aria-label="Remove this unit"
-              class="grid size-8 cursor-pointer place-items-center rounded-md text-slate-700 transition-all duration-150 hover:scale-110 hover:text-red-600 active:scale-90"
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5" />
-              </svg>
-            </button>
-          </div>
-          <div role="radiogroup" class="grid gap-2">
-            <label
-              class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white px-4 py-4 text-base transition-all duration-150 hover:border-indigo-300 hover:shadow-sm active:scale-[.99] has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:hover:border-slate-300 has-[:disabled]:hover:shadow-none has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-indigo-500/25"
-            >
-              <input type="radio" value="ps3" class="sr-only" />
-            <span>PS 3<span class="mx-2 text-slate-300">|</span>
-                <span data-price="ps3"><?= $prices['ps3'] !== null ? 'Rp' . number_format($prices['ps3'], 0, ',', '.') . '/day' : '— /day' ?>
-                </span>
-            </span>
-              <span data-available class="shrink-0 text-slate-800"></span>
-            </label>
-            <label
-              class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white px-4 py-4 text-base transition-all duration-150 hover:border-indigo-300 hover:shadow-sm active:scale-[.99] has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:hover:border-slate-300 has-[:disabled]:hover:shadow-none has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-indigo-500/25"
-            >
-              <input type="radio" value="ps4" class="sr-only" />
-            <span>PS 4<span class="mx-2 text-slate-300">|</span>
-                <span data-price="ps4"><?= $prices['ps4'] !== null ? 'Rp' . number_format($prices['ps4'], 0, ',', '.') . '/day' : '— /day' ?></span>
-            </span>
-              <span data-available class="shrink-0 text-slate-800"></span>
-            </label>
-          </div>
-          <div class="mt-4">
-            <label class="mb-0.5 block text-base">Rental duration</label>
-            <select
-              data-duration
-              disabled
-              aria-label="Rental duration"
-              class="field-input h-12"
-            >
-              <option value="">-- day</option>
-              <option value="1">1 day</option>
-              <option value="2">2 days</option>
-              <option value="3">3 days</option>
-              <option value="4">4 days</option>
-              <option value="5">5 days</option>
-              <option value="6">6 days</option>
-              <option value="7">7 days</option>
-            </select>
-            <p class="mt-1 text-xs text-slate-500">Select PS3 or PS4 first to choose your rental duration</p>
-          </div>
-          <p
-            data-block-error
-            role="alert"
-            class="mt-1 text-[11px] text-red-600 empty:hidden"
-          ></p>
-        </div>
-      </template>
     </main>
     <script type="application/json" id="initial-order-data">
         <?= json_encode(
