@@ -55,7 +55,11 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
     <meta name="admin-csrf" content="<?= $esc($_SESSION['admin_csrf']) ?>">
 
   <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
-  
+
+<!-- Day Pilot Lite -->
+  <script src="<?= asset('/assets/vendor/daypilot/daypilot-all.min.js') ?>" defer></script>
+
+<!-- Manage Units -->
   <script src="<?= asset('/assets/js/admin-units-ssr.js') ?>" defer></script>
 
 </head>
