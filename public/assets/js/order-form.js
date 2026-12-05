@@ -653,51 +653,51 @@ function handleScheduleChange() {
   /* =========================================
      Add to Cart
      ========================================= */
-  
-  if (cart.length === 0) {
-    cartScheduleDate = scheduledDate.value;
-    cartScheduledAt = getScheduledAt();
-  }
-
   addButton.addEventListener("click", () => {
-    if (
-      submitting ||
-      addButton.disabled ||
-      loadingAvailability ||
-      !isScheduleReady() ||
-      availabilityFailed
-    ) {
-      return;
-    }
+      if (
+          submitting ||
+          addButton.disabled ||
+          loadingAvailability ||
+          !isScheduleReady() ||
+          availabilityFailed
+      ) {
+          return;
+      }
 
-    const days = getDuration();
-    const devices = selectedDevices();
+      const days = getDuration();
+      const devices = selectedDevices();
 
-    if (
-      !Number.isInteger(days) ||
-      days < 1 ||
-      days > MAX_DAYS ||
-      devices.length !== quantity ||
-      cart.length + devices.length > MAX_UNITS
-    ) {
-      return;
-    }
+      if (
+          !Number.isInteger(days) ||
+          days < 1 ||
+          days > MAX_DAYS ||
+          devices.length !== quantity ||
+          cart.length + devices.length > MAX_UNITS
+      ) {
+          return;
+      }
 
-    for (const device of devices) {
-      cart.push({
-        device_id: device.device_id,
-        unit: selectedConsole,
-        days,
-        price: device.price
-      });
-    }
+      // Save the schedule when adding the first unit.
+      if (cart.length === 0) {
+          cartScheduleDate = scheduledDate.value;
+          cartScheduledAt = getScheduledAt();
+      }
 
-    quantity = 1;
+      for (const device of devices) {
+          cart.push({
+              device_id: device.device_id,
+              unit: selectedConsole,
+              days,
+              price: device.price
+          });
+      }
 
-    showMessage("");
+      quantity = 1;
 
-    renderCart();
-    refresh();
+      showMessage("");
+
+      renderCart();
+      refresh();
   });
 
 
