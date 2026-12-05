@@ -103,17 +103,20 @@
   const cartTotal = $("cart-total");
   const cartTotalWrap = $("cart-total-wrap");
 
-  const rentalModes = Array.from(form.querySelectorAll('input[name="rental_mode"]'));
-  
-  const scheduleFields = $("schedule-fields");
   const scheduledDate = $("scheduled-date");
   const scheduledTime = $("scheduled-time");
+
+  const scheduleTimeField = $("schedule-time-field");
+  const scheduleMode = $("schedule-mode");
   const scheduleHint = $("schedule-hint");
 
   const cartSchedule = $("cart-schedule");
   const summarySchedule = $("summary-schedule");
-  
+    
   const cart = [];
+
+  let cartScheduleDate = null;
+  let cartScheduledAt = null;
 
   let selectedConsole = "";
   let quantity = 1;
@@ -170,10 +173,33 @@
   }
 
 
+
+/* =========================================
+   Rental Schedule
+   ========================================= */
+
+function getTodayWIB() {
+    return getCurrentWIB().slice(0, 10);
+}
+
+function isDateValid() {
+    const date = scheduledDate.value;
+    const today = getTodayWIB();
+
+    return (
+        Boolean(date) &&
+        scheduledDate.validity.valid &&
+        date >= today &&
+        date >= scheduledDate.min &&
+        date <= scheduledDate.max
+    );
+}
+
 function isPreOrder() {
-    return form.querySelector(
-        'input[name="rental_mode"]:checked'
-    )?.value === "scheduled";
+    return (
+        isDateValid() &&
+        scheduledDate.value > getTodayWIB()
+    );
 }
 
 function getScheduledAt() {
@@ -182,15 +208,13 @@ function getScheduledAt() {
     const date = scheduledDate.value;
     const time = scheduledTime.value;
 
-    if (
-        !date ||
-        !time ||
-        date < scheduledDate.min ||
-        date > scheduledDate.max ||
-        !Array.from(scheduledTime.options).some(
+    const validTime =
+        Boolean(time) &&
+        Array.from(scheduledTime.options).some(
             option => option.value === time
-        )
-    ) {
+        );
+
+    if (!validTime) {
         return null;
     }
 
@@ -198,17 +222,38 @@ function getScheduledAt() {
 }
 
 function isScheduleReady() {
+    if (cart.length > 0 && (cartScheduleDate !== scheduledDate.value || cartScheduledAt !== getScheduledAt())) {
+      return false;
+    }
+
+    if (!isDateValid()) {
+        return false;
+    }
+
     return !isPreOrder() ||
         getScheduledAt() !== null;
 }
 
 function getRentalStartTime() {
+    if (!isScheduleReady()) {
+        return null;
+    }
+
     return isPreOrder()
         ? getScheduledAt()
         : getCurrentWIB();
 }
 
+
+/* =========================================
+   Schedule Formatting
+   ========================================= */
+
 function formatRentalSchedule() {
+    if (!isDateValid()) {
+        return "Select a valid delivery date";
+    }
+
     if (!isPreOrder()) {
         return "Rent Now — ASAP";
     }
@@ -216,7 +261,7 @@ function formatRentalSchedule() {
     const schedule = getScheduledAt();
 
     if (!schedule) {
-        return "Select delivery date and time";
+        return "Select delivery time";
     }
 
     const date = new Date(`${schedule}+07:00`);
@@ -232,44 +277,81 @@ function formatRentalSchedule() {
     }).format(date) + " WIB";
 }
 
+/* =========================================
+   Schedule Rendering
+   ========================================= */
+
 function renderRentalSchedule() {
+    const dateValid = isDateValid();
     const preOrder = isPreOrder();
 
-    // Semua unit dalam satu booking memiliki
-    // jadwal pengiriman yang sama.
-    const locked = submitting || cart.length > 0;
+    const locked =
+        submitting || cart.length > 0;
 
-    rentalModes.forEach(input => {
-        input.disabled = locked;
-    });
+    scheduledDate.disabled = locked;
 
-    scheduleFields.hidden = !preOrder;
-
-    scheduledDate.disabled =
-        !preOrder || locked;
+    // Delivery time is only needed
+    // for future-date reservations.
+    scheduleTimeField.hidden = !preOrder;
 
     scheduledTime.disabled =
         !preOrder || locked;
 
-    if (cart.length > 0) {
+    scheduledTime.required = preOrder;
 
-        scheduleHint.textContent =
-            "Remove all rental units to change your schedule.";
+    if (!dateValid) {
 
-    } else if (!isScheduleReady()) {
+        scheduleMode.textContent =
+            "Select Date";
 
-        scheduleHint.textContent =
-            "Select your delivery date and time to check availability.";
+        scheduleMode.dataset.mode =
+            "invalid";
 
     } else if (preOrder) {
 
-        scheduleHint.textContent =
-            "Availability is checked for your selected schedule.";
+        scheduleMode.textContent =
+            "Pre-order";
+
+        scheduleMode.dataset.mode =
+            "scheduled";
 
     } else {
 
+        scheduleMode.textContent =
+            "Rent Now";
+
+        scheduleMode.dataset.mode =
+            "now";
+    }
+
+    // Inform the customer about the current schedule.
+    if (!dateValid) {
         scheduleHint.textContent =
-            "Availability is checked for immediate rental.";
+            "Select a valid delivery date. " +
+            "Reload the page if the date has expired.";
+
+    } else if (cart.length > 0 && !isScheduleReady()) {
+      scheduleHint.textContent =
+          "Your rental schedule has changed or expired. " +
+          "Remove all rental units and select a new schedule.";
+          
+    }else if (cart.length > 0) {
+        scheduleHint.textContent =
+            "Remove all rental units to change your schedule.";
+
+    } else if (preOrder && !getScheduledAt()) {
+        scheduleHint.textContent =
+            "Select your preferred delivery time.";
+
+    } else if (preOrder) {
+        scheduleHint.textContent =
+            "Availability is checked for your selected schedule. " +
+            "QRIS payment is required.";
+
+    } else {
+        scheduleHint.textContent =
+            "Same-day rental. Your order will be delivered " +
+            "as soon as possible.";
     }
 
     const label = formatRentalSchedule();
@@ -278,21 +360,40 @@ function renderRentalSchedule() {
     summarySchedule.textContent = label;
 }
 
+
+/* =========================================
+   Schedule Change
+   ========================================= */
+
 function handleScheduleChange() {
-    if (submitting || cart.length > 0) return;
+    if (submitting || cart.length > 0) {
+        return;
+    }
 
     quantity = 1;
 
     if (isPreOrder()) {
-        form.querySelector(
+
+        // Pre-orders only support QRIS.
+        const qrisInput = form.querySelector(
             'input[name="payment_method"][value="QRIS"]'
-        ).checked = true;
+        );
+
+        if (qrisInput) {
+            qrisInput.checked = true;
+        }
+
+    } else {
+
+        // Clear an unused scheduled delivery time.
+        scheduledTime.value = "";
     }
 
     showMessage("");
 
     updateAvailability();
 }
+
 
   function getDuration() {
     return Number(durationInput.value);
@@ -544,18 +645,19 @@ function handleScheduleChange() {
     updateAvailability();
   });
 
-  rentalModes.forEach(input => {
-    input.addEventListener("change", handleScheduleChange);
-  });
-
   scheduledDate.addEventListener("change", handleScheduleChange);
 
-  scheduledTime.addEventListener("change", handleScheduleChange)
+  scheduledTime.addEventListener("change", handleScheduleChange);
 
 
   /* =========================================
      Add to Cart
      ========================================= */
+  
+  if (cart.length === 0) {
+    cartScheduleDate = scheduledDate.value;
+    cartScheduledAt = getScheduledAt();
+  }
 
   addButton.addEventListener("click", () => {
     if (

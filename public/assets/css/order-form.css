@@ -4119,161 +4119,98 @@ textarea.novaps-customer-input {
 
 
 /* =========================================
-   NovaPS - Rental Schedule
+   NovaPS - Compact Rental Schedule
    ========================================= */
 
 .novaps-schedule-section {
     min-width: 0;
-    margin: 0 0 22px;
+    margin: 0 0 20px;
     padding: 0;
     border: 0;
 }
 
-.novaps-schedule-options {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+.novaps-schedule-section [hidden] {
+    display: none !important;
 }
 
-.novaps-schedule-option {
-    position: relative;
+.novaps-schedule-fields {
+    padding: 16px;
+
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+
+/* Schedule Header */
+
+.novaps-schedule-header {
     display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
 
-    min-width: 0;
-    padding: 14px;
-
-    background: #fff;
-    border: 2px solid #e2e8f0;
-    border-radius: 10px;
-
-    cursor: pointer;
-
-    transition:
-        border-color .15s,
-        background-color .15s;
+    margin-bottom: 14px;
 }
 
-.novaps-schedule-option input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-
-    overflow: hidden;
-    clip-path: inset(50%);
-}
-
-.novaps-schedule-option:hover {
-    border-color: #a5b4fc;
-}
-
-.novaps-schedule-option:has(input:checked) {
-    background: #eef2ff;
-    border-color: #4f46e5;
-}
-
-.novaps-schedule-option:has(input:focus-visible) {
-    outline: 3px solid #a5b4fc;
-    outline-offset: 3px;
-}
-
-.novaps-schedule-option:has(input:disabled) {
-    opacity: .7;
-    cursor: not-allowed;
-}
-
-.novaps-schedule-icon {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-
-    width: 42px;
-    height: 42px;
-
-    color: #4f46e5;
-    background: #eef2ff;
-    border-radius: 9px;
-}
-
-.novaps-schedule-option:has(input:checked)
-.novaps-schedule-icon {
-    background: #4f46e5;
-    color: #fff;
-}
-
-.novaps-schedule-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.novaps-schedule-content strong {
-    display: block;
+.novaps-schedule-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 
     font-size: 14px;
-    font-weight: 600;
     color: #0f172a;
 }
 
-.novaps-schedule-content span {
-    display: block;
-    margin-top: 3px;
+.novaps-schedule-heading svg {
+    flex-shrink: 0;
+    color: #4f46e5;
+}
+
+
+/* Automatic Booking Type */
+
+.novaps-schedule-mode {
+    display: inline-flex;
+    align-items: center;
+
+    padding: 4px 9px;
+
+    border-radius: 6px;
 
     font-size: 11px;
-    line-height: 1.5;
-    color: #64748b;
+    font-weight: 600;
 }
 
-.novaps-schedule-indicator {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-
-    width: 20px;
-    height: 20px;
-
-    background: #fff;
-    border: 2px solid #cbd5e1;
-    border-radius: 50%;
+.novaps-schedule-mode[data-mode="now"] {
+    background: #dcfce7;
+    color: #15803d;
 }
 
-.novaps-schedule-option:has(input:checked)
-.novaps-schedule-indicator {
-    border-color: #4f46e5;
-    background: #4f46e5;
+.novaps-schedule-mode[data-mode="scheduled"] {
+    background: #e0e7ff;
+    color: #4338ca;
 }
 
-.novaps-schedule-option:has(input:checked)
-.novaps-schedule-indicator::after {
-    content: "";
-
-    width: 5px;
-    height: 9px;
-
-    border-right: 2px solid #fff;
-    border-bottom: 2px solid #fff;
-
-    transform: translateY(-1px) rotate(45deg);
+.novaps-schedule-mode[data-mode="invalid"] {
+    background: #fef3c7;
+    color: #92400e;
 }
 
 
 /* Schedule Date & Time */
 
-.novaps-schedule-fields {
-    margin-top: 12px;
-    padding: 16px;
-
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-}
-
 .novaps-schedule-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+}
 
-    margin-bottom: 10px;
+.novaps-schedule-grid:has(
+    #schedule-time-field:not([hidden])
+) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .novaps-schedule-input {
@@ -4289,6 +4226,7 @@ textarea.novaps-customer-input {
     border: 1px solid #cbd5e1;
     border-radius: 8px;
 
+    font-family: Inter, sans-serif;
     font-size: 14px;
 }
 
@@ -4348,60 +4286,25 @@ textarea.novaps-customer-input {
 
 @media (max-width: 640px) {
 
-    .novaps-schedule-options {
-        gap: 8px;
-    }
-
-    .novaps-schedule-option {
-        flex-wrap: wrap;
-        gap: 8px;
+    .novaps-schedule-fields {
         padding: 12px;
-    }
-
-    .novaps-schedule-icon {
-        width: 34px;
-        height: 34px;
-    }
-
-    .novaps-schedule-icon svg {
-        width: 18px;
-        height: 18px;
-    }
-
-    .novaps-schedule-content {
-        flex-basis: calc(100% - 62px);
-    }
-
-    .novaps-schedule-content strong {
-        font-size: 13px;
     }
 
     .novaps-schedule-input {
         font-size: 16px;
         padding-inline: 8px;
     }
+
+    .novaps-schedule-header {
+        margin-bottom: 12px;
+    }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
 
-    .novaps-schedule-grid {
+    .novaps-schedule-grid:has(
+        #schedule-time-field:not([hidden])
+    ) {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    .novaps-schedule-option {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .novaps-schedule-indicator {
-        position: absolute;
-        top: 12px;
-        right: 12px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .novaps-schedule-option {
-        transition: none;
     }
 }
