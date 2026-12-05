@@ -2196,9 +2196,51 @@
 
 #schedule-prev,
 #schedule-next {
-  min-width: 38px;
+  min-height: 38px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#schedule-prev span[aria-hidden="true"],
+#schedule-next span[aria-hidden="true"] {
   font-size: 20px;
   line-height: 1;
+}
+
+#schedule-today {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4338ca;
+}
+
+#schedule-today:hover:not(:disabled) {
+  background: #e0e7ff;
+}
+
+.units-schedule-nav-buttons {
+  flex-wrap: wrap;
+}
+
+.units-schedule-period {
+  display: grid;
+  gap: 3px;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .units-schedule-period {
+    width: 100%;
+    text-align: left;
+  }
+
+  .units-schedule-nav-buttons {
+    width: 100%;
+  }
+
+  .units-schedule-nav-buttons button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
 }
 
 .units-schedule-range {
@@ -2304,7 +2346,7 @@
 }
 
 #schedule-message[data-state="stale"] {
-    color: #b45309;
+  color: #b45309;
 }
 
 .units-schedule-note {
@@ -2496,4 +2538,3 @@ body:has(.units-schedule-detail-modal[open]) {
     transition: none;
   }
 }
-

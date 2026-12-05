@@ -1477,6 +1477,8 @@
             return;
         }
 
+        updateScheduleNavigationLabels();
+
         if (silent && (scheduleLoading || scheduleDetail.open)) {
             return;
         }
@@ -1675,6 +1677,35 @@
         }
     }
 
+    function updateScheduleNavigationLabels() {
+
+        const days = Number(scheduleDays.value);
+
+        const today = getTodayWIB();
+
+        $("schedule-prev-label").textContent =
+            `Previous ${days} Days`;
+
+        $("schedule-next-label").textContent =
+            `Next ${days} Days`;
+
+        $("schedule-prev").setAttribute(
+            "aria-label",
+            `Previous ${days} days`
+        );
+
+        $("schedule-next").setAttribute(
+            "aria-label",
+            `Next ${days} days`
+        );
+
+        $("schedule-view-caption").textContent =
+            `Viewing ${days}-day schedule`;
+
+        $("schedule-today-label").textContent =
+            `Today: ${formatScheduleDay(today)} (WIB)`;
+    }
+
 
     /* =====================================
     Schedule Navigation
@@ -1808,7 +1839,7 @@
         "visibilitychange",
         autoRefreshSchedule
     );
-    
+
 
     /* =====================================
     Responsive Scheduler Width

@@ -444,40 +444,56 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
                     </div>
 
                 </div>
+                
 
+            <!-- Schedule Navigation -->
+            <div class="units-schedule-navigation">
 
-                <!-- Schedule Navigation -->
-                <div class="units-schedule-navigation">
+                <div class="units-schedule-nav-buttons">
 
-                    <div class="units-schedule-nav-buttons">
+                    <button
+                        id="schedule-prev"
+                        type="button"
+                        class="units-secondary"
+                        aria-label="Previous 7 days"
+                    >
+                        <span aria-hidden="true">&lsaquo;</span>
+                        <span id="schedule-prev-label">
+                            Previous 7 Days
+                        </span>
+                    </button>
 
-                        <button
-                            id="schedule-prev"
-                            type="button"
-                            class="units-secondary"
-                            aria-label="Previous period"
-                        >
-                            &lsaquo;
-                        </button>
+                    <button
+                        id="schedule-today"
+                        type="button"
+                        class="units-secondary"
+                        title="Reset the start date to today in WIB"
+                    >
+                        Back to Today
+                    </button>
 
-                        <button
-                            id="schedule-today"
-                            type="button"
-                            class="units-secondary"
-                        >
-                            Today
-                        </button>
+                    <button
+                        id="schedule-next"
+                        type="button"
+                        class="units-secondary"
+                        aria-label="Next 7 days"
+                    >
+                        <span id="schedule-next-label">
+                            Next 7 Days
+                        </span>
+                        <span aria-hidden="true">&rsaquo;</span>
+                    </button>
 
-                        <button
-                            id="schedule-next"
-                            type="button"
-                            class="units-secondary"
-                            aria-label="Next period"
-                        >
-                            &rsaquo;
-                        </button>
+                </div>
 
-                    </div>
+                <div class="units-schedule-period">
+
+                    <span
+                        id="schedule-view-caption"
+                        class="units-status"
+                    >
+                        Viewing 7-day schedule
+                    </span>
 
                     <strong
                         id="schedule-range-label"
@@ -486,7 +502,14 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
                         —
                     </strong>
 
+                    <span
+                        id="schedule-today-label"
+                        class="units-status"
+                    ></span>
+
                 </div>
+
+            </div>
 
 
                 <!-- Schedule Legend -->
