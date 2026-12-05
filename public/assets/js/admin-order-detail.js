@@ -399,22 +399,6 @@ window.NovaOrderDetail = (() => {
       return;
     }
 
-    if (booking.shipped_at) {
-    addDetailRow(
-        modalBody,
-        "Dispatched At",
-        formatSchedule(booking.shipped_at)
-    );
-  }
-
-  if (booking.completed_at) {
-      addDetailRow(
-          modalBody,
-          "Delivered At",
-          formatSchedule(booking.completed_at)
-      );
-  }
-
     deliveryMap = L.map(mapElement, {
       scrollWheelZoom: false
     }).setView([lat, lng], 17);
@@ -466,6 +450,7 @@ window.NovaOrderDetail = (() => {
     return result.data;
   }
 
+
 function renderDeliveryAction(booking) {
     if (
         booking.fulfillment_status !== "Shipped" ||
@@ -475,7 +460,6 @@ function renderDeliveryAction(booking) {
     }
 
     if (!booking.verification?.can_deliver) {
-
         const message = document.createElement("p");
 
         message.className =
@@ -483,9 +467,7 @@ function renderDeliveryAction(booking) {
 
         if (
             booking.scheduled_at &&
-            Date.now() < new Date(
-                booking.scheduled_at
-            ).getTime()
+            Date.now() < new Date(booking.scheduled_at).getTime()
         ) {
             message.textContent =
                 "Rental dapat diaktifkan mulai " +
@@ -497,9 +479,63 @@ function renderDeliveryAction(booking) {
         }
 
         modalActions.appendChild(message);
-
         return;
     }
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+
+    button.className =
+        "btn btn-indigo px-4 py-2 text-sm font-semibold";
+
+    button.textContent = "Konfirmasi Perangkat Diterima";
+
+    button.addEventListener("click", async () => {
+        const confirmed = await Popup.confirm(
+            `Pastikan perangkat booking ${booking.booking_code} ` +
+            "sudah diterima customer. Lanjutkan?",
+            {
+                title: "Confirm Delivery",
+                confirmText: "Confirm Delivery",
+                cancelText: "Cancel"
+            }
+        );
+
+        if (
+            !confirmed ||
+            button.disabled ||
+            !button.isConnected ||
+            !modal.hasAttribute("data-open")
+        ) {
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Memproses...";
+
+        try {
+            await postAdmin("bookings/deliver.php", {
+                booking_id: booking.booking_id,
+                delivery_confirmed: true
+            });
+
+            closeModal();
+            await onChanged();
+
+        } catch (error) {
+            await Popup.error(
+                error.message,
+                "Delivery Confirmation Failed"
+            );
+
+            button.disabled = false;
+            button.textContent = "Konfirmasi Perangkat Diterima";
+        }
+    });
+
+    modalActions.appendChild(button);
+}
 
   async function openBooking(bookingId) {
     const result = await getJSON(
@@ -564,6 +600,23 @@ function renderDeliveryAction(booking) {
       "Pengiriman",
       booking.fulfillment_status
     );
+
+    if (booking.shipped_at) {
+    addDetailRow(
+        modalBody,
+        "Dispatched At",
+        formatSchedule(booking.shipped_at)
+      );
+    }
+
+    if (booking.completed_at) {
+        addDetailRow(
+            modalBody,
+            "Delivered At",
+            formatSchedule(booking.completed_at)
+        );
+    }
+    
     addDetailRow(
       modalBody,
       "Total",

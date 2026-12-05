@@ -103,6 +103,16 @@
   const cartTotal = $("cart-total");
   const cartTotalWrap = $("cart-total-wrap");
 
+  const rentalModes = Array.from(form.querySelectorAll('input[name="rental_mode"]'));
+  
+  const scheduleFields = $("schedule-fields");
+  const scheduledDate = $("scheduled-date");
+  const scheduledTime = $("scheduled-time");
+  const scheduleHint = $("schedule-hint");
+
+  const cartSchedule = $("cart-schedule");
+  const summarySchedule = $("summary-schedule");
+  
   const cart = [];
 
   let selectedConsole = "";
@@ -159,6 +169,131 @@
     );
   }
 
+
+function isPreOrder() {
+    return form.querySelector(
+        'input[name="rental_mode"]:checked'
+    )?.value === "scheduled";
+}
+
+function getScheduledAt() {
+    if (!isPreOrder()) return null;
+
+    const date = scheduledDate.value;
+    const time = scheduledTime.value;
+
+    if (
+        !date ||
+        !time ||
+        date < scheduledDate.min ||
+        date > scheduledDate.max ||
+        !Array.from(scheduledTime.options).some(
+            option => option.value === time
+        )
+    ) {
+        return null;
+    }
+
+    return `${date}T${time}:00`;
+}
+
+function isScheduleReady() {
+    return !isPreOrder() ||
+        getScheduledAt() !== null;
+}
+
+function getRentalStartTime() {
+    return isPreOrder()
+        ? getScheduledAt()
+        : getCurrentWIB();
+}
+
+function formatRentalSchedule() {
+    if (!isPreOrder()) {
+        return "Rent Now — ASAP";
+    }
+
+    const schedule = getScheduledAt();
+
+    if (!schedule) {
+        return "Select delivery date and time";
+    }
+
+    const date = new Date(`${schedule}+07:00`);
+
+    return new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Jakarta",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+    }).format(date) + " WIB";
+}
+
+function renderRentalSchedule() {
+    const preOrder = isPreOrder();
+
+    // Semua unit dalam satu booking memiliki
+    // jadwal pengiriman yang sama.
+    const locked = submitting || cart.length > 0;
+
+    rentalModes.forEach(input => {
+        input.disabled = locked;
+    });
+
+    scheduleFields.hidden = !preOrder;
+
+    scheduledDate.disabled =
+        !preOrder || locked;
+
+    scheduledTime.disabled =
+        !preOrder || locked;
+
+    if (cart.length > 0) {
+
+        scheduleHint.textContent =
+            "Remove all rental units to change your schedule.";
+
+    } else if (!isScheduleReady()) {
+
+        scheduleHint.textContent =
+            "Select your delivery date and time to check availability.";
+
+    } else if (preOrder) {
+
+        scheduleHint.textContent =
+            "Availability is checked for your selected schedule.";
+
+    } else {
+
+        scheduleHint.textContent =
+            "Availability is checked for immediate rental.";
+    }
+
+    const label = formatRentalSchedule();
+
+    cartSchedule.textContent = label;
+    summarySchedule.textContent = label;
+}
+
+function handleScheduleChange() {
+    if (submitting || cart.length > 0) return;
+
+    quantity = 1;
+
+    if (isPreOrder()) {
+        form.querySelector(
+            'input[name="payment_method"][value="QRIS"]'
+        ).checked = true;
+    }
+
+    showMessage("");
+
+    updateAvailability();
+}
+
   function getDuration() {
     return Number(durationInput.value);
   }
@@ -169,7 +304,6 @@
       0
     );
   }
-
 
   /* =========================================
      Available Inventory
@@ -264,13 +398,12 @@
 
       if (!stockEl) return;
 
-      if (loadingAvailability) {
-        stockEl.textContent = "Checking...";
+      if (!isScheduleReady()) {
+        stockEl.textContent = "Select schedule";
         stockEl.dataset.state = "loading";
 
-      } else if (availabilityFailed) {
-        stockEl.textContent = "Unable to check";
-        stockEl.dataset.state = "loading";
+      } else if (loadingAvailability) {
+        stockEl.textContent = "Checking...";
 
       } else if (count === 0) {
         stockEl.textContent = "Out of stock";
@@ -323,6 +456,7 @@
 
     const ready =
       Boolean(selectedConsole) &&
+      isScheduleReady() &&
       !loadingAvailability &&
       !availabilityFailed &&
       !submitting &&
@@ -358,12 +492,10 @@
 
     addButton.disabled = !canAdd;
 
-    if (remainingCapacity() === 0) {
-      configHint.textContent =
-        `Maximum ${MAX_UNITS} units per order. ` +
-        "Remove an item to add another console.";
+    if (!isScheduleReady()) {
+      configHint.textContent = "Select your delivery date and time first.";
 
-    } else if (!selectedConsole) {
+    } else if (remainingCapacity() === 0) {
       configHint.textContent =
         "Choose a PlayStation console above.";
 
@@ -412,6 +544,14 @@
     updateAvailability();
   });
 
+  rentalModes.forEach(input => {
+    input.addEventListener("change", handleScheduleChange);
+  });
+
+  scheduledDate.addEventListener("change", handleScheduleChange);
+
+  scheduledTime.addEventListener("change", handleScheduleChange)
+
 
   /* =========================================
      Add to Cart
@@ -422,6 +562,7 @@
       submitting ||
       addButton.disabled ||
       loadingAvailability ||
+      !isScheduleReady() ||
       availabilityFailed
     ) {
       return;
@@ -622,10 +763,9 @@
 
       if (method === "QRIS") {
 
-          paymentInstructions.textContent =
-              "You will be redirected to the QRIS payment page " +
-              "after checkout. Upload your payment proof " +
-              "before the payment deadline.";
+        paymentInstructions.textContent = isPreOrder()
+            ? "Complete your QRIS payment to reserve your selected rental schedule."
+            : "You will be redirected to the QRIS payment page after checkout. Upload your payment proof before the payment deadline.";
 
       } else if (method === "Cash") {
 
@@ -755,8 +895,10 @@ function setCheckoutRequirement(id, ready) {
 
       const method = getPaymentMethod();
 
+      const scheduleReady = isScheduleReady();
+
       const paymentReady =
-          ["QRIS", "Cash"].includes(method);
+          ["QRIS", "Cash"].includes(method) && (!isPreOrder() || method === "QRIS");
 
       setCheckoutRequirement(
           "check-rental",
@@ -774,11 +916,12 @@ function setCheckoutRequirement(id, ready) {
       );
 
       const valid =
-          !submitting &&
-          rentalReady &&
-          identityReady &&
-          deliveryReady &&
-          paymentReady;
+        !submitting &&
+        scheduleReady &&
+        rentalReady &&
+        identityReady &&
+        deliveryReady &&
+        paymentReady;
 
       checkout.disabled = !valid;
 
@@ -791,13 +934,17 @@ function setCheckoutRequirement(id, ready) {
       form.querySelectorAll(
           'input[name="payment_method"]'
       ).forEach(input => {
-          input.disabled = submitting;
+          input.disabled = submitting || (isPreOrder() && input.value === "Cash");
       });
 
       if (submitting) {
 
           hint.textContent =
               "Processing your booking. Please do not close this page.";
+
+      } else if (!scheduleReady) {
+
+          hint.textContent = "Select your delivery date and time.";
 
       } else if (!rentalReady) {
 
@@ -821,13 +968,15 @@ function setCheckoutRequirement(id, ready) {
 
       } else {
 
-          hint.textContent =
-              "Your order is ready. Rental start time " +
-              "will be calculated during checkout.";
+          hint.textContent = isPreOrder()
+              ? "Your reservation is ready for checkout."
+              : "Your order is ready for immediate rental.";
       }
   }
 
   function refresh() {
+    renderRentalSchedule();
+
     renderConsoleCards();
     renderConfiguration();
     renderSummary();
@@ -861,7 +1010,19 @@ function setCheckoutRequirement(id, ready) {
     const requestId = ++availabilityRequest;
 
     const days = getDuration();
-    const startTime = getCurrentWIB();
+    const startTime = getRentalStartTime();
+
+    if (!isScheduleReady() || !startTime) {
+      inventory.ps3 = [];
+      inventory.ps4 = []; 
+
+      loadingAvailability = false;
+      availabilityFailed = false;
+
+      refresh();
+
+      return;
+    }
 
     loadingAvailability = true;
     availabilityFailed = false;
@@ -972,13 +1133,20 @@ function setCheckoutRequirement(id, ready) {
 
     const snapshot = cart.map(item => ({ ...item }));
 
+    const scheduledAt = getScheduledAt();
+
+    const rentalStartTime = getRentalStartTime();
+
     const paymentMethod = form.querySelector(
       'input[name="payment_method"]:checked'
     )?.value;
 
     if (
+      !isScheduleReady() ||
+      !rentalStartTime ||
       !hasDeliveryPin() ||
       !["QRIS", "Cash"].includes(paymentMethod) ||
+      (isPreOrder() && paymentMethod !== "QRIS") ||
       snapshot.length === 0 ||
       snapshot.length > MAX_UNITS
     ) {
@@ -987,6 +1155,7 @@ function setCheckoutRequirement(id, ready) {
     }
 
     const payload = {
+      scheduled_at: scheduledAt,
       payment_method: paymentMethod,
       delivery_mode: "map",
 
@@ -1019,7 +1188,7 @@ function setCheckoutRequirement(id, ready) {
 
     try {
       const items = await resolveItems(
-        getCurrentWIB(),
+        rentalStartTime,
         snapshot
       );
 

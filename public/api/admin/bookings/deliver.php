@@ -185,12 +185,6 @@ try {
                       other_r.start_time < CAST(:new_ennd AS TIMESTAMPTZ)
                       AND other_r.end_time > CAST(:new_start AS TIMESTAMPTZ)
                   )
-                  OR (
-                      other_r.start_time <
-                          CAST(:new_end AS TIMESTAMPTZ)
-                      AND other_r.end_time >
-                          CAST(:new_start AS TIMESTAMPTZ)
-                  )
               )
         )"
     );

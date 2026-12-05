@@ -50,6 +50,7 @@
     not_paid: ["payment_status", "Pending"],
     pending: ["payment_status", "AwaitingVerification"],
     shipped: ["fulfillment_status", "Shipped"],
+    confirmed: ["fulfillment_status", "Confirmed"],
     complete: ["fulfillment_status", "Complete"],
     canceled: ["fulfillment_status", "Cancelled"],
     rejected: ["payment_status", "Rejected"],
@@ -171,7 +172,15 @@
       row.appendChild(makeStackCell(durations));
 
       row.appendChild(makeCell(money(order.total_cost)));
-      row.appendChild(makeCell(formatDate(order.created_at)));
+      row.appendChild(
+      makeStackCell([
+          order.scheduled_at ? "Pre-order" : "Rent Now",
+
+          order.scheduled_at
+              ? formatDate(order.scheduled_at) + " WIB"
+              : "As soon as possible"
+      ])
+  );
       row.appendChild(makeCell(statusText(order)));
 
       const actions = makeCell("");

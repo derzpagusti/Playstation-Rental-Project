@@ -121,6 +121,199 @@ foreach ($devices as $device) {
               Choose your PlayStation console, configure your rental,
               and add it to your order.
           </p>
+
+        <?php
+            $scheduleNow = new DateTimeImmutable(
+                'now',
+                new DateTimeZone('Asia/Jakarta')
+            );
+
+            $minimumScheduleDate = $scheduleNow
+                ->modify('+1 day')
+                ->format('Y-m-d');
+
+            $maximumScheduleDate = $scheduleNow
+                ->modify('+30 days')
+                ->format('Y-m-d');
+        ?>
+
+        <!-- Rental Schedule -->
+        <fieldset class="novaps-schedule-section">
+
+            <legend class="novaps-rental-heading">
+                Rental Schedule
+            </legend>
+
+            <div class="novaps-schedule-options">
+
+                <!-- Rent Now -->
+                <label class="novaps-schedule-option">
+
+                    <input
+                        type="radio"
+                        name="rental_mode"
+                        value="now"
+                        checked
+                    />
+
+                    <div class="novaps-schedule-icon">
+
+                        <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>
+                        </svg>
+
+                    </div>
+
+                    <div class="novaps-schedule-content">
+                        <strong>Rent Now</strong>
+                        <span>As soon as possible</span>
+                    </div>
+
+                    <span
+                        class="novaps-schedule-indicator"
+                        aria-hidden="true"
+                    ></span>
+
+                </label>
+
+                <!-- Pre-order -->
+                <label class="novaps-schedule-option">
+
+                    <input
+                        type="radio"
+                        name="rental_mode"
+                        value="scheduled"
+                    />
+
+                    <div class="novaps-schedule-icon">
+
+                        <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            aria-hidden="true"
+                        >
+                            <rect x="3" y="5" width="18" height="16" rx="2"/>
+                            <path d="M16 3v4M8 3v4M3 10h18"/>
+                            <path d="m9 15 2 2 4-4"/>
+                        </svg>
+
+                    </div>
+
+                    <div class="novaps-schedule-content">
+                        <strong>Pre-order</strong>
+                        <span>Choose a future date</span>
+                    </div>
+
+                    <span
+                        class="novaps-schedule-indicator"
+                        aria-hidden="true"
+                    ></span>
+
+                </label>
+
+            </div>
+
+            <!-- Schedule Fields -->
+            <div
+                id="schedule-fields"
+                class="novaps-schedule-fields"
+                hidden
+            >
+
+                <div class="novaps-schedule-grid">
+
+                    <div>
+
+                        <label
+                            for="scheduled-date"
+                            class="novaps-config-label"
+                        >
+                            Delivery Date
+                        </label>
+
+                        <input
+                            type="date"
+                            id="scheduled-date"
+                            class="novaps-schedule-input"
+                            min="<?= $minimumScheduleDate ?>"
+                            max="<?= $maximumScheduleDate ?>"
+                            disabled
+                        />
+
+                    </div>
+
+                    <div>
+
+                        <label
+                            for="scheduled-time"
+                            class="novaps-config-label"
+                        >
+                            Delivery Time (WIB)
+                        </label>
+
+                        <select
+                            id="scheduled-time"
+                            class="novaps-schedule-input"
+                            disabled
+                        >
+
+                            <option value="">
+                                Select time
+                            </option>
+
+                            <?php for ($minutes = 600; $minutes <= 1320; $minutes += 30): ?>
+
+                                <?php
+                                    $time = sprintf(
+                                        '%02d:%02d',
+                                        intdiv($minutes, 60),
+                                        $minutes % 60
+                                    );
+                                ?>
+
+                                <option value="<?= $time ?>">
+                                    <?= $time ?> WIB
+                                </option>
+
+                            <?php endfor; ?>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <p class="novaps-rental-muted">
+                    Pre-orders are available from tomorrow
+                    up to 30 days in advance.
+                    QRIS payment is required.
+                </p>
+
+            </div>
+
+            <p
+                id="schedule-hint"
+                class="novaps-schedule-hint"
+                aria-live="polite"
+            >
+                Availability is checked for immediate rental.
+            </p>
+
+        </fieldset>
         
         <div class="novaps-rental-layout">
 
@@ -349,6 +542,11 @@ foreach ($devices as $device) {
 
               </div>
 
+              <div class="novaps-cart-schedule">
+                <span>Delivery Schedule</span>
+                <strong id="cart-schedule">Rent Now</strong>
+              </div>
+
               <div
                   id="rental-cart"
                   class="novaps-rental-cart"
@@ -435,8 +633,8 @@ foreach ($devices as $device) {
               </svg>
 
               <p>
-                  Rental time is calculated during checkout.
-                  All times use WIB (UTC+7).
+                Rental duration starts when the device is received.
+                All times use WIB (UTC+7).
               </p>
 
           </div>
@@ -1228,6 +1426,8 @@ foreach ($devices as $device) {
                     <div class="novaps-summary-breakdown">
 
                         <div class="novaps-summary-line">
+                            <span>Delivery Schedule</span>
+                            <strong id="summary-schedule">Rent Now</strong>
 
                             <span>Rental Subtotal</span>
 

@@ -105,6 +105,7 @@ $staffName = htmlspecialchars(
               <option value="all">All Status</option>
               <option value="not_paid">Not Paid</option>
               <option value="pending">Awaiting Verification</option>
+              <option value="confirmed">Confirmed</option>
               <option value="shipped">Shipped</option>
               <option value="complete">Complete</option>
               <option value="canceled">Canceled</option>
