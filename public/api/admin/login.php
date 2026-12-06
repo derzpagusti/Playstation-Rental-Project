@@ -44,8 +44,8 @@ try {
     }
 
     // 5. Regenerasi session ID untuk mencegah session fixation
-    session_regenerate_id(true);
-
+    renew_auth_session();
+    
     $authData = [
         'user_id'   => (int) $user['user_id'],
         'full_name' => $user['full_name'],

@@ -4,19 +4,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
 
 $auth = $_SESSION['auth'] ?? null;
-$role = $auth['role'] ?? null;
-$userId = (int) ($auth['user_id'] ?? 0);
 
-if ($userId > 0) {
-  if ($role === 'customer') {
+$isCustomerLoggedIn = is_array($auth) && ($auth['role'] ?? null) === 'customer' && (int) ($auth['user_id'] ?? 0) > 0;
+
+if ($isCustomerLoggedIn) {
     header('Location: /index.php');
     exit;
-  }
-
-  if (in_array($role, ['admin', 'owner'], true)) {
-    header('Location: /admin/dashboard.php');
-    exit;
-  }
 }
 
 $authPage = 'login';
@@ -48,7 +41,7 @@ $authPage = 'login';
 
     <?php require __DIR__ . '/../../app/partials/auth-navbar.php'; ?>
     
-    <main class="mx-auto mt-9 w-[340px] max-w-[calc(100%-2rem)] sm:mt-[60px]">
+    <main class="mx-auto mt-9 w-85 max-w-[calc(100%-2rem)] sm:mt-15">
 
       <?php require __DIR__ . '/../../app/partials/back-button.php'; ?>
       
@@ -73,7 +66,7 @@ $authPage = 'login';
                     autocomplete="username"
                     placeholder="Email atau nomor HP"
                     data-validate="required"
-                    class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+                    class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-invalid/field:border-red-600"
             />
             <p
               data-error
@@ -91,7 +84,7 @@ $authPage = 'login';
               name="password"
               autocomplete="current-password"
               data-validate="required"
-              class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+              class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-invalid/field:border-red-600"
             />
             <p
               data-error
@@ -101,7 +94,7 @@ $authPage = 'login';
           </div>
           <button
             type="submit"
-            class="btn btn-indigo mt-[18px] h-12 w-full p-0 text-[22px] disabled:cursor-wait disabled:opacity-80 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+            class="btn btn-indigo mt-4.5 h-12 w-full p-0 text-[22px] disabled:cursor-wait disabled:opacity-80 disabled:hover:translate-y-0 disabled:hover:shadow-none"
           >
             Login
           </button>

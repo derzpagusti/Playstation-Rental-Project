@@ -12,13 +12,6 @@ $isLoggedIn = is_array($auth)
     && (int) ($auth['user_id'] ?? 0) > 0;
 
 if ($auth !== null && !$isLoggedIn) {
-    $role = $auth['role'] ?? null;
-
-    if (in_array($role, ['admin', 'owner'], true) && (int) ($auth['user_id'] ?? 0) > 0) {
-        header('Location: /admin/dashboard.php');
-        exit;
-    }
-
     http_response_code(403);
     exit('Access denied.');
 }
@@ -160,7 +153,7 @@ function esc(string $value): string
 
 <?php require __DIR__ . '/../../app/partials/auth-navbar.php'; ?>
 
-<main class="mx-auto mt-9 w-[340px] max-w-[calc(100%-2rem)] sm:mt-[60px]">
+<main class="mx-auto mt-9 w-85 max-w-[calc(100%-2rem)] sm:mt-15">
 
     <?php require __DIR__ . '/../../app/partials/back-button.php'; ?>
 
@@ -244,7 +237,7 @@ function esc(string $value): string
 
             <button
                 type="submit"
-                class="btn btn-indigo mt-[18px] h-12 w-full p-0 text-[22px]
+                class="btn btn-indigo mt-4.5 h-12 w-full p-0 text-[22px]
                         disabled:cursor-wait disabled:opacity-80
                         disabled:hover:translate-y-0
                         disabled:hover:shadow-none"

@@ -97,7 +97,7 @@ try {
     }
 
     // 6.Regenerasi ID session
-    session_regenerate_id(true);
+    renew_auth_session();
 
     // 7. Simpan data autentikasi
     $authData = [

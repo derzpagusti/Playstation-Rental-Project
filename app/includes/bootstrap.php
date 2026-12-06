@@ -29,24 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-$sessionLifeTime = (int) env('SESSION_LIFETIME', 28800);
-$appEnv = env('APP_ENV', 'local');
-$isSecure = ($appEnv !== 'local');
+require_once __DIR__ . '/session.php';
 
-session_set_cookie_params([
-    'lifetime' => $sessionLifeTime,
-    'path' => '/',
-    'secure' => $isSecure,
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-
-session_name('psm_session');
-ini_set('session.gc_maxlifetime', (string) $sessionLifeTime);
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+start_app_session();
 
 require_once __DIR__ . '/response.php';
 require_once __DIR__ . '/helpers.php';
