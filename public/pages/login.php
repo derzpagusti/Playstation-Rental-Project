@@ -3,9 +3,20 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
 
-if (($_SESSION['auth']['role'] ?? null) === 'customer') {
+$auth = $_SESSION['auth'] ?? null;
+$role = $auth['role'] ?? null;
+$userId = (int) ($auth['user_id'] ?? 0);
+
+if ($userId > 0) {
+  if ($role === 'customer') {
     header('Location: /index.php');
     exit;
+  }
+
+  if (in_array($role, ['admin', 'owner'], true)) {
+    header('Location: /admin/dashboard.php');
+    exit;
+  }
 }
 
 $authPage = 'login';

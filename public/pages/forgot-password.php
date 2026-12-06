@@ -12,6 +12,13 @@ $isLoggedIn = is_array($auth)
     && (int) ($auth['user_id'] ?? 0) > 0;
 
 if ($auth !== null && !$isLoggedIn) {
+    $role = $auth['role'] ?? null;
+
+    if (in_array($role, ['admin', 'owner'], true) && (int) ($auth['user_id'] ?? 0) > 0) {
+        header('Location: /admin/dashboard.php');
+        exit;
+    }
+
     http_response_code(403);
     exit('Access denied.');
 }
