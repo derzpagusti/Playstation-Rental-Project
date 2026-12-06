@@ -33,13 +33,15 @@ require_once __DIR__ . '/session.php';
 
 start_app_session();
 
+if (isset($_SESSION['auth'])) {
+    header('Cache-Control: private, no-store');
+}
+
 require_once __DIR__ . '/response.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/auth.php';
 
-
-$customerAuth = $_SESSION['auth'] ?? null;
 
 // Validate the authenticated account against the database.
 $auth = $_SESSION['auth'] ?? null;

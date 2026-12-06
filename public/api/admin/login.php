@@ -2,6 +2,8 @@
 
 require __DIR__ . '/../../../app/includes/bootstrap.php';
 
+header('Cache-Control: private, no-store');
+
 // 1. Pastikan metode HTTP adalah POST (405)
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_error('METHOD_NOT_ALLOWED', 'Metode HTTP tidak diizinkan. Gunakan metode POST', 405);
