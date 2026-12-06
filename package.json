@@ -7,7 +7,9 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev:css": "tailwindcss -i ./src/input.css -o ./public/assets/css/tailwind.css --watch",
+    "build:css": "tailwindcss -i ./src/input.css -o ./public/assets/css/tailwind.css --minify"
   },
   "repository": {
     "type": "git",
@@ -23,5 +25,9 @@
   "homepage": "https://github.com/derzpagusti/Playstation-Rental-Project#readme",
   "dependencies": {
     "sweetalert2": "^11.26.26"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
+    "tailwindcss": "^4.3.3"
   }
 }
