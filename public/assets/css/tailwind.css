@@ -32,8 +32,10 @@
     --color-cyan-400: oklch(78.9% 0.154 211.53);
     --color-sky-200: oklch(90.1% 0.058 230.902);
     --color-blue-50: oklch(97% 0.014 254.604);
+    --color-blue-100: oklch(93.2% 0.032 255.585);
     --color-blue-600: oklch(54.6% 0.245 262.881);
     --color-blue-700: oklch(48.8% 0.243 264.376);
+    --color-blue-800: oklch(42.4% 0.199 265.638);
     --color-indigo-50: oklch(96.2% 0.018 272.314);
     --color-indigo-100: oklch(93% 0.034 272.788);
     --color-indigo-300: oklch(78.5% 0.115 274.713);
@@ -331,6 +333,9 @@
   }
   .my-1\.5 {
     margin-block: calc(var(--spacing) * 1.5);
+  }
+  .my-4 {
+    margin-block: calc(var(--spacing) * 4);
   }
   .my-6 {
     margin-block: calc(var(--spacing) * 6);
@@ -933,6 +938,9 @@
   }
   .p-4\.5 {
     padding: calc(var(--spacing) * 4.5);
+  }
+  .p-5 {
+    padding: calc(var(--spacing) * 5);
   }
   .p-5\.5 {
     padding: calc(var(--spacing) * 5.5);
@@ -3270,12 +3278,6 @@
     line-height: var(--leading-normal);
     color: var(--color-slate-500);
   }
-  #delivery-map {
-    font-family: var(--font-sans);
-  }
-  #delivery-map .leaflet-control-attribution {
-    font-size: 10px;
-  }
   .novaps-map-locate, .novaps-map-clear {
     display: inline-flex;
     min-height: calc(var(--spacing) * 10.5);
@@ -3435,6 +3437,516 @@
       animation: none;
     }
   }
+  .novaps-checkout-section {
+    color: var(--color-slate-900);
+  }
+  .novaps-checkout-section [hidden] {
+    display: none !important;
+  }
+  .novaps-checkout-heading {
+    margin-bottom: calc(var(--spacing) * 3);
+    font-family: var(--font-display);
+    font-size: 15px;
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-slate-900);
+  }
+  .novaps-payment-card {
+    position: relative;
+    display: block;
+    cursor: pointer;
+    border-radius: var(--radius-xl);
+    border-style: var(--tw-border-style);
+    border-width: 2px;
+    border-color: var(--color-slate-200);
+    background-color: var(--color-white);
+    padding: calc(var(--spacing) * 4);
+    transition-property: border-color,background-color;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+    --tw-duration: 150ms;
+    transition-duration: 150ms;
+    &:hover {
+      @media (hover: hover) {
+        border-color: var(--color-indigo-300);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition-property: none;
+    }
+    @media (width < 640px) {
+      padding: calc(var(--spacing) * 3.5);
+    }
+  }
+  .novaps-payment-card input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    padding: 0px;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+  .novaps-payment-card:has(input:checked) {
+    border-color: var(--color-indigo-600);
+    background-color: var(--color-indigo-50);
+  }
+  .novaps-payment-card:has(input:focus-visible) {
+    outline-style: var(--tw-outline-style);
+    outline-width: 3px;
+    outline-offset: 3px;
+    outline-color: var(--color-indigo-300);
+  }
+  .novaps-payment-card:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 70%;
+  }
+  .novaps-payment-icon {
+    display: grid;
+    width: calc(var(--spacing) * 11);
+    height: calc(var(--spacing) * 11);
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 10px;
+    background-color: var(--color-indigo-50);
+    color: var(--color-indigo-600);
+    @media (width < 640px) {
+      width: calc(var(--spacing) * 9.5);
+      height: calc(var(--spacing) * 9.5);
+    }
+  }
+  .novaps-payment-card:has(input:checked) .novaps-payment-icon {
+    background-color: var(--color-indigo-600);
+    color: var(--color-white);
+  }
+  .novaps-payment-name {
+    min-width: 0px;
+    flex: 1;
+  }
+  .novaps-payment-name strong {
+    display: block;
+    font-size: 15px;
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-slate-900);
+  }
+  .novaps-payment-name span {
+    margin-top: calc(var(--spacing) * 0.75);
+    display: block;
+    font-size: 11px;
+    color: var(--color-slate-500);
+  }
+  .novaps-payment-indicator {
+    display: grid;
+    width: calc(var(--spacing) * 5.25);
+    height: calc(var(--spacing) * 5.25);
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: calc(infinity * 1px);
+    border-style: var(--tw-border-style);
+    border-width: 2px;
+    border-color: var(--color-slate-300);
+    background-color: var(--color-white);
+  }
+  .novaps-payment-card:has(input:checked) .novaps-payment-indicator {
+    border-color: var(--color-indigo-600);
+    background-color: var(--color-indigo-600);
+  }
+  .novaps-payment-card:has(input:checked) .novaps-payment-indicator::after {
+    content: "";
+    height: calc(var(--spacing) * 2.25);
+    width: calc(var(--spacing) * 1.25);
+    --tw-translate-y: -1px;
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+    rotate: 45deg;
+    border-right-style: var(--tw-border-style);
+    border-right-width: 2px;
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 2px;
+    border-color: var(--color-white);
+  }
+  .novaps-payment-card p {
+    margin-top: calc(var(--spacing) * 3);
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+    --tw-leading: 1.6;
+    line-height: 1.6;
+    color: var(--color-slate-500);
+  }
+  .novaps-payment-instructions {
+    margin-top: calc(var(--spacing) * 4);
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 2.5);
+    border-radius: 10px;
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+    border-color: var(--color-blue-100);
+    background-color: var(--color-blue-50);
+    padding: calc(var(--spacing) * 3.5);
+  }
+  .novaps-payment-instructions-icon {
+    flex-shrink: 0;
+    color: var(--color-indigo-600);
+  }
+  .novaps-payment-instructions strong {
+    margin-bottom: calc(var(--spacing) * 1.25);
+    display: block;
+    font-size: 13px;
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-blue-800);
+  }
+  .novaps-payment-instructions p {
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+    --tw-leading: 1.6;
+    line-height: 1.6;
+    color: var(--color-slate-600);
+  }
+  .novaps-summary-empty {
+    margin-block: calc(var(--spacing) * 3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--spacing) * 1.75);
+    border-radius: 9px;
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+    --tw-border-style: dashed;
+    border-style: dashed;
+    border-color: var(--color-slate-300);
+    background-color: var(--color-white);
+    padding-inline: calc(var(--spacing) * 3);
+    padding-block: calc(var(--spacing) * 5);
+    text-align: center;
+    color: var(--color-slate-400);
+  }
+  .novaps-summary-empty strong {
+    font-size: 13px;
+    color: var(--color-slate-600);
+  }
+  .novaps-summary-empty p {
+    font-size: 11px;
+    --tw-leading: 1.6;
+    line-height: 1.6;
+    color: var(--color-slate-500);
+  }
+  .novaps-summary-item {
+    display: grid;
+    grid-template-columns: 36px minmax(0,1fr) auto;
+    align-items: center;
+    gap: calc(var(--spacing) * 2.5);
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 1px;
+    border-color: var(--color-slate-200);
+    padding-block: calc(var(--spacing) * 3);
+    @media (width < 640px) {
+      gap: calc(var(--spacing) * 2);
+    }
+    @media (width < 360px) {
+      grid-template-columns: minmax(0,1fr) auto;
+    }
+  }
+  .novaps-summary-item-icon {
+    display: grid;
+    width: calc(var(--spacing) * 9);
+    height: calc(var(--spacing) * 9);
+    place-items: center;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-indigo-100);
+    font-size: 11px;
+    --tw-font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-indigo-600);
+    @media (width < 360px) {
+      display: none;
+    }
+  }
+  .novaps-summary-item-details {
+    min-width: 0px;
+  }
+  .novaps-summary-item-details strong {
+    display: block;
+    font-size: 13px;
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-slate-900);
+  }
+  .novaps-summary-item-details p {
+    margin-top: var(--spacing);
+    font-size: 11px;
+    color: var(--color-slate-500);
+  }
+  .novaps-summary-item-price {
+    font-size: 13px;
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+    color: var(--color-slate-900);
+    @media (width < 640px) {
+      font-size: var(--text-xs);
+      line-height: var(--tw-leading, var(--text-xs--line-height));
+    }
+  }
+  .novaps-summary-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 2.5);
+    font-size: 13px;
+  }
+  .novaps-summary-line span {
+    color: var(--color-slate-500);
+  }
+  .novaps-summary-line strong {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-slate-700);
+  }
+  .novaps-summary-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 2.5);
+    border-radius: 10px;
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+    border-color: var(--color-indigo-100);
+    background-color: var(--color-indigo-50);
+    padding: calc(var(--spacing) * 3.5);
+    @media (width < 360px) {
+      flex-direction: column;
+    }
+    @media (width < 360px) {
+      align-items: flex-start;
+    }
+  }
+  .novaps-summary-total span {
+    display: block;
+    font-size: 13px;
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-indigo-700);
+  }
+  .novaps-summary-total small {
+    margin-top: var(--spacing);
+    display: block;
+    font-size: 10px;
+    color: var(--color-slate-500);
+  }
+  .novaps-summary-total strong {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    line-height: var(--tw-leading, var(--text-2xl--line-height));
+    --tw-font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-indigo-900);
+    @media (width < 640px) {
+      font-size: var(--text-xl);
+      line-height: var(--tw-leading, var(--text-xl--line-height));
+    }
+  }
+  .novaps-checkout-check {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+    color: var(--color-slate-500);
+  }
+  .novaps-checkout-check > span:last-child {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: calc(var(--spacing) * 2.5);
+    row-gap: var(--spacing);
+  }
+  .novaps-check-state {
+    font-size: 11px;
+  }
+  .novaps-check-symbol {
+    display: grid;
+    width: calc(var(--spacing) * 4.25);
+    height: calc(var(--spacing) * 4.25);
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: calc(infinity * 1px);
+    border-style: var(--tw-border-style);
+    border-width: 1.5px;
+    border-color: var(--color-slate-300);
+  }
+  .novaps-checkout-check[data-ready="true"] {
+    color: var(--color-green-700);
+  }
+  .novaps-checkout-check[data-ready="true"] .novaps-check-symbol {
+    border-color: var(--color-green-600);
+    background-color: var(--color-green-100);
+  }
+  .novaps-checkout-check[data-ready="true"] .novaps-check-symbol::after {
+    content: "";
+    height: calc(var(--spacing) * 1.75);
+    width: var(--spacing);
+    --tw-translate-y: -1px;
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+    rotate: 45deg;
+    border-right-style: var(--tw-border-style);
+    border-right-width: 1.5px;
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 1.5px;
+    border-color: var(--color-green-700);
+  }
+  .novaps-checkout-button {
+    display: block;
+    min-height: calc(var(--spacing) * 12);
+    width: 100%;
+    cursor: pointer;
+    border-radius: 9px;
+    background-color: var(--color-indigo-600);
+    padding-inline: calc(var(--spacing) * 4);
+    padding-block: calc(var(--spacing) * 3);
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-white);
+    transition-property: background-color,transform;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+    --tw-duration: 150ms;
+    transition-duration: 150ms;
+    &:focus-visible {
+      outline-style: var(--tw-outline-style);
+      outline-width: 3px;
+    }
+    &:focus-visible {
+      outline-offset: 3px;
+    }
+    &:focus-visible {
+      outline-color: var(--color-indigo-300);
+    }
+    &:enabled {
+      &:hover {
+        @media (hover: hover) {
+          background-color: var(--color-indigo-700);
+        }
+      }
+    }
+    &:enabled {
+      &:active {
+        --tw-scale-x: 99%;
+        --tw-scale-y: 99%;
+        --tw-scale-z: 99%;
+        scale: var(--tw-scale-x) var(--tw-scale-y);
+      }
+    }
+    &:disabled {
+      cursor: not-allowed;
+    }
+    &:disabled {
+      background-color: var(--color-slate-300);
+    }
+    &:disabled {
+      color: var(--color-slate-600);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition-property: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      &:active {
+        --tw-scale-x: 100%;
+        --tw-scale-y: 100%;
+        --tw-scale-z: 100%;
+        scale: var(--tw-scale-x) var(--tw-scale-y);
+      }
+    }
+  }
+  .novaps-checkout-button[aria-busy="true"] {
+    cursor: wait;
+    background-color: var(--color-indigo-500);
+    color: var(--color-white);
+  }
+  .novaps-checkout-hint {
+    margin-top: calc(var(--spacing) * 2.5);
+    text-align: center;
+    font-size: 11px;
+    --tw-leading: 1.6;
+    line-height: 1.6;
+    color: var(--color-slate-500);
+  }
+  .novaps-checkout-error {
+    margin-bottom: calc(var(--spacing) * 3);
+    border-radius: 7px;
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+    border-color: var(--color-red-200);
+    background-color: var(--color-red-50);
+    padding-inline: calc(var(--spacing) * 3);
+    padding-block: calc(var(--spacing) * 2.5);
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+    --tw-leading: 1.6;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    color: var(--color-red-700);
+    &:empty {
+      display: none;
+    }
+  }
+  .novaps-order-page form > section {
+    border-radius: var(--radius-2xl);
+    padding: calc(var(--spacing) * 7);
+    --tw-shadow: 0 4px 20px var(--tw-shadow-color, rgba(15,23,42,.04));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+    @media (width < 640px) {
+      padding: calc(var(--spacing) * 5);
+    }
+  }
+  .novaps-order-page form > section > h2 {
+    margin-bottom: calc(var(--spacing) * 5.5);
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 1px;
+    border-color: var(--color-slate-200);
+    padding-bottom: calc(var(--spacing) * 3);
+    font-size: var(--text-xl);
+    line-height: var(--tw-leading, var(--text-xl--line-height));
+    --tw-leading: 1.4;
+    line-height: 1.4;
+  }
+  .novaps-order-page .field-input {
+    border-radius: var(--radius-md);
+  }
+  .novaps-order-page input.field-input {
+    height: calc(var(--spacing) * 8);
+  }
+  .novaps-order-page .field-input[readonly] {
+    background-color: var(--color-slate-100);
+    color: var(--color-slate-500);
+  }
+  .novaps-order-page .field-input:disabled {
+    cursor: not-allowed;
+    background-color: var(--color-slate-100);
+    color: var(--color-slate-400);
+  }
+  .novaps-order-page textarea.field-input {
+    height: auto;
+  }
+  .novaps-order-page #delivery-map {
+    font-family: var(--font-sans);
+    background-color: var(--color-slate-200);
+  }
+  .novaps-order-page #delivery-map .leaflet-control-attribution {
+    font-size: 10px;
+  }
+}
+#delivery-map {
+  font-family: var(--font-sans);
+}
+#delivery-map .leaflet-control-attribution {
+  font-size: 10px;
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

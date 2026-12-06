@@ -80,7 +80,6 @@ foreach ($devices as $device) {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>" />
-    <link rel="stylesheet" href="<?= asset('/assets/css/order-form.css') ?>" />
     <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
     <script src="/assets/js/shared/session.js" data-require-login="/pages/login.php"></script>
 
@@ -111,7 +110,7 @@ foreach ($devices as $device) {
 
       <form id="order-form" method="post" novalidate>
       <!-- Rental Details -->
-      <section class="novaps-rental-section rounded-lg border border-slate-200 bg-white p-6">
+      <section class="novaps-rental-section border border-slate-200 bg-white">
 
           <h2 class="font-display font-bold text-black">
               Rental Details
@@ -597,7 +596,7 @@ foreach ($devices as $device) {
       </section>
 
       <!-- Customer Information -->
-      <section class="novaps-customer-section mt-6 rounded-lg border border-slate-200 bg-white p-6">
+      <section class="novaps-customer-section mt-6 border border-slate-200 bg-white">
 
           <h2 class="font-display font-bold text-black">
               Customer Information
@@ -672,9 +671,9 @@ foreach ($devices as $device) {
                   <!-- Personal Information -->
                   <div class="novaps-customer-group">
 
-                      <div class="novaps-customer-group-header">
+                      <div class="mb-3 flex flex-wrap items-center justify-between gap-2.5">
 
-                          <h3 class="novaps-customer-heading">
+                          <h3 class="novaps-customer-heading m-0">
                               Personal Information
                           </h3>
 
@@ -1158,29 +1157,29 @@ foreach ($devices as $device) {
       </section>
 
         <!-- Payment & Checkout -->
-        <section class="novaps-checkout-section mt-6 rounded-lg border border-slate-200 bg-white p-6">
+        <section class="novaps-checkout-section mt-6 border border-slate-200 bg-white">
 
             <h2 class="font-display font-bold text-black">
                 Payment &amp; Checkout
             </h2>
 
-            <p class="novaps-checkout-description">
+            <p class="mb-5 text-sm leading-[1.6] text-slate-500">
                 Choose your preferred payment method and review
                 your order before checkout.
             </p>
 
-            <div class="novaps-checkout-layout">
+            <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-6 max-[850px]:grid-cols-1 max-[850px]:gap-4">
 
                 <!-- Left Column: Payment Method -->
-                <div class="novaps-checkout-left">
+                <div class="min-w-0">
 
-                    <fieldset class="novaps-payment-fieldset">
+                    <fieldset class="min-w-0 border-0 p-0">
 
                         <legend class="novaps-checkout-heading">
                             Payment Method
                         </legend>
 
-                        <div class="novaps-payment-grid">
+                        <div class="grid gap-3">
 
                             <!-- QRIS -->
                             <label class="novaps-payment-card">
@@ -1193,7 +1192,7 @@ foreach ($devices as $device) {
                                     required
                                 />
 
-                                <div class="novaps-payment-card-header">
+                                <div class="flex items-center gap-3">
 
                                     <div class="novaps-payment-icon">
 
@@ -1332,16 +1331,16 @@ foreach ($devices as $device) {
                 <!-- Right Column: Order Summary -->
                 <div
                     id="summary"
-                    class="novaps-checkout-right"
+                    class="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-5 max-[640px]:p-3.5"
                 >
 
-                    <div class="novaps-summary-header">
+                    <div class="flex items-center justify-between gap-2.5 border-b border-slate-200 pb-3.5">
 
-                        <h3 class="novaps-checkout-heading">
+                        <h3 class="novaps-checkout-heading m-0">
                             Order Summary
                         </h3>
 
-                        <span id="summary-count">
+                        <span id="summary-count" class="rounded-[5px] bg-indigo-100 px-2 py-1 text-[11px] font-semibold text-indigo-700">
                             0 units
                         </span>
 
@@ -1379,11 +1378,11 @@ foreach ($devices as $device) {
                     <!-- Rental Items -->
                     <div
                         id="summary-rows"
-                        class="novaps-summary-items"
+                        class="grid"
                     ></div>
 
                     <!-- Price Breakdown -->
-                    <div class="novaps-summary-breakdown">
+                    <div class="grid gap-2.5 py-3.5">
 
                         <div class="novaps-summary-line">
                             <span>Delivery Schedule</span>
@@ -1431,7 +1430,7 @@ foreach ($devices as $device) {
                     </div>
 
                     <!-- Checkout Requirements -->
-                    <div class="novaps-checkout-checklist">
+                    <div class="my-4 grid gap-2">
 
                         <div
                             class="novaps-checkout-check"

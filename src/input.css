@@ -779,16 +779,6 @@
     }
 
 
-    /* Delivery Map - Leaflet */
-
-    #delivery-map {
-        font-family: var(--font-sans);
-    }
-
-    #delivery-map .leaflet-control-attribution {
-        @apply text-[10px];
-    }
-
 
     /* Map Actions */
 
@@ -910,6 +900,370 @@
             animation: none;
         }
     }
+
+
+    /* ========================================
+    Order Form - Payment & Checkout
+    ======================================== */
+
+    .novaps-checkout-section {
+        @apply text-slate-900;
+    }
+
+    .novaps-checkout-section [hidden] {
+        display: none !important;
+    }
+
+    .novaps-checkout-heading {
+        @apply mb-3 font-display text-[15px]
+            font-semibold text-slate-900;
+    }
+
+
+    /* Payment Method */
+
+    .novaps-payment-card {
+        @apply relative block cursor-pointer
+            rounded-xl border-2 border-slate-200
+            bg-white p-4
+            transition-[border-color,background-color]
+            duration-150
+            hover:border-indigo-300
+            motion-reduce:transition-none
+            max-[640px]:p-3.5;
+    }
+
+    .novaps-payment-card input {
+        @apply absolute size-px overflow-hidden
+            whitespace-nowrap p-0;
+
+        clip-path: inset(50%);
+    }
+
+    .novaps-payment-card:has(input:checked) {
+        @apply border-indigo-600 bg-indigo-50;
+    }
+
+    .novaps-payment-card:has(input:focus-visible) {
+        @apply outline-3 outline-offset-3
+            outline-indigo-300;
+    }
+
+    .novaps-payment-card:has(input:disabled) {
+        @apply cursor-not-allowed opacity-70;
+    }
+
+    .novaps-payment-icon {
+        @apply grid size-11 shrink-0
+            place-items-center rounded-[10px]
+            bg-indigo-50 text-indigo-600
+            max-[640px]:size-9.5;
+    }
+
+    .novaps-payment-card:has(input:checked)
+    .novaps-payment-icon {
+        @apply bg-indigo-600 text-white;
+    }
+
+    .novaps-payment-name {
+        @apply min-w-0 flex-1;
+    }
+
+    .novaps-payment-name strong {
+        @apply block text-[15px] font-semibold
+            text-slate-900;
+    }
+
+    .novaps-payment-name span {
+        @apply mt-0.75 block text-[11px]
+            text-slate-500;
+    }
+
+    .novaps-payment-indicator {
+        @apply grid size-5.25 shrink-0
+            place-items-center rounded-full
+            border-2 border-slate-300 bg-white;
+    }
+
+    .novaps-payment-card:has(input:checked)
+    .novaps-payment-indicator {
+        @apply border-indigo-600 bg-indigo-600;
+    }
+
+    .novaps-payment-card:has(input:checked)
+    .novaps-payment-indicator::after {
+        content: "";
+
+        @apply h-2.25 w-1.25
+            -translate-y-px rotate-45
+            border-r-2 border-b-2 border-white;
+    }
+
+    .novaps-payment-card p {
+        @apply mt-3 text-xs leading-[1.6]
+            text-slate-500;
+    }
+
+
+    /* Payment Instructions */
+
+    .novaps-payment-instructions {
+        @apply mt-4 flex items-start gap-2.5
+            rounded-[10px] border border-blue-100
+            bg-blue-50 p-3.5;
+    }
+
+    .novaps-payment-instructions-icon {
+        @apply shrink-0 text-indigo-600;
+    }
+
+    .novaps-payment-instructions strong {
+        @apply mb-1.25 block text-[13px]
+            font-semibold text-blue-800;
+    }
+
+    .novaps-payment-instructions p {
+        @apply text-xs leading-[1.6] text-slate-600;
+    }
+
+
+    /* Order Summary */
+
+    .novaps-summary-empty {
+        @apply my-3 flex flex-col items-center
+            justify-center gap-1.75
+            rounded-[9px] border border-dashed
+            border-slate-300 bg-white
+            px-3 py-5 text-center text-slate-400;
+    }
+
+    .novaps-summary-empty strong {
+        @apply text-[13px] text-slate-600;
+    }
+
+    .novaps-summary-empty p {
+        @apply text-[11px] leading-[1.6]
+            text-slate-500;
+    }
+
+
+    .novaps-summary-item {
+    @apply grid
+           grid-cols-[36px_minmax(0,1fr)_auto]
+           items-center gap-2.5
+           border-b border-slate-200 py-3
+           max-[640px]:gap-2
+           max-[360px]:grid-cols-[minmax(0,1fr)_auto];
+    }
+
+    .novaps-summary-item-icon {
+        @apply grid size-9 place-items-center
+            rounded-lg bg-indigo-100
+            text-[11px] font-bold text-indigo-600
+            max-[360px]:hidden;
+    }
+
+    .novaps-summary-item-details {
+        @apply min-w-0;
+    }
+
+    .novaps-summary-item-details strong {
+        @apply block text-[13px]
+            font-semibold text-slate-900;
+    }
+
+    .novaps-summary-item-details p {
+        @apply mt-1 text-[11px] text-slate-500;
+    }
+
+    .novaps-summary-item-price {
+        @apply whitespace-nowrap text-[13px]
+            font-semibold text-slate-900
+            max-[640px]:text-xs;
+    }
+
+
+    /* Price Breakdown */
+
+    .novaps-summary-line {
+        @apply flex items-center justify-between
+            gap-2.5 text-[13px];
+    }
+
+    .novaps-summary-line span {
+        @apply text-slate-500;
+    }
+
+    .novaps-summary-line strong {
+        @apply font-medium text-slate-700;
+    }
+
+    .novaps-summary-total {
+        @apply flex flex-wrap items-center
+            justify-between gap-2.5
+            rounded-[10px] border border-indigo-100
+            bg-indigo-50 p-3.5
+            max-[360px]:flex-col
+            max-[360px]:items-start;
+    }
+
+    .novaps-summary-total span {
+        @apply block text-[13px]
+            font-semibold text-indigo-700;
+    }
+
+    .novaps-summary-total small {
+        @apply mt-1 block text-[10px]
+            text-slate-500;
+    }
+
+    .novaps-summary-total strong {
+        @apply font-display text-2xl
+            font-bold text-indigo-900
+            max-[640px]:text-xl;
+    }
+
+
+    /* Checkout Requirements */
+
+    .novaps-checkout-check {
+        @apply flex items-center gap-2
+            text-xs text-slate-500;
+    }
+
+    .novaps-checkout-check > span:last-child {
+        @apply flex flex-1 flex-wrap
+            justify-between gap-x-2.5 gap-y-1;
+    }
+
+    .novaps-check-state {
+        @apply text-[11px];
+    }
+
+    .novaps-check-symbol {
+        @apply grid size-4.25 shrink-0
+            place-items-center rounded-full
+            border-[1.5px] border-slate-300;
+    }
+
+    .novaps-checkout-check[data-ready="true"] {
+        @apply text-green-700;
+    }
+
+    .novaps-checkout-check[data-ready="true"]
+    .novaps-check-symbol {
+        @apply border-green-600 bg-green-100;
+    }
+
+    .novaps-checkout-check[data-ready="true"]
+    .novaps-check-symbol::after {
+        content: "";
+
+        @apply h-1.75 w-1
+            -translate-y-px rotate-45
+            border-r-[1.5px] border-b-[1.5px]
+            border-green-700;
+    }
+
+
+    /* Checkout Button */
+
+    .novaps-checkout-button {
+        @apply block min-h-12 w-full
+            cursor-pointer rounded-[9px]
+            bg-indigo-600 px-4 py-3
+            text-sm font-semibold text-white
+            transition-[background-color,transform]
+            duration-150
+            enabled:hover:bg-indigo-700
+            enabled:active:scale-99
+            focus-visible:outline-3
+            focus-visible:outline-offset-3
+            focus-visible:outline-indigo-300
+            disabled:cursor-not-allowed
+            disabled:bg-slate-300
+            disabled:text-slate-600
+            motion-reduce:transition-none
+            motion-reduce:active:scale-100;
+    }
+
+    .novaps-checkout-button[aria-busy="true"] {
+        @apply cursor-wait bg-indigo-500 text-white;
+    }
+
+    .novaps-checkout-hint {
+        @apply mt-2.5 text-center text-[11px]
+            leading-[1.6] text-slate-500;
+    }
+
+    .novaps-checkout-error {
+        @apply mb-3 rounded-[7px]
+            border border-red-200 bg-red-50
+            px-3 py-2.5 text-xs
+            leading-[1.6] text-red-700
+            wrap-anywhere empty:hidden;
+    }
+
+
+    /* Order Form - Shared Section Layout */
+
+    .novaps-order-page form > section {
+        @apply rounded-2xl p-7
+            shadow-[0_4px_20px_rgba(15,23,42,.04)]
+            max-[640px]:p-5;
+    }
+
+    .novaps-order-page form > section > h2 {
+        @apply mb-5.5 border-b border-slate-200
+            pb-3 text-xl leading-[1.4];
+    }
+
+
+    /* Order Form - Field Overrides */
+
+    .novaps-order-page .field-input {
+        @apply rounded-md;
+    }
+
+    .novaps-order-page input.field-input {
+        @apply h-8;
+    }
+
+    .novaps-order-page .field-input[readonly] {
+        @apply bg-slate-100 text-slate-500;
+    }
+
+    .novaps-order-page .field-input:disabled {
+        @apply cursor-not-allowed
+            bg-slate-100 text-slate-400;
+    }
+
+    .novaps-order-page textarea.field-input {
+        @apply h-auto;
+    }
+
+
+    /* Leaflet Overrides */
+
+    .novaps-order-page #delivery-map {
+        font-family: var(--font-sans);
+        background-color: var(--color-slate-200);
+    }
+
+    .novaps-order-page
+    #delivery-map .leaflet-control-attribution {
+        font-size: 10px;
+    }
+}
+
+/* Delivery Map - Leaflet */
+
+#delivery-map {
+    font-family: var(--font-sans);
+}
+
+#delivery-map .leaflet-control-attribution {
+    @apply text-[10px];
 }
 
 @media (prefers-reduced-motion: reduce) {
