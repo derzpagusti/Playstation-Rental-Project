@@ -22,7 +22,7 @@ $authPage = 'signup';
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="/assets/css/signup.css" />
+    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>" />
     <link rel="stylesheet" href="/assets/css/password-toggle.css">
     <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
     <script src="/assets/js/shared/session.js"></script>
@@ -35,11 +35,11 @@ $authPage = 'signup';
 
   <?php require __DIR__ . '/../../app/partials/auth-navbar.php'; ?>
   
-    <main class="novaps-signup-page mx-auto mt-9 sm:mt-[60px]">
+    <main class="mx-auto mb-16 mt-6 w-[calc(100%-24px)] min-[641px]:mt-[60px] min-[641px]:w-[calc(100%-32px)] max-w-[720px]">
 
       <?php require __DIR__ . '/../../app/partials/back-button.php'; ?>
 
-      <section class="novaps-signup-card rounded-lg border border-slate-200 bg-white p-6">
+      <section class="rounded-2xl border border-slate-200 bg-white px-5 py-6 min-[641px]:px-10 min-[641px]:py-9 shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
         <h1
           class="text-center font-display text-[32px] font-bold leading-[1.3] text-black"
         >
@@ -48,9 +48,9 @@ $authPage = 'signup';
         <p class="mb-3.5 mt-1.5 text-center leading-tight">
           Create your new account
         </p>
-        <form id="signup-form" class="novaps-signup-form" method="post" enctype="multipart/form-data" novalidate>
-          <div data-field class="group/field mb-2.5">
-            <label for="fullname" class="mb-0.5 block text-base"
+        <form id="signup-form" class="grid grid-cols-1 gap-x-6 gap-y-4 min-[641px]:grid-cols-2 min-[641px]:gap-y-[18px]" method="post" enctype="multipart/form-data" novalidate>
+          <div data-field class="group/field min-w-0">
+            <label for="fullname" class="mb-1.5 block text-base font-medium"
               >Full Name</label
             >
             <input
@@ -59,7 +59,10 @@ $authPage = 'signup';
               name="fullname"
               autocomplete="name"
               data-validate="required"
-              class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+              class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
+                    focus:outline-none focus:ring-[3px]
+                    focus:ring-indigo-500/20
+                    group-data-[invalid]/field:border-red-600"
             />
             <p
               data-error
@@ -67,8 +70,8 @@ $authPage = 'signup';
               class="mt-0.5 text-[11px] text-red-600 empty:hidden"
             ></p>
           </div>
-          <div data-field class="group/field mb-2.5">
-            <label for="phone" class="mb-0.5 block text-base"
+          <div data-field class="group/field min-w-0">
+            <label for="phone" class="mb-1.5 block text-base font-medium"
               >Phone Number (WA)</label
             >
             <input
@@ -77,7 +80,10 @@ $authPage = 'signup';
               name="phone"
               autocomplete="tel"
               data-validate="phone"
-              class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+              class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
+                      focus:outline-none focus:ring-[3px]
+                      focus:ring-indigo-500/20
+                      group-data-[invalid]/field:border-red-600"
             />
             <p
               data-error
@@ -85,15 +91,18 @@ $authPage = 'signup';
               class="mt-0.5 text-[11px] text-red-600 empty:hidden"
             ></p>
           </div>
-          <div data-field class="group/field mb-2.5">
-            <label for="address" class="mb-0.5 block text-base">Address</label>
+          <div data-field class="group/field min-w-0 col-span-full">
+            <label for="address" class="mb-1.5 block text-base font-medium">Address</label>
             <input
               type="text"
               id="address"
               name="address"
               autocomplete="street-address"
               data-validate="required"
-              class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+              class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 ocus:border-indigo-500 focus:bg-white
+                    focus:outline-none focus:ring-[3px]
+                    focus:ring-indigo-500/20
+                    group-data-[invalid]/field:border-red-600"
             />
             <p
               data-error
@@ -102,10 +111,10 @@ $authPage = 'signup';
             ></p>
           </div>
             <!-- Identity Document Type -->
-            <div data-field class="group/field mb-2.5">
+            <div data-field class="group/field min-w-0 col-span-full">
               <label
                 for="identity_doc_type"
-                class="mb-0.5 block text-base"
+                class="mb-1.5 block text-base font-medium"
               >
                 Identity Document Type
               </label>
@@ -114,7 +123,10 @@ $authPage = 'signup';
                 id="identity_doc_type"
                 name="identity_doc_type"
                 required
-                class="h-9 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+                class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
+                      focus:outline-none focus:ring-[3px]
+                      focus:ring-indigo-500/20
+                      group-data-[invalid]/field:border-red-600"
               >
                 <option value="">Select identity type</option>
                 <option value="KTP">KTP</option>
@@ -131,10 +143,10 @@ $authPage = 'signup';
             </div>
 
             <!-- Identity Document Upload -->
-            <div data-field class="group/field mb-2.5">
+            <div data-field class="group/field min-w-0 col-span-full">
               <label
                 for="idcard"
-                class="mb-0.5 block text-base"
+                class="mb-1.5 block text-base font-medium"
               >
                 ID Card Photo
               </label>
@@ -142,7 +154,16 @@ $authPage = 'signup';
               <label
                 for="idcard"
                 data-upload
-                class="group/upload relative grid h-32 cursor-pointer place-items-center overflow-hidden rounded-md border-[1.5px] border-dashed border-slate-300 bg-slate-50 text-slate-400 transition-all duration-150 hover:border-indigo-500 hover:bg-indigo-50 focus-within:border-indigo-500 focus-within:ring-[3px] focus-within:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+                class="group/upload relative grid h-[130px]
+                      cursor-pointer place-items-center overflow-hidden
+                      rounded-[10px] border-[1.5px] border-dashed
+                      border-slate-300 bg-slate-50 text-slate-400
+                      transition-all duration-150
+                      hover:border-indigo-500 hover:bg-indigo-50
+                      focus-within:border-indigo-500
+                      focus-within:ring-[3px]
+                      focus-within:ring-indigo-500/20
+                      group-data-[invalid]/field:border-red-600"
               >
                 <svg
                   data-upload-placeholder
@@ -193,15 +214,18 @@ $authPage = 'signup';
                 class="mt-0.5 text-[11px] text-red-600 empty:hidden"
               ></p>
             </div>
-          <div data-field class="group/field mb-2.5">
-            <label for="email" class="mb-0.5 block text-base">Email</label>
+          <div data-field class="group/field min-w-0 col-span-full">
+            <label for="email" class="mb-1.5 block text-base font-medium">Email</label>
             <input
               type="email"
               id="email"
               name="email"
               autocomplete="email"
               data-validate="required email"
-              class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+              class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
+                    focus:outline-none focus:ring-[3px]
+                    focus:ring-indigo-500/20
+                    group-data-[invalid]/field:border-red-600"
             />
             <p
               data-error
@@ -209,8 +233,8 @@ $authPage = 'signup';
               class="mt-0.5 text-[11px] text-red-600 empty:hidden"
             ></p>
           </div>
-          <div data-field class="group/field mb-2.5">
-            <label for="password" class="mb-0.5 block text-base"
+          <div data-field class="group/field min-w-0">
+            <label for="password" class="mb-1.5 block text-base font-medium"
               >Password</label
             >
             <input
@@ -219,7 +243,10 @@ $authPage = 'signup';
               name="password"
               autocomplete="new-password"
               data-validate="password"
-              class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+              class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
+                      focus:outline-none focus:ring-[3px]
+                      focus:ring-indigo-500/20
+                      group-data-[invalid]/field:border-red-600"
             />
             <p class="mt-0.5 text-[10px] text-slate-400">
               Must have 8 characters &amp; number.
@@ -230,8 +257,8 @@ $authPage = 'signup';
               class="mt-0.5 text-[11px] text-red-600 empty:hidden"
             ></p>
           </div>
-          <div data-field class="group/field mb-2.5">
-            <label for="confirm" class="mb-0.5 block text-base"
+          <div data-field class="group/field min-w-0">
+            <label for="confirm" class="mb-1.5 block text-base font-medium"
               >Confirm Password</label
             >
             <input
@@ -241,7 +268,10 @@ $authPage = 'signup';
               autocomplete="new-password"
               data-validate="match"
               data-match="#password"
-              class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+              class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
+                      focus:outline-none focus:ring-[3px]
+                      focus:ring-indigo-500/20
+                      group-data-[invalid]/field:border-red-600"
             />
             <p
               data-error
@@ -250,7 +280,7 @@ $authPage = 'signup';
             ></p>
           </div>
 
-          <div data-field class="group/field mb-2.5">
+          <div data-field class="group/field min-w-0">
               <label for="recovery-pin">
                   Recovery PIN
               </label>
@@ -263,7 +293,10 @@ $authPage = 'signup';
                   autocomplete="new-password"
                   maxlength="6"
                   data-validate="recoveryPin"
-                  class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+                  class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
+                        focus:outline-none focus:ring-[3px]
+                        focus:ring-indigo-500/20
+                        group-data-[invalid]/field:border-red-600"
               />
 
               <p class="mt-0.5 text-[10px] text-slate-400">
@@ -277,7 +310,7 @@ $authPage = 'signup';
               ></p>
           </div>
 
-          <div data-field class="group/field mb-2.5">
+          <div data-field class="group/field min-w-0">
               <label for="confirm-pin">
                   Confirm Recovery PIN
               </label>
@@ -291,7 +324,10 @@ $authPage = 'signup';
                   maxlength="6"
                   data-validate="required matchPin"
                   data-match="#recovery-pin"
-                  class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20 group-data-[invalid]/field:border-red-600"
+                  class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
+                          focus:outline-none focus:ring-[3px]
+                          focus:ring-indigo-500/20
+                          group-data-[invalid]/field:border-red-600"
               />
 
               <p
@@ -303,7 +339,11 @@ $authPage = 'signup';
 
           <button
             type="submit"
-            class="btn btn-indigo mt-[18px] h-12 w-full p-0 text-[22px] disabled:cursor-wait disabled:opacity-80 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+            class="btn btn-indigo col-span-full mt-2 h-12
+                    w-full p-0 text-lg
+                    disabled:cursor-wait disabled:opacity-80
+                    disabled:hover:translate-y-0
+                    disabled:hover:shadow-none"
           >
             Sign Up
           </button>
