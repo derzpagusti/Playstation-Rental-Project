@@ -202,6 +202,10 @@ function esc(string $value): string
                         <?php if (!empty($field['pin'])): ?>
                             inputmode="numeric"
                             pattern="[0-9]{6}"
+                            minlength="6"
+                            title="Recovery PIN must contain exactly 6 digits"
+                        <?php else: ?>
+                            maxlength="<?= (int) $field['maxlength'] ?>"
                         <?php endif; ?>
 
                         required

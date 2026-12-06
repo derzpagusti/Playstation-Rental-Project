@@ -26,7 +26,7 @@
 
         const mode = data.mode;
 
-        if (mode === "pin") {
+        if (mode === "pin" || mode === "reset") {
             if (
                 !/^[0-9]{6}$/.test(data.recovery_pin) ||
                 data.recovery_pin !== data.confirm_pin
@@ -39,28 +39,13 @@
                 return;
             }
 
-        } else {
-            const password = data.new_password;
+        } 
 
-            if (
-                password.length < 8 ||
-                new TextEncoder().encode(password).length > 72 ||
-                !/\d/.test(password)
-            ) {
+        if (mode === "pin") {
+            if (data.recovery_pin !== data.confirm_pin) {
                 await Popup.warning(
-                    "Password must have at least 8 characters, contain a number, and not exceed 72 bytes.",
-                    "Invalid Password"
-                );
-
-                return;
-            }
-
-            if (
-                password !== data.confirm_password
-            ) {
-                await Popup.warning(
-                    "Passwords do not match.",
-                    "Password Mismatch"
+                    "Recovery PINs do not match.",
+                    "Invalid Recovery PIN"
                 );
 
                 return;

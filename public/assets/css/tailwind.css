@@ -518,6 +518,9 @@
   .w-85 {
     width: calc(var(--spacing) * 85);
   }
+  .w-90 {
+    width: calc(var(--spacing) * 90);
+  }
   .w-160 {
     width: calc(var(--spacing) * 160);
   }
