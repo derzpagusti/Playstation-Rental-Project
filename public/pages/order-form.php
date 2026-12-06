@@ -603,7 +603,7 @@ foreach ($devices as $device) {
               Customer Information
           </h2>
 
-          <p class="novaps-customer-description">
+          <p class="mb-5 text-sm leading-[1.6] text-slate-500">
               Review your personal information and confirm
               your delivery destination.
           </p>
@@ -664,10 +664,10 @@ foreach ($devices as $device) {
               }
           ?>
 
-          <div class="novaps-customer-layout">
+          <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-6 max-[850px]:grid-cols-1 max-[850px]:gap-4">
 
               <!-- Left Column -->
-              <div class="novaps-customer-left">
+              <div class="flex min-w-0 flex-col gap-5 max-[640px]:gap-4">
 
                   <!-- Personal Information -->
                   <div class="novaps-customer-group">
@@ -702,13 +702,13 @@ foreach ($devices as $device) {
 
                       </div>
 
-                      <div class="novaps-profile-summary">
+                      <div class="rounded-xl border border-slate-200 bg-white p-4 max-[640px]:p-3.5">
 
                           <!-- Profile Header -->
-                          <div class="novaps-profile-header">
+                          <div class="flex items-center gap-3 border-b border-slate-200 pb-3.5">
 
                               <div
-                                  class="novaps-profile-avatar"
+                                  class="grid size-12 shrink-0 place-items-center rounded-full bg-indigo-50 font-display text-[17px] font-bold text-indigo-600 max-[640px]:size-10.5 max-[640px]:text-[15px]"
                                   aria-hidden="true"
                               >
                                   <?= htmlspecialchars(
@@ -718,9 +718,9 @@ foreach ($devices as $device) {
                                   ) ?>
                               </div>
 
-                              <div class="novaps-profile-name">
+                              <div class="min-w-0 flex-1">
 
-                                  <strong>
+                                  <strong class="block wrap-anywhere text-base font-semibold text-slate-900 max-[640px]:text-sm">
                                       <?= htmlspecialchars(
                                           $customerName ?: '-',
                                           ENT_QUOTES,
@@ -728,14 +728,14 @@ foreach ($devices as $device) {
                                       ) ?>
                                   </strong>
 
-                                  <span>NovaPS Customer</span>
+                                  <span class="mt-0.75 block text-xs text-slate-500">NovaPS Customer</span>
 
                               </div>
 
                           </div>
 
                           <!-- Contact Information -->
-                          <div class="novaps-profile-contact">
+                          <div class="grid gap-3 py-3.5">
 
                               <!-- Phone -->
                               <div class="novaps-profile-contact-item">
@@ -909,7 +909,7 @@ foreach ($devices as $device) {
                           Delivery Address
                       </h3>
 
-                      <div class="novaps-delivery-fields">
+                      <div class="grid gap-3">
 
                           <!-- Address -->
                           <div data-field>
@@ -984,21 +984,21 @@ foreach ($devices as $device) {
 
 
               <!-- Right Column -->
-              <div class="novaps-customer-right">
+              <div class="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4.5 max-[850px]:p-4 max-[640px]:p-3.5">
 
-                  <div class="novaps-customer-group-header">
+                  <div class="mb-3 flex flex-wrap items-center justify-between gap-2.5">
 
-                      <h3 class="novaps-customer-heading">
+                      <h3 class="novaps-customer-heading m-0">
                           Delivery Location
                       </h3>
 
-                      <span class="novaps-location-required">
+                      <span class="rounded-[5px] bg-red-100 px-2 py-1 text-[11px] font-semibold text-red-700">
                           Required
                       </span>
 
                   </div>
 
-                  <p class="novaps-map-description">
+                  <p class="mb-3 text-xs leading-[1.6] text-slate-500">
                       Click the map, move the pin, or use your
                       current location to set the delivery destination.
                   </p>
@@ -1006,11 +1006,16 @@ foreach ($devices as $device) {
                   <!-- Map -->
                   <div
                       id="delivery-map"
+                      class="z-0 h-85 min-h-85 w-full
+                            rounded-[10px] border border-slate-300
+                            bg-slate-200
+                            max-[850px]:h-75 max-[850px]:min-h-75
+                            max-[640px]:h-65 max-[640px]:min-h-65"
                       aria-label="Delivery location map"
                   ></div>
 
                   <!-- Map Actions -->
-                  <div class="novaps-map-actions">
+                  <div class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2 max-[360px]:grid-cols-1">
 
                       <button
                           type="button"
