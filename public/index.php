@@ -69,7 +69,7 @@ foreach(['PS3', 'PS4'] as $category) {
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="/assets/css/index.css"/>
+    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>"/>
     <script src="/assets/js/shared/session.js"></script>
     <script src="/assets/js/shared/api.js" data-api-base="/api" defer></script>
 
@@ -84,18 +84,20 @@ foreach(['PS3', 'PS4'] as $category) {
 <?php require __DIR__ . '/../app/partials/navbar.php'; ?>
 
 <!-- Hero -->
-<section class="bg-indigo-950 pb-[106px] pt-28 text-white max-sm:py-[72px]">
+<section class="bg-indigo-950 pb-26.5 pt-28 text-white max-sm:py-18">
     <div class="wrap">
-        <div class="novaps-hero-layout">
+        <div class="grid grid-cols-1 items-center gap-8
+            min-[901px]:grid-cols-[minmax(0,1.5fr)_minmax(0,0.85fr)]
+            min-[901px]:gap-10">
 
             <!-- Hero Content -->
-            <div>
+            <div class="min-w-0">
                 <h1 class="mb-3.5 font-display text-5xl font-bold
                            leading-[1.3] max-md:text-4xl">
                     Rent your PS now,<br/>And Enjoy the Game!
                 </h1>
 
-                <p class="mb-6 max-w-[720px] text-xl">
+                <p class="mb-6 max-w-180 text-xl">
                     NovaPS is a PlayStation rental shop that offers
                     PS3 and PS4 consoles and has a large selection
                     of games you can play with friends.
@@ -116,12 +118,17 @@ foreach(['PS3', 'PS4'] as $category) {
             </div>
 
             <!-- Location Card -->
-            <aside class="novaps-location-card">
+            <aside class="w-full max-w-full justify-self-stretch
+                    overflow-hidden rounded-2xl bg-white p-3
+                    text-slate-800
+                    shadow-[0_12px_30px_rgba(0,0,0,0.18)]
+                    min-[901px]:max-w-95
+                    min-[901px]:justify-self-end">
 
                 <iframe
                     title="Sewa.Psmalang Store Location"
                     src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3951.649629990741!2d112.60829389999999!3d-7.9316133!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e78830045c8b25d%3A0x98cace39ba6d2244!2sSewa.Psmalang%20By%20MODERATE%20ENTERTAIN!5e0!3m2!1sid!2sid!4v1795484241743!5m2!1sid!2sid"
-                    class="block h-[220px] w-full rounded-xl border-0"
+                    class="block h-55 w-full rounded-[10px] border-0"
                     loading="lazy"
                     allowfullscreen
                     referrerpolicy="strict-origin-when-cross-origin">
@@ -154,14 +161,14 @@ foreach(['PS3', 'PS4'] as $category) {
 </section>
 
 <!-- Why choose us -->
-<section class="bg-slate-800 pb-16 pt-[62px] text-white">
+<section class="bg-slate-800 pb-16 pt-15.5 text-white">
     <div class="wrap">
         <h2 class="mb-10 font-display text-[44px] font-bold max-md:text-4xl">
             Why choose us?
         </h2>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div
-                    class="group min-h-[165px] rounded-lg bg-slate-700 px-4 py-8 text-center font-display text-xl font-semibold leading-snug transition-colors duration-200 hover:bg-slate-600"
+                    class="group min-h-41.25 rounded-lg bg-slate-700 px-4 py-8 text-center font-display text-xl font-semibold leading-snug transition-colors duration-200 hover:bg-slate-600"
             >
                 <svg
                         class="mx-auto mb-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110"
@@ -180,7 +187,7 @@ foreach(['PS3', 'PS4'] as $category) {
                 Booking 24/7
             </div>
             <div
-                    class="group min-h-[165px] rounded-lg bg-slate-700 px-4 py-8 text-center font-display text-xl font-semibold leading-snug transition-colors duration-200 hover:bg-slate-600"
+                    class="group min-h-41.25 rounded-lg bg-slate-700 px-4 py-8 text-center font-display text-xl font-semibold leading-snug transition-colors duration-200 hover:bg-slate-600"
             >
                 <svg
                         class="mx-auto mb-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110"
@@ -201,7 +208,7 @@ foreach(['PS3', 'PS4'] as $category) {
                 A large collection of games
             </div>
             <div
-                    class="group min-h-[165px] rounded-lg bg-slate-700 px-4 py-8 text-center font-display text-xl font-semibold leading-snug transition-colors duration-200 hover:bg-slate-600"
+                    class="group min-h-41.25 rounded-lg bg-slate-700 px-4 py-8 text-center font-display text-xl font-semibold leading-snug transition-colors duration-200 hover:bg-slate-600"
             >
                 <svg
                         class="mx-auto mb-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110"
@@ -221,7 +228,7 @@ foreach(['PS3', 'PS4'] as $category) {
                 Affordable delivery charges
             </div>
             <div
-                    class="group min-h-[165px] rounded-lg bg-slate-700 px-4 py-8 text-center font-display text-xl font-semibold leading-snug transition-colors duration-200 hover:bg-slate-600"
+                    class="group min-h-41.25 rounded-lg bg-slate-700 px-4 py-8 text-center font-display text-xl font-semibold leading-snug transition-colors duration-200 hover:bg-slate-600"
             >
                 <svg
                         class="mx-auto mb-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110"
@@ -246,7 +253,7 @@ foreach(['PS3', 'PS4'] as $category) {
 </section>
 
 <!-- Steps -->
-<section id="steps" class="bg-white pb-[50px] pt-14">
+<section id="steps" class="bg-white pb-12.5 pt-14">
     <div class="wrap">
         <h2 class="mb-10 font-display text-[44px] font-bold max-md:text-4xl">
             3 Easy Step Order
@@ -254,7 +261,7 @@ foreach(['PS3', 'PS4'] as $category) {
         <div
                 class="flex flex-col items-center gap-4 px-2.5 md:flex-row md:items-start md:justify-between"
         >
-            <div class="w-[180px] text-center font-display text-xl font-semibold">
+            <div class="w-45 text-center font-display text-xl font-semibold">
                 <div
                         class="mx-auto mb-2 grid size-16 place-items-center rounded-full bg-indigo-500 text-[32px] text-white"
                 >
@@ -286,7 +293,7 @@ foreach(['PS3', 'PS4'] as $category) {
             >
                 <path d="M22 0v54M1 33l21 21 21-21"/>
             </svg>
-            <div class="w-[180px] text-center font-display text-xl font-semibold">
+            <div class="w-45 text-center font-display text-xl font-semibold">
                 <div
                         class="mx-auto mb-2 grid size-16 place-items-center rounded-full bg-indigo-500 text-[32px] text-white"
                 >
@@ -318,7 +325,7 @@ foreach(['PS3', 'PS4'] as $category) {
             >
                 <path d="M22 0v54M1 33l21 21 21-21"/>
             </svg>
-            <div class="w-[180px] text-center font-display text-xl font-semibold">
+            <div class="w-45 text-center font-display text-xl font-semibold">
                 <div
                         class="mx-auto mb-2 grid size-16 place-items-center rounded-full bg-indigo-500 text-[32px] text-white"
                 >
@@ -331,7 +338,7 @@ foreach(['PS3', 'PS4'] as $category) {
 </section>
 
 <!-- Unit options (both cards stretch to the same height) -->
-<section id="units" class="bg-slate-50 pb-8 pt-[38px]">
+<section id="units" class="bg-slate-50 pb-8 pt-9.5">
     <div class="wrap">
         <h2 class="text-center font-display text-5xl font-bold max-md:text-4xl">
             Unit Options &amp; Prices
@@ -353,7 +360,7 @@ foreach(['PS3', 'PS4'] as $category) {
                     <strong class="font-semibold text-black">PS3</strong
                     ><span data-stock="ps3" style="color: <?= $unitSummary['PS3']['stock_color'] ?>"><?= htmlspecialchars($unitSummary['PS3']['stock_label']) ?></span>
                 </div>
-                <p class="mb-[18px] mt-9 font-display text-[32px] font-bold text-black">
+                <p class="mb-4.5 mt-9 font-display text-[32px] font-bold text-black">
                     <span data-price="ps3"><?= htmlspecialchars($unitSummary['PS3']['price_label']) ?></span>
                     <small class="font-sans text-base font-normal text-slate-500">
                         /day
@@ -368,12 +375,12 @@ foreach(['PS3', 'PS4'] as $category) {
                         class="group/games mt-4 w-fit rounded-xl open:w-full open:bg-slate-200 open:px-1.5 open:pb-4 open:pt-1.5"
                 >
                     <summary
-                            class="cursor-pointer list-none rounded-md bg-slate-200 px-[18px] py-[3px] text-[15px] text-slate-500 transition-colors hover:bg-slate-300 group-open/games:bg-transparent group-open/games:p-0 group-open/games:pb-1.5 group-open/games:hover:bg-transparent [&::-webkit-details-marker]:hidden"
+                            class="cursor-pointer list-none rounded-md bg-slate-200 px-4.5 py-0.75 text-[15px] text-slate-500 transition-colors hover:bg-slate-300 group-open/games:bg-transparent group-open/games:p-0 group-open/games:pb-1.5 group-open/games:hover:bg-transparent [&::-webkit-details-marker]:hidden"
                     >
                         See all game
                     </summary>
                     <ol
-                            class="list-decimal pl-[34px] text-[13px] leading-[1.55] text-slate-500"
+                            class="list-decimal pl-8.5 text-[13px] leading-[1.55] text-slate-500"
                     >
                         <li>PES Update Terbaru</li>
                         <li>WWE 2K17 FULL CHARACTER</li>
@@ -447,7 +454,7 @@ foreach(['PS3', 'PS4'] as $category) {
                     ><span data-stock="ps4" style="color:<?= $unitSummary['PS4']['stock_color'] ?>"><?= htmlspecialchars($unitSummary['PS4']['stock_label']) ?></span
                 >
                 </div>
-                <p class="mb-[18px] mt-9 font-display text-[32px] font-bold text-black">
+                <p class="mb-4.5 mt-9 font-display text-[32px] font-bold text-black">
                     <span data-price="ps4"><?= htmlspecialchars($unitSummary['PS4']['price_label']) ?></span>
                     <small class="font-sans text-base font-normal text-slate-500">
                         /day
@@ -465,12 +472,12 @@ foreach(['PS3', 'PS4'] as $category) {
                         class="group/games mt-4 w-fit rounded-xl open:w-full open:bg-slate-200 open:px-1.5 open:pb-4 open:pt-1.5"
                 >
                     <summary
-                            class="cursor-pointer list-none rounded-md bg-slate-200 px-[18px] py-[3px] text-[15px] text-slate-500 transition-colors hover:bg-slate-300 group-open/games:bg-transparent group-open/games:p-0 group-open/games:pb-1.5 group-open/games:hover:bg-transparent [&::-webkit-details-marker]:hidden"
+                            class="cursor-pointer list-none rounded-md bg-slate-200 px-4.5 py-0.75 text-[15px] text-slate-500 transition-colors hover:bg-slate-300 group-open/games:bg-transparent group-open/games:p-0 group-open/games:pb-1.5 group-open/games:hover:bg-transparent [&::-webkit-details-marker]:hidden"
                     >
                         See all game
                     </summary>
                     <ol
-                            class="list-decimal pl-[34px] text-[13px] leading-[1.55] text-slate-500"
+                            class="list-decimal pl-8.5 text-[13px] leading-[1.55] text-slate-500"
                     >
                         <li>A way out</li>
                         <li>COD modern warfare remaster</li>
@@ -507,13 +514,13 @@ foreach(['PS3', 'PS4'] as $category) {
 <!-- CTA -->
 <section class="bg-indigo-500 py-16 text-center text-white">
     <div class="wrap">
-        <h2 class="mb-[18px] font-display text-5xl font-bold max-md:text-4xl">
+        <h2 class="mb-4.5 font-display text-5xl font-bold max-md:text-4xl">
             Ready to play? Book Now!
         </h2>
         <a
                 href="/pages/order-form.php"
                 data-order
-                class="btn bg-white px-[25px] py-3.5 font-semibold text-indigo-500"
+                class="btn bg-white px-6.25 py-3.5 font-semibold text-indigo-500"
         >Order Now</a
         >
     </div>
@@ -528,10 +535,10 @@ foreach(['PS3', 'PS4'] as $category) {
         aria-modal="true"
         aria-labelledby="modalTitle"
         aria-hidden="true"
-        class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-6 opacity-0 transition-all duration-200 data-[open]:visible data-[open]:opacity-100"
+        class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-6 opacity-0 transition-all duration-200 data-open:visible data-open:opacity-100"
 >
     <div
-            class="w-full max-w-[380px] translate-y-4 scale-95 rounded-xl bg-white px-7 pb-7 pt-8 text-center transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-[open]:translate-y-0 group-data-[open]:scale-100"
+            class="w-full max-w-95 translate-y-4 scale-95 rounded-xl bg-white px-7 pb-7 pt-8 text-center transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-open:translate-y-0 group-data-open:scale-100"
     >
         <div
                 class="mx-auto mb-3.5 grid size-14 place-items-center rounded-full bg-indigo-100 text-indigo-500"
@@ -553,20 +560,20 @@ foreach(['PS3', 'PS4'] as $category) {
         <h2 id="modalTitle" class="mb-1.5 font-display text-2xl font-bold">
             Login required
         </h2>
-        <p class="mb-[22px] text-slate-500">
+        <p class="mb-5.5 text-slate-500">
             Please log in first before you place an order.
         </p>
         <div class="flex gap-3">
             <button
                     type="button"
                     data-close
-                    class="btn btn-ghost flex-1 px-0 py-[11px] text-base"
+                    class="btn btn-ghost flex-1 px-0 py-2.75 text-base"
             >
                 Cancel
             </button>
             <a
                     href="/pages/login.php"
-                    class="btn btn-indigo flex-1 px-0 py-[11px] text-base"
+                    class="btn btn-indigo flex-1 px-0 py-2.75 text-base"
             >Login</a
             >
         </div>
@@ -580,10 +587,10 @@ foreach(['PS3', 'PS4'] as $category) {
         aria-modal="true"
         aria-labelledby="unpaidTitle"
         aria-hidden="true"
-        class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-6 opacity-0 transition-all duration-200 data-[open]:visible data-[open]:opacity-100"
+        class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-6 opacity-0 transition-all duration-200 data-open:visible data-open:opacity-100"
 >
     <div
-            class="w-full max-w-[400px] translate-y-4 scale-95 rounded-xl bg-white px-7 pb-7 pt-8 text-center transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-[open]:translate-y-0 group-data-[open]:scale-100"
+            class="w-full max-w-100 translate-y-4 scale-95 rounded-xl bg-white px-7 pb-7 pt-8 text-center transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-open:translate-y-0 group-data-open:scale-100"
     >
         <div
                 class="mx-auto mb-3.5 grid size-14 place-items-center rounded-full bg-amber-100 text-amber-600"
@@ -622,14 +629,14 @@ foreach(['PS3', 'PS4'] as $category) {
             <button
                     type="button"
                     data-close
-                    class="btn btn-ghost flex-1 px-0 py-[11px] text-base"
+                    class="btn btn-ghost flex-1 px-0 py-2.75 text-base"
             >
                 Later
             </button>
             <a
                     id="unpaidPay"
                     href="/pages/payment.php"
-                    class="btn btn-indigo flex-1 px-0 py-[11px] text-base"
+                    class="btn btn-indigo flex-1 px-0 py-2.75 text-base"
             >Pay Now</a
             >
         </div>
