@@ -138,7 +138,7 @@ function esc(string $value): string
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= asset('/assets/css/login.css') ?>">
+    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
     <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
 
     <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
@@ -185,7 +185,10 @@ function esc(string $value): string
 
                 <div class="mb-2.5">
 
-                    <label for="<?= esc($field['name']) ?>">
+                    <label
+                        for="<?= esc($field['name']) ?>"
+                        class="mb-0.5 block text-base"
+                    >
                         <?= esc($field['label']) ?>
                     </label>
 
@@ -203,7 +206,13 @@ function esc(string $value): string
 
                         required
 
-                        class="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-sm transition-all duration-150 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-indigo-500/20"
+                        class="h-8 w-full rounded-md border border-slate-200
+                                bg-slate-50 px-2.5 text-sm
+                                transition-all duration-150
+                                hover:border-indigo-300
+                                focus:border-indigo-500 focus:bg-white
+                                focus:outline-none focus:ring-[3px]
+                                focus:ring-indigo-500/20"
                     >
 
                 </div>
@@ -228,7 +237,10 @@ function esc(string $value): string
 
             <button
                 type="submit"
-                class="btn btn-indigo mt-[18px] h-12 w-full p-0 text-[22px] disabled:cursor-wait disabled:opacity-80"
+                class="btn btn-indigo mt-[18px] h-12 w-full p-0 text-[22px]
+                        disabled:cursor-wait disabled:opacity-80
+                        disabled:hover:translate-y-0
+                        disabled:hover:shadow-none"
             >
                 <?= esc($buttonText) ?>
             </button>

@@ -99,7 +99,7 @@ $authPage = 'signup';
               name="address"
               autocomplete="street-address"
               data-validate="required"
-              class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 ocus:border-indigo-500 focus:bg-white
+              class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
                     focus:outline-none focus:ring-[3px]
                     focus:ring-indigo-500/20
                     group-data-[invalid]/field:border-red-600"
@@ -281,7 +281,7 @@ $authPage = 'signup';
           </div>
 
           <div data-field class="group/field min-w-0">
-              <label for="recovery-pin">
+              <label for="recovery-pin" class="mb-1.5 block text-base font-medium">
                   Recovery PIN
               </label>
 
@@ -311,7 +311,7 @@ $authPage = 'signup';
           </div>
 
           <div data-field class="group/field min-w-0">
-              <label for="confirm-pin">
+              <label for="confirm-pin" class="mb-1.5 block text-base font-medium">
                   Confirm Recovery PIN
               </label>
 
