@@ -155,11 +155,6 @@
       };
 
       NovaPS.profile.set(displayProfile);
-
-      sessionStorage.setItem(
-          "novaps_customer",
-          JSON.stringify(profile)
-      );
   }
 
 function setEditing(value, target = "profile") {

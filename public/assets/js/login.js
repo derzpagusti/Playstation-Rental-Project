@@ -94,8 +94,6 @@
         );
       }
 
-      const user = result.data;
-
       // 2. Pastikan PHP session benar-benar aktif.
       const profileResponse = await fetch(
         `${API_BASE}/me/profile.php`,
@@ -114,26 +112,7 @@
         );
       }
 
-      // 3. Sinkronisasi sementara dengan sistem UI lama.
-      // Nantinya diganti dengan session berbasis backend.
-      const localEmail =
-        `customer-${user.user_id}@local.test`;
-
-      NovaPS.login(localEmail, {
-        fullname: user.full_name,
-        phone: user.phone,
-        email: user.email || localEmail
-      });
-
-      sessionStorage.setItem(
-        "novaps_customer",
-        JSON.stringify(user)
-      );
-
-      // Bersihkan data pesanan demo.
-      localStorage.removeItem("novaps_orders");
-
-      // 4. Redirect ke homepage.
+      //Login dan PHP session telah berhasil diverifikasi
       window.location.replace("/index.php");
 
     } catch (error) {

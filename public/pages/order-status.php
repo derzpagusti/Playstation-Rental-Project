@@ -203,7 +203,7 @@ $tabs = [
                                 ) ?>
                             </p>
 
-                            <p class="text-[13px] break-words text-slate-500">
+                            <p class="text-[13px] wrap-break-word text-slate-500">
                                 <?= order_status_escape(
                                     implode(', ', $unitDescriptions)
                                 ) ?>
@@ -338,7 +338,7 @@ $tabs = [
 
         <div
             id="empty-state"
-            class="flex flex-col items-center gap-4 pt-[100px] text-center"
+            class="flex flex-col items-center gap-4 pt-25 text-center"
             <?= count($bookings) > 0 ? 'hidden' : '' ?>
         >
             <p
@@ -352,7 +352,7 @@ $tabs = [
             <a
                 id="empty-cta"
                 href="/pages/order-form.php"
-                class="btn btn-indigo px-[25px] font-semibold"
+                class="btn btn-indigo px-6.25 font-semibold"
             >
                 Order Now
             </a>
@@ -367,10 +367,10 @@ $tabs = [
         aria-modal="true"
         aria-labelledby="cancelTitle"
         aria-hidden="true"
-        class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-6 opacity-0 transition-all duration-200 data-[open]:visible data-[open]:opacity-100"
+        class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-6 opacity-0 transition-all duration-200 data-open:visible data-open:opacity-100"
     >
         <div
-            class="w-full max-w-[420px] rounded-xl bg-white px-7 pb-7 pt-8"
+            class="w-full max-w-105 rounded-xl bg-white px-7 pb-7 pt-8"
         >
             <h2 id="cancelTitle"
                 class="font-display text-2xl font-bold">
@@ -423,7 +423,7 @@ $tabs = [
                 <button
                     type="button"
                     id="keepOrder"
-                    class="btn btn-ghost flex-1 px-0 py-[11px] text-base"
+                    class="btn btn-ghost flex-1 px-0 py-2.75 text-base"
                 >
                     Keep order
                 </button>
@@ -431,7 +431,7 @@ $tabs = [
                 <button
                     type="button"
                     id="confirmCancel"
-                    class="btn flex-1 bg-red-600 px-0 py-[11px] text-base text-white"
+                    class="btn flex-1 bg-red-600 px-0 py-2.75 text-base text-white"
                 >
                     Cancel order
                 </button>

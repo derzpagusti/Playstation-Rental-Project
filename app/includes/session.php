@@ -23,7 +23,7 @@ function resolve_session_context(): string
     $adminPagePath = $publicPath . '/admin/';
     $adminApiPath = $publicPath . '/api/admin/';
 
-    if (str_starts_with($script, $adminApiPath) || str_starts_with($script, $adminApiPath)) {
+    if (str_starts_with($script, $adminPagePath) || str_starts_with($script, $adminApiPath)) {
         return 'admin';
     }
 
@@ -74,7 +74,7 @@ function start_app_session(): void
     $allowedRoles = $context === 'admin' ? ['admin', 'owner'] : ['customer'];
 
     $validAuth = $auth === null || (
-        is_array($auth) && in_array($auth['roles'] ?? null, $allowedRoles, true)
+        is_array($auth) && in_array($auth['role'] ?? null, $allowedRoles, true)
             && (int) ($auth['user_id'] ?? 0) > 0
     );
 

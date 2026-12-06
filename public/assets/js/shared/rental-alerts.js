@@ -1,6 +1,5 @@
 /*
  * "Your rental is ending" pop-ups for customers, on every customer page.
- * Requires js/shared/session.js and js/shared/orders.js.
  *
  *  - less than 4 hours left  -> pop-up (once per rental)
  *  - less than 1 hour left   -> pop-up (once per rental)

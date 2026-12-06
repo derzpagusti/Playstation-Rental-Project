@@ -76,7 +76,6 @@ foreach(['PS3', 'PS4'] as $category) {
     <?php require __DIR__ . '/../app/partials/popup-assets.php'; ?>
     
     <script src="<?= asset('/assets/js/shared/navbar.js') ?>" defer></script>
-    <script src="/assets/js/shared/orders.js" defer></script>
     <script src="<?= asset('/assets/js/index.js') ?>" defer></script>
 </head>
 <body class="bg-white text-slate-800">

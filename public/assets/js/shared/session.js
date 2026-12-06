@@ -9,7 +9,6 @@
  * NovaPS.authReady
  * NovaPS.refreshSession()
  * NovaPS.isLoggedIn()
- * NovaPS.login(email, profile)
  * NovaPS.logout()
  * NovaPS.profile.get()
  * NovaPS.profile.set(patch)
@@ -185,36 +184,27 @@
   }
 
   function applyAuthenticatedProfile(profile) {
-    authenticated = true;
-    authStatus = "authenticated";
+      authenticated = true;
+      authStatus = "authenticated";
 
-    currentUser = {
-      ...profile,
-      role: "customer"
-    };
+      currentUser = {
+          ...profile,
+          role: "customer"
+      };
 
-    const displayProfile = {
-      fullname: profile.full_name || "",
-      phone: profile.phone || "",
-      email: profile.email || "",
-      address: profile.address || ""
-    };
+      const displayProfile = {
+          fullname: profile.full_name || "",
+          phone: profile.phone || "",
+          email: profile.email || "",
+          address: profile.address || ""
+      };
 
-    write(PROFILE_KEY, displayProfile);
+      write(PROFILE_KEY, displayProfile);
 
-    try {
-      sessionStorage.setItem(
-        "novaps_customer",
-        JSON.stringify(currentUser)
-      );
-    } catch {
-      // Storage tidak tersedia.
-    }
+      // Hapus penanda login demo lama.
+      remove(SESSION_KEY);
 
-    // Hapus penanda login demo lama.
-    remove(SESSION_KEY);
-
-    updateAuthUI();
+      updateAuthUI();
   }
 
   async function verifySession() {
@@ -296,17 +286,6 @@
   NovaPS.getCurrentUser = () => currentUser;
 
   NovaPS.refreshSession = verifySession;
-
-  // Kompatibilitas dengan login.js saat ini.
-  // Fungsi ini tidak lagi membuat status autentikasi.
-  NovaPS.login = (email, profile) => {
-    if (profile) {
-      write(PROFILE_KEY, {
-        ...profile,
-        email: profile.email || email
-      });
-    }
-  };
 
   // Promise: harus ditunggu oleh tombol Logout.
   NovaPS.logout = async () => {

@@ -8,7 +8,6 @@
  * Requires:
  * - js/shared/session.js
  * - js/shared/api.js
- * - js/shared/orders.js
  */
 
 (() => {

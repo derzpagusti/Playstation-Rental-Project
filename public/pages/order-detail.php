@@ -435,7 +435,7 @@ function detail_timeline_date(?string $value): string
     data-logout-redirect="/index.php"
   >
     <?php require __DIR__ . '/../../app/partials/navbar.php'; ?>
-    <main class="mx-auto w-[640px] max-w-[calc(100%-2rem)] pt-6 pb-16">
+    <main class="mx-auto w-160 max-w-[calc(100%-2rem)] pt-6 pb-16">
 
       <?php require __DIR__ . '/../../app/partials/back-button.php'; ?>
       
@@ -444,7 +444,7 @@ function detail_timeline_date(?string $value): string
           id="badge"
           viewBox="0 0 100 100"
           aria-hidden="true"
-          class="mx-auto size-[130px] transition-colors duration-300 <?= $view['tone'] ?>"
+          class="mx-auto size-32.5 transition-colors duration-300 <?= $view['tone'] ?>"
         >
           <path
             d="M95.2 50.0 L94.9 51.8 L94.1 53.5 L92.9 55.1 L91.5 56.6 L90.0 58.0 L88.6 59.3 L87.6 60.6 L86.9 62.0 L86.6 63.5 L86.7 65.2 L87.0 67.1 L87.4 69.1 L87.7 71.1 L87.7 73.1 L87.4 75.0 L86.6 76.6 L85.3 77.8 L83.7 78.7 L81.7 79.3 L79.7 79.7 L77.7 79.9 L75.8 80.2 L74.2 80.7 L72.8 81.4 L71.7 82.5 L70.8 83.9 L69.9 85.6 L69.1 87.4 L68.1 89.3 L66.9 90.9 L65.6 92.2 L64.0 93.0 L62.2 93.3 L60.3 93.0 L58.4 92.4 L56.6 91.5 L54.8 90.5 L53.1 89.6 L51.5 89.0 L50.0 88.8 L48.5 89.0 L46.9 89.6 L45.2 90.5 L43.4 91.5 L41.6 92.4 L39.7 93.0 L37.8 93.3 L36.0 93.0 L34.4 92.2 L33.1 90.9 L31.9 89.3 L30.9 87.4 L30.1 85.6 L29.2 83.9 L28.3 82.5 L27.2 81.4 L25.8 80.7 L24.2 80.2 L22.3 79.9 L20.3 79.7 L18.3 79.3 L16.3 78.7 L14.7 77.8 L13.4 76.6 L12.6 75.0 L12.3 73.1 L12.3 71.1 L12.6 69.1 L13.0 67.1 L13.3 65.2 L13.4 63.5 L13.1 62.0 L12.4 60.6 L11.4 59.3 L10.0 58.0 L8.5 56.6 L7.1 55.1 L5.9 53.5 L5.1 51.8 L4.8 50.0 L5.1 48.2 L5.9 46.5 L7.1 44.9 L8.5 43.4 L10.0 42.0 L11.4 40.7 L12.4 39.4 L13.1 38.0 L13.4 36.5 L13.3 34.8 L13.0 32.9 L12.6 30.9 L12.3 28.9 L12.3 26.9 L12.6 25.0 L13.4 23.4 L14.7 22.2 L16.3 21.3 L18.3 20.7 L20.3 20.3 L22.3 20.1 L24.2 19.8 L25.8 19.3 L27.2 18.6 L28.3 17.5 L29.2 16.1 L30.1 14.4 L30.9 12.6 L31.9 10.7 L33.1 9.1 L34.4 7.8 L36.0 7.0 L37.8 6.7 L39.7 7.0 L41.6 7.6 L43.4 8.5 L45.2 9.5 L46.9 10.4 L48.5 11.0 L50.0 11.2 L51.5 11.0 L53.1 10.4 L54.8 9.5 L56.6 8.5 L58.4 7.6 L60.3 7.0 L62.2 6.7 L64.0 7.0 L65.6 7.8 L66.9 9.1 L68.1 10.7 L69.1 12.6 L69.9 14.4 L70.8 16.1 L71.7 17.5 L72.8 18.6 L74.2 19.3 L75.8 19.8 L77.7 20.1 L79.7 20.3 L81.7 20.7 L83.7 21.3 L85.3 22.2 L86.6 23.4 L87.4 25.0 L87.7 26.9 L87.7 28.9 L87.4 30.9 L87.0 32.9 L86.7 34.8 L86.6 36.5 L86.9 38.0 L87.6 39.4 L88.6 40.7 L90.0 42.0 L91.5 43.4 L92.9 44.9 L94.1 46.5 L94.9 48.2Z"
@@ -620,7 +620,7 @@ function detail_timeline_date(?string $value): string
 
                 <div class="flex justify-between gap-4 py-0.5 text-base">
                     <span><?= detail_escape($label) ?></span>
-                    <span class="text-right break-words">
+                    <span class="text-right wrap-break-word">
                         <?= detail_escape((string) $value) ?>
                     </span>
                 </div>
