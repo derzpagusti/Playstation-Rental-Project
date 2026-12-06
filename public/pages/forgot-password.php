@@ -197,7 +197,6 @@ function esc(string $value): string
                         id="<?= esc($field['name']) ?>"
                         name="<?= esc($field['name']) ?>"
                         autocomplete="<?= esc($field['autocomplete']) ?>"
-                        maxlength="<?= (int) $field['maxlength'] ?>"
 
                         <?php if (!empty($field['pin'])): ?>
                             inputmode="numeric"

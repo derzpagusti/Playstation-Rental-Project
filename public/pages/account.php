@@ -68,13 +68,10 @@ $initials = $initials ?: 'NP';
     <title>My Profile - NovaPS</title>
 
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
-
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
-
-    <link rel="stylesheet" href="<?= asset('/assets/css/account.css') ?>" />
+    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>" />
     <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
 
     <script src="/assets/js/shared/session.js" data-require-login="/pages/login.php"></script>
@@ -94,7 +91,7 @@ $initials = $initials ?: 'NP';
 
     <?php require __DIR__ . '/../../app/partials/navbar.php'; ?>
 
-    <main class="mx-auto w-[640px] max-w-[calc(100%-2rem)] pt-5 pb-16">
+    <main class="mx-auto w-160 max-w-[calc(100%-2rem)] pt-5 pb-16">
 
         <?php require __DIR__ . '/../../app/partials/back-button.php'; ?>
 
@@ -106,19 +103,24 @@ $initials = $initials ?: 'NP';
 
         <!-- Profile Overview -->
 
-        <section class="profile-overview">
+        <section class="mb-5 flex items-center gap-4
+                rounded-xl border border-slate-200
+                bg-white p-5.5 max-[480px]:p-4">
 
             <div
                 id="profile-avatar"
-                class="profile-avatar"
+                class="grid size-16 shrink-0 place-items-center
+                    rounded-full bg-indigo-100
+                    font-display text-2xl font-bold text-indigo-600
+                    max-[480px]:size-13 max-[480px]:text-xl"
                 aria-hidden="true"
             >
                 <?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?>
             </div>
 
-            <div class="profile-overview-content">
+            <div class="min-w-0">
 
-                <h2 id="profile-display-name">
+                <h2 id="profile-display-name" class="wrap-anywhere text-[19px] font-semibold text-slate-900 max-[480px]:text-base">
                     <?= htmlspecialchars(
                         $profile['full_name'] ?? '',
                         ENT_QUOTES,
@@ -126,7 +128,7 @@ $initials = $initials ?: 'NP';
                     ) ?>
                 </h2>
 
-                <p>NovaPS Customer</p>
+                <p class="mt-0.75 text-[13px] text-slate-500">NovaPS Customer</p>
 
             </div>
 
@@ -368,7 +370,9 @@ $initials = $initials ?: 'NP';
                         id="identity_doc_type"
                         name="identity_doc_type"
                         disabled
-                        class="field-input mb-3 h-10 w-full"
+                        class="field-input mb-3
+                            enabled:bg-white enabled:text-slate-800
+                            enabled:border-slate-300"
                     >
 
                         <option value="">
@@ -411,11 +415,11 @@ $initials = $initials ?: 'NP';
                     <label
                         for="idcard"
                         data-upload
-                        class="group/upload relative grid h-16 cursor-default place-items-center overflow-hidden rounded-md border-[1.5px] border-dashed border-slate-300 bg-slate-100 text-slate-400 transition-all duration-150 group-data-[editing]/field:cursor-pointer group-data-[editing]/field:bg-slate-50 group-data-[editing]/field:hover:border-indigo-500 group-data-[editing]/field:hover:bg-indigo-50 group-data-[editing]/field:hover:text-indigo-500 group-data-[editing]/field:focus-within:ring-[3px] group-data-[editing]/field:focus-within:ring-indigo-500/20 group-data-[invalid]/field:border-red-600 data-[has-image]:h-40"
+                        class="group/upload relative grid h-16 cursor-default place-items-center overflow-hidden rounded-md border-[1.5px] border-dashed border-slate-300 bg-slate-100 text-slate-400 transition-all duration-150 group-data-editing/field:cursor-pointer group-data-editing/field:bg-slate-50 group-data-editing/field:hover:border-indigo-500 group-data-editing/field:hover:bg-indigo-50 group-data-editing/field:hover:text-indigo-500 group-data-editing/field:focus-within:ring-[3px] group-data-editing/field:focus-within:ring-indigo-500/20 group-data-invalid/field:border-red-600 data-has-image:h-40"
                     >
 
                         <svg
-                            class="group-data-[has-image]/upload:hidden"
+                            class="group-data-has-image/upload:hidden"
                             width="28"
                             height="28"
                             viewBox="0 0 24 24"
@@ -457,7 +461,7 @@ $initials = $initials ?: 'NP';
                     <!-- Upload Hint -->
 
                     <p
-                        class="mt-0.5 hidden text-[10px] text-slate-400 group-data-[editing]/field:block"
+                        class="mt-0.5 hidden text-[10px] text-slate-400 group-data-editing/field:block"
                     >
                         Upload your ID card in JPG or PNG format, maximum 2 MB.
                     </p>
@@ -498,7 +502,7 @@ $initials = $initials ?: 'NP';
                 <button
                     type="button"
                     id="edit-identity"
-                    class="btn btn-edit profile-identity-button"
+                    class="btn btn-edit mt-3.5 min-h-10 w-full"
                 >
                     <?= $profile['identity_doc_uploaded']
                         ? 'Replace ID Card'
@@ -511,14 +515,16 @@ $initials = $initials ?: 'NP';
 
             <div
                 id="account-actions"
-                class="profile-actions"
+                class="flex items-center justify-end gap-3"
                 hidden
             >
 
                 <button
                     type="button"
                     id="cancel-field"
-                    class="btn profile-cancel-button"
+                    class="btn min-h-10.5 border-slate-300
+                        bg-white px-5 py-2.5 text-slate-600
+                        hover:bg-slate-100 max-[480px]:flex-1"
                 >
                     Cancel
                 </button>
@@ -526,7 +532,7 @@ $initials = $initials ?: 'NP';
                 <button
                     type="submit"
                     form="profile-form"
-                    class="btn btn-indigo"
+                    class="btn btn-indigo min-h-10.5 px-5 py-2.5 max-[480px]:flex-1"
                 >
                     Save Changes
                 </button>
@@ -539,7 +545,7 @@ $initials = $initials ?: 'NP';
 
         <section
             id="password-view"
-            class="profile-card profile-security"
+            class="profile-card mt-5"
         >
 
             <div class="profile-card-header">
@@ -662,7 +668,7 @@ $initials = $initials ?: 'NP';
         id="toast"
         role="status"
         aria-live="polite"
-        class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white opacity-0 shadow-lg transition-all duration-300 data-[open]:translate-y-0 data-[open]:opacity-100"
+        class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white opacity-0 shadow-lg transition-all duration-300 data-open:translate-y-0 data-open:opacity-100"
     ></div>
 
     <!-- Initial SSR Profile Data -->

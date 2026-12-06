@@ -94,6 +94,120 @@
         background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2322c55e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E")
             no-repeat 0 3px;
     }
+
+    .field-input {
+    @apply h-10.5 w-full rounded-lg
+           border border-slate-300
+           bg-white px-2.5
+           text-sm text-slate-800
+           transition-all duration-150
+           placeholder:text-slate-400
+           hover:border-indigo-300
+           focus:border-indigo-500
+           focus:ring-3
+           focus:ring-indigo-500/20
+           focus:outline-none
+           read-only:cursor-default
+           read-only:border-slate-200
+           read-only:bg-slate-50
+           read-only:text-slate-600
+           read-only:hover:border-slate-200
+           disabled:cursor-default
+           disabled:border-slate-200
+           disabled:bg-slate-50
+           disabled:text-slate-600
+           group-data-invalid/field:border-red-600;
+    }
+
+    .btn-edit {
+    @apply min-h-9 whitespace-nowrap
+           rounded-lg border-blue-600
+           bg-white px-3 py-1.75
+           text-sm font-medium text-blue-600
+           focus-visible:outline-blue-600
+           enabled:hover:bg-blue-600
+           enabled:hover:text-white;
+    }
+
+    .profile-card {
+    @apply rounded-xl border border-slate-200
+           bg-white p-6
+           max-[480px]:p-4;
+    }
+
+    .profile-card-header {
+        @apply mb-4 flex items-start
+            justify-between gap-3
+            border-b border-slate-200 pb-4
+            max-[480px]:flex-wrap;
+    }
+
+    .profile-card-header h2 {
+        @apply font-display text-base
+            font-semibold text-slate-900;
+    }
+
+    .profile-card-header p {
+        @apply mt-1 text-xs text-slate-500;
+    }
+
+    .identity-badge {
+    @apply mb-4 inline-flex items-center
+           gap-1.5 rounded-full px-3 py-1.5
+           text-xs font-semibold;
+    }
+
+    .identity-badge::before {
+        content: "";
+        @apply size-1.75 rounded-full bg-current;
+    }
+
+    .identity-badge.is-verified {
+        @apply bg-green-100 text-green-800;
+    }
+
+    .identity-badge.is-pending {
+        @apply bg-amber-100 text-amber-800;
+    }
+
+    .identity-badge.is-missing {
+        @apply bg-red-100 text-red-700;
+    }
+
+    .identity-badge.is-unsaved {
+        @apply bg-indigo-100 text-indigo-700;
+    }
+
+    .profile-security-row {
+    @apply flex items-center gap-3 py-3.5
+           max-[480px]:flex-wrap;
+    }
+
+    .profile-security-row + .profile-security-row {
+        @apply border-t border-slate-200;
+    }
+
+    .profile-security-icon {
+        @apply grid size-10.5 shrink-0
+            place-items-center rounded-[10px]
+            bg-slate-100 text-slate-500;
+    }
+
+    .profile-security-info {
+        @apply min-w-0 flex-1;
+    }
+
+    .profile-security-info h3 {
+        @apply text-sm font-semibold text-slate-700;
+    }
+
+    .profile-security-info p {
+        @apply mt-1 text-xs text-slate-500;
+    }
+
+    .profile-security-row .btn-edit {
+        @apply max-[480px]:w-full;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
