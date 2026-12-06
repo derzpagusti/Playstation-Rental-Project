@@ -80,6 +80,7 @@ foreach ($devices as $device) {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>" />
+    <link rel="stylesheet" href="<?= asset('/assets/css/order-form.css') ?>" />
     <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
     <script src="/assets/js/shared/session.js" data-require-login="/pages/login.php"></script>
 
@@ -98,7 +99,7 @@ foreach ($devices as $device) {
   >
     <?php require __DIR__ . '/../../app/partials/navbar.php'; ?>
 
-    <main class="novaps-order-page mx-auto pt-5 pb-16">
+    <main class="novaps-order-page mx-auto w-280 max-w-[calc(100%-2rem)] pt-5 pb-16">
 
       <?php require __DIR__ . '/../../app/partials/back-button.php'; ?>
       
@@ -116,7 +117,7 @@ foreach ($devices as $device) {
               Rental Details
           </h2>
 
-          <p class="novaps-rental-description">
+          <p class="mb-4.5 text-sm leading-[1.6] text-slate-500">
               Choose your PlayStation console, configure your rental,
               and add it to your order.
           </p>
@@ -269,9 +270,9 @@ foreach ($devices as $device) {
 
         </fieldset>
         
-        <div class="novaps-rental-layout">
+        <div class="mb-4 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-6 max-[850px]:grid-cols-1 max-[850px]:gap-4">
 
-          <div class="novaps-rental-left">
+          <div class="flex min-w-0 flex-col gap-4 max-[640px]:gap-3">
 
           <!-- Console Selection -->
           <div class="novaps-rental-group">
@@ -280,7 +281,7 @@ foreach ($devices as $device) {
                   Choose Your Console
               </h3>
 
-              <div class="novaps-console-grid">
+              <div class="grid grid-cols-2 gap-3 max-[640px]:gap-2.5 max-[360px]:grid-cols-1">
 
                   <?php foreach (['ps3', 'ps4'] as $category): ?>
 
@@ -290,7 +291,7 @@ foreach ($devices as $device) {
                           data-console="<?= $category ?>"
                           aria-pressed="false"
                       >
-                          <div class="novaps-console-top">
+                          <div class="flex w-full items-center justify-between">
 
                               <div class="novaps-console-icon">
                                   <svg
@@ -360,10 +361,10 @@ foreach ($devices as $device) {
           <!-- Rental Configuration -->
           <div class="novaps-rental-config">
 
-              <div class="novaps-config-header">
+              <div class="mb-3.5">
 
                   <div>
-                      <h3 class="novaps-rental-heading">
+                      <h3 class="novaps-rental-heading mb-1">
                           Configure Rental
                       </h3>
 
@@ -377,7 +378,7 @@ foreach ($devices as $device) {
 
               </div>
 
-              <div class="novaps-config-grid">
+              <div class="mb-2 grid grid-cols-2 gap-3 max-[640px]:gap-2.5 max-[360px]:grid-cols-1">
 
                   <!-- Quantity -->
                   <div>
@@ -479,18 +480,18 @@ foreach ($devices as $device) {
 
         </div>
         <!-- End Rental Left -->                 
-          <div class="novaps-rental-right">
+          <div class="novaps-rental-right min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4.5 max-[850px]:p-4">
 
           <!-- Shopping Cart -->
           <div class="novaps-rental-group">
 
               <div class="novaps-cart-header">
 
-                  <h3 class="novaps-rental-heading">
+                  <h3 class="novaps-rental-heading m-0">
                       Your Order
                   </h3>
 
-                  <span id="cart-count">
+                  <span id="cart-count" class="rounded-md bg-indigo-50 px-2.5 py-1.25 text-xs font-medium text-indigo-700">
                       0/2 units
                   </span>
 
@@ -503,7 +504,7 @@ foreach ($devices as $device) {
 
               <div
                   id="rental-cart"
-                  class="novaps-rental-cart"
+                  class="grid gap-2"
               ></div>
 
               <div
@@ -555,7 +556,7 @@ foreach ($devices as $device) {
                   class="novaps-config-label"
               >
                   Additional Notes
-                  <span class="novaps-optional">(Optional)</span>
+                  <span class="text-xs font-normal text-slate-400">(Optional)</span>
               </label>
 
               <textarea
@@ -564,7 +565,7 @@ foreach ($devices as $device) {
                   rows="3"
                   maxlength="300"
                   placeholder="Any additional requests?"
-                  class="field-input h-auto resize-none py-2"
+                  class="field-input h-auto min-h-18 resize-none py-2"
               ></textarea>
 
             </div>
