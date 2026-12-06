@@ -41,39 +41,57 @@ require_once __DIR__ . '/auth.php';
 
 $customerAuth = $_SESSION['auth'] ?? null;
 
-if (
-    is_array($customerAuth) &&
-    ($customerAuth['role'] ?? null) === 'customer'
-) {
-    $stmt = $pdo->prepare(
-        "SELECT password_hash
-         FROM users
-         WHERE user_id = :user_id
-           AND role = 'customer'"
+// Validate the authenticated account against the database.
+$auth = $_SESSION['auth'] ?? null;
+
+if (is_array($auth)) {
+    $userId = filter_var(
+        $auth['user_id'] ?? null,
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1]]
     );
 
-    $stmt->execute([
-        'user_id' => (int) $customerAuth['user_id']
-    ]);
-
-    $currentHash = $stmt->fetchColumn();
+    $role = $auth['role'] ?? null;
 
     $sessionFingerprint =
-        $customerAuth['password_fingerprint'] ?? '';
+        $auth['password_fingerprint'] ?? '';
+
+    $validSession = false;
 
     if (
-        !is_string($currentHash) ||
-        !is_string($sessionFingerprint) ||
-        !hash_equals(
-            hash('sha256', $currentHash),
-            $sessionFingerprint
+        $userId !== false
+        && $userId !== null
+        && in_array(
+            $role,
+            ['customer', 'admin', 'owner'],
+            true
         )
     ) {
-        unset(
-            $_SESSION['auth'],
-            $_SESSION['password_csrf']
+        $stmt = $pdo->prepare(
+            "SELECT password_hash
+             FROM users
+             WHERE user_id = :user_id
+               AND role = :role"
         );
 
-        session_regenerate_id(true);
+        $stmt->execute([
+            'user_id' => $userId,
+            'role' => $role
+        ]);
+
+        $currentHash = $stmt->fetchColumn();
+
+        $validSession =
+            is_string($currentHash)
+            && $currentHash !== ''
+            && is_string($sessionFingerprint)
+            && hash_equals(
+                hash('sha256', $currentHash),
+                $sessionFingerprint
+            );
+    }
+
+    if (!$validSession) {
+        renew_auth_session();
     }
 }

@@ -146,7 +146,7 @@
           .join("")
           .toUpperCase() || "NP";
 
-      // Menyelaraskan data yang masih dipakai UI frontend lama.
+      // Synchronize the in-memory customer profile.
       const displayProfile = {
           fullname: profile.full_name,
           phone: profile.phone,

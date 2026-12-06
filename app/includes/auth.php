@@ -1,19 +1,44 @@
 <?php
+declare(strict_types=1);
 
+/**
+ * Require an authenticated API request.
+ */
 function require_login(array $roles = []): array
 {
-    if (empty($_SESSION['auth']) || !is_array($_SESSION['auth'])) {
-        json_error('UNAUTHORIZED', 'Sesi tidak ditemukan. Silahkan login terlebih dahulu', 401);
+    $auth = $_SESSION['auth'] ?? null;
+
+    if (!is_array($auth)) {
+        json_error('UNAUTHORIZED', 'Silakan login terlebih dahulu', 401);
     }
 
-    $auth = $_SESSION['auth'];
+    $userId = filter_var(
+        $auth['user_id'] ?? null,
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1]]
+    );
 
-    if ($roles !== [] && (!isset($auth['role']) || !in_array($auth['role'], $roles, true))) {
-        json_error('FORBIDDEN', 'Anda tidak memiliki hak akses untuk tindakan ini', 403);
+    $role = $auth['role'] ?? null;
+
+    if ($userId === false || $userId === null || !in_array(
+            $role,
+            ['customer', 'admin', 'owner'],
+            true
+        )
+    ) {
+        json_error('UNAUTHORIZED', 'Session tidak valid',401);
     }
+
+    if ($roles !== [] && !in_array($role, $roles, true)) {
+        json_error('FORBIDDEN', 'Anda tidak memiliki hak akses',403);
+    }
+
     return $auth;
 }
 
+/**
+ * Require an authenticated customer page.
+ */
 function require_customer_page(): array
 {
     $auth = $_SESSION['auth'] ?? null;

@@ -49,7 +49,8 @@ try {
     $authData = [
         'user_id'   => (int) $user['user_id'],
         'full_name' => $user['full_name'],
-        'role'      => $user['role']
+        'role'      => $user['role'],
+        'password_fingerprint' => hash('sha256', $user['password_hash'])
     ];
 
     $_SESSION['auth'] = $authData;
@@ -57,7 +58,11 @@ try {
     // 6. Kirim respons sukses tanpa password_hash
     json_response([
         'success' => true,
-        'data'    => $authData
+        'data'    => [
+            'user_id' => $authData['user_id'],
+            'full_name' => $authData['full_name'],
+            'role' => $authData['role']
+        ]
     ]);
 
 } catch (PDOException $e) {
