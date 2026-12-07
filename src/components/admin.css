@@ -332,6 +332,59 @@
   .time-dialog {
     @apply overflow-auto;
   }
+
+  /* ========================================
+   Admin Orders - Status Badge
+   ======================================== */
+
+  .order-status-badge {
+    @apply inline-flex w-fit items-center
+           gap-1.5 whitespace-nowrap
+           rounded-full px-2.5 py-1
+           text-xs leading-5 font-semibold
+           bg-slate-100 text-slate-600;
+  }
+
+  .order-status-badge::before {
+    content: "";
+
+    @apply size-1.5 shrink-0 rounded-full
+           bg-current;
+  }
+
+  .order-status-badge[data-status="Not Paid"] {
+    @apply bg-amber-100 text-amber-800;
+  }
+
+  .order-status-badge[data-status="Awaiting Verification"] {
+    @apply bg-orange-100 text-orange-800;
+  }
+
+  .order-status-badge[data-status="Confirmed"] {
+    @apply bg-blue-100 text-blue-700;
+  }
+
+  .order-status-badge[data-status="Shipped"] {
+    @apply bg-indigo-100 text-indigo-700;
+  }
+
+  .order-status-badge[data-status="Complete"] {
+    @apply bg-green-100 text-green-700;
+  }
+
+  .order-status-badge[data-status="Returned"] {
+    @apply bg-teal-100 text-teal-700;
+  }
+
+  .order-status-badge[data-status="Overdue"],
+  .order-status-badge[data-status="Rejected"] {
+    @apply bg-red-100 text-red-700;
+  }
+
+  .order-status-badge[data-status="Expired"],
+  .order-status-badge[data-status="Canceled"] {
+    @apply bg-slate-200 text-slate-600;
+  }
 }
 
 /* ========================================

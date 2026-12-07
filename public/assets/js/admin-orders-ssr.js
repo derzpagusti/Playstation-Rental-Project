@@ -90,8 +90,23 @@
   function makeCell(value) {
     const cell = document.createElement("td");
     cell.className =
-      "border-b border-slate-300 px-2 py-3 align-middle";
+      "border-b border-slate-200 px-3 py-3.5 " + "align-middle text-sm text-slate-700";
     cell.textContent = String(value ?? "—");
+    return cell;
+  }
+
+  function makeStatusCell(order) {
+    const cell = makeCell("");
+    const status = statusText(order);
+
+    const badge = document.createElement("span");
+
+    badge.className = "order-status-badge";
+    badge.dataset.status = status;
+    badge.textContent = status;
+
+    cell.appendChild(badge);
+
     return cell;
   }
 
@@ -117,6 +132,32 @@
     return cell;
   }
 
+  function makeScheduleCell(order) {
+    const cell = makeCell("");
+
+    const container = document.createElement("div");
+    container.className = "grid gap-1";
+
+    const type = document.createElement("span");
+    type.className = "font-medium text-slate-800";
+    type.textContent = order.scheduled_at
+        ? "Pre-order"
+        : "Rent Now";
+
+    const schedule = document.createElement("span");
+    schedule.className =
+        "whitespace-nowrap text-xs text-slate-500";
+
+    schedule.textContent = order.scheduled_at
+        ? formatDate(order.scheduled_at) + " WIB"
+        : "As soon as possible";
+
+    container.append(type, schedule);
+    cell.appendChild(container);
+
+    return cell;
+}
+
   function renderHeader() {
     head.replaceChildren();
 
@@ -135,7 +176,11 @@
     ]) {
       const th = document.createElement("th");
       th.className =
-        "border-b border-slate-300 px-2 py-3 text-left text-sm";
+        "whitespace-nowrap border-b border-slate-200 " +
+        "bg-slate-50 px-3 py-3.5 text-left " +
+        "text-xs font-semibold text-slate-600";
+      th.scope = "col";
+
       th.textContent = label;
       row.appendChild(th);
     }
@@ -148,6 +193,8 @@
 
     for (const order of orders) {
       const row = document.createElement("tr");
+
+      row.className = "transition-colors duration-150 hover:bg-slate-50";
 
       const items = Array.isArray(order.items_summary)
         ? order.items_summary
@@ -164,31 +211,41 @@
           : "—";
       });
 
-      row.appendChild(makeCell(order.full_name));
-      row.appendChild(makeCell(order.booking_code));
+      const customerCell = makeCell(order.full_name);
+      customerCell.classList.add("font-medium");
+
+      const codeCell = makeCell(order.booking_code);
+      codeCell.classList.add(
+          "font-mono",
+          "text-slate-500",
+          "whitespace-nowrap"
+      );
+
+      row.appendChild(customerCell);
+      row.appendChild(codeCell);
 
       row.appendChild(makeStackCell(unitNames));
       row.appendChild(makeCell(order.items_count));
       row.appendChild(makeStackCell(durations));
 
-      row.appendChild(makeCell(money(order.total_cost)));
-      row.appendChild(
-      makeStackCell([
-          order.scheduled_at ? "Pre-order" : "Rent Now",
+      const totalCell = makeCell(money(order.total_cost));
 
-          order.scheduled_at
-              ? formatDate(order.scheduled_at) + " WIB"
-              : "As soon as possible"
-      ])
-  );
-      row.appendChild(makeCell(statusText(order)));
+      totalCell.classList.add(
+          "font-semibold",
+          "tabular-nums",
+          "whitespace-nowrap"
+      );
+
+      row.appendChild(totalCell);
+      row.appendChild(makeScheduleCell(order));
+      row.appendChild(makeStatusCell(order));
 
       const actions = makeCell("");
 
       const button = document.createElement("button");
 
       button.type = "button";
-      button.className = "btn btn-indigo px-3 py-1 text-sm";
+      button.className = "btn btn-indigo inline-flex h-8 " + "items-center justify-center px-3 py-0 text-xs";
       button.textContent = "Detail";
 
       button.addEventListener("click", async () => {

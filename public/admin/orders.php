@@ -86,6 +86,9 @@ $staffName = htmlspecialchars(
         <h1 class="font-display text-[32px] font-bold text-slate-800">
           Manage Orders
         </h1>
+        <p class="mt-1 text-sm text-slate-500">
+            Monitor bookings, payments, delivery and rental status.
+        </p>
         <section class="mt-5 rounded-lg bg-white p-6">
           <div class="flex flex-col gap-3 sm:flex-row">
             <input
@@ -130,7 +133,7 @@ $staffName = htmlspecialchars(
               <button
                 type="button"
                 id="prev-page"
-                class="btn btn-mini btn-mini-blue"
+                class="btn btn-mini btn-mini-blue inline-flex h-8 items-center justify-center px-3 py-0"
               >
                 Previous
               </button>
@@ -138,7 +141,7 @@ $staffName = htmlspecialchars(
               <button
                 type="button"
                 id="next-page"
-                class="btn btn-mini btn-mini-blue"
+                class="btn btn-mini btn-mini-blue inline-flex h-8 items-center justify-center px-3 py-0"
               >
                 Next
               </button>
