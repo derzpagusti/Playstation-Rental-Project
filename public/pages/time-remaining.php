@@ -142,8 +142,7 @@ $tabs = [
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/css/time-remaining.css">
-    <link rel="stylesheet" href="<?= asset('/assets/css/time-remaining-ssr.css') ?>">
+    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
     <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
     <script src="/assets/js/shared/session.js" data-require-login="/pages/login.php"></script>
 
@@ -308,20 +307,15 @@ $tabs = [
 
                     <div class="text-right">
                         <?php if ($returned): ?>
-                            <span
-                                class="font-medium"
-                                style="color: #16a34a;"
-                            >
+                            <span class="font-medium text-green-600">
                                 Returned
                             </span>
 
                             <?php if ($rental['returned_late']): ?>
-                                <p
-                                    class="text-xs"
-                                    style="color: #dc2626;"
-                                >
+                                <p class="text-xs text-red-600">
                                     Returned late
                                 </p>
+                                
                             <?php endif; ?>
 
                         <?php else: ?>
