@@ -100,7 +100,7 @@ $tabs = [
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/css/order-status.css">
+    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
     <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
     <script src="/assets/js/shared/session.js" data-require-login="/pages/login.php"></script>
 
@@ -211,8 +211,7 @@ $tabs = [
                             </p>
 
                             <p
-                                class="text-[13px] font-medium"
-                                style="color: #4f46e5;"
+                                class="text-[13px] font-medium text-indigo-600"
                             >
                                 <?php if ($booking['scheduled_at'] !== null): ?>
 
@@ -252,7 +251,7 @@ $tabs = [
                                 ) ?>
                             </p>
 
-                            <p class="text-[12px] text-slate-400">
+                            <p class="text-xs text-slate-400">
                                 <?= order_status_escape($code) ?>
                             </p>
 

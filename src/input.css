@@ -1254,6 +1254,149 @@
     #delivery-map .leaflet-control-attribution {
         font-size: 10px;
     }
+
+
+    /* ========================================
+    Order Detail - Progress Timeline
+    ======================================== */
+
+    .order-timeline {
+        @apply mt-7 mb-6 rounded-xl
+            border border-slate-200
+            bg-slate-50 p-5
+            max-[480px]:p-4;
+    }
+
+    .timeline-header {
+        @apply mb-6 flex items-center
+            justify-between gap-3;
+    }
+
+    .timeline-header h2 {
+        @apply font-display text-base
+            font-semibold text-slate-900;
+    }
+
+    .timeline-method {
+        @apply rounded-md bg-slate-200
+            px-2.5 py-1 text-xs
+            font-semibold text-slate-600;
+    }
+
+    .timeline-list {
+        @apply m-0 list-none p-0;
+    }
+
+    .timeline-step {
+        @apply relative grid
+            grid-cols-[34px_minmax(0,1fr)]
+            gap-3.5 pb-6
+            max-[480px]:gap-3
+            max-[480px]:pb-5;
+    }
+
+    .timeline-step:last-child {
+        padding-bottom: 0;
+    }
+
+    /* Connecting Line */
+
+    .timeline-step:not(:last-child)::after {
+        content: "";
+
+        @apply absolute top-8.5 bottom-0
+            left-4 w-0.5 bg-slate-200;
+    }
+
+    /* Timeline Marker */
+
+    .timeline-marker {
+        @apply relative z-10 flex size-8.5
+            items-center justify-center
+            rounded-full bg-slate-200
+            text-slate-500;
+    }
+
+    .timeline-content {
+        @apply min-w-0 pt-0.75;
+    }
+
+    .timeline-title {
+        @apply text-sm font-semibold text-slate-600;
+    }
+
+    .timeline-description {
+        @apply mt-0.75 text-[13px]
+            leading-normal text-slate-500
+            max-[480px]:text-xs;
+    }
+
+    .timeline-date {
+        @apply mt-1.25 block text-xs text-slate-500;
+    }
+
+
+    /* Completed Step */
+
+    .timeline-step.is-done .timeline-marker {
+        @apply bg-green-100 text-green-600;
+    }
+
+    .timeline-step.is-done .timeline-title {
+        @apply text-green-800;
+    }
+
+    .timeline-step.is-done:not(:last-child)::after {
+        @apply bg-green-300;
+    }
+
+    /* Current Step */
+
+    .timeline-step.is-active .timeline-marker {
+        @apply bg-indigo-500 text-white
+            ring-4 ring-indigo-100;
+    }
+
+    .timeline-step.is-active .timeline-title {
+        @apply text-indigo-600;
+    }
+
+    /* Pending Step */
+
+    .timeline-step.is-pending .timeline-title {
+        @apply text-slate-500;
+    }
+
+    /* Failed / Overdue Step */
+
+    .timeline-step.is-failed .timeline-marker {
+        @apply bg-red-100 text-red-600;
+    }
+
+    .timeline-step.is-failed .timeline-title {
+        @apply text-red-600;
+    }
+
+
+    /* ========================================
+    Order Status - Navigation Tabs
+    ======================================== */
+
+    .tab {
+        @apply cursor-pointer whitespace-nowrap
+            border-b-2 border-transparent
+            px-3 pt-1 pb-2
+            text-base text-slate-500
+            transition-all duration-200 ease-out
+            hover:-translate-y-0.5
+            hover:text-blue-600
+            active:scale-95
+            aria-selected:border-blue-600
+            aria-selected:text-blue-600
+            focus-visible:outline-2
+            focus-visible:outline-offset-2
+            focus-visible:outline-blue-600;
+    }
 }
 
 /* Delivery Map - Leaflet */

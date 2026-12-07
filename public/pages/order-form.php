@@ -1245,7 +1245,7 @@ foreach ($devices as $device) {
                                     required
                                 />
 
-                                <div class="novaps-payment-card-header">
+                                <div class="flex items-center gap-3">
 
                                     <div class="novaps-payment-icon">
 
