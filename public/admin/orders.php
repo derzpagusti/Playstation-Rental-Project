@@ -65,8 +65,7 @@ $staffName = htmlspecialchars(
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="/assets/css/admin-orders.css" />
-    <link rel="stylesheet" href="<?= asset('/assets/css/admin-layout.css') ?>">
+    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 
@@ -83,7 +82,7 @@ $staffName = htmlspecialchars(
 
       <?php render_admin_sidebar('orders'); ?>
       
-      <main class="min-w-0 p-4 md:p-6">
+      <main>
         <h1 class="font-display text-[32px] font-bold text-slate-800">
           Manage Orders
         </h1>
@@ -115,7 +114,7 @@ $staffName = htmlspecialchars(
             </select>
           </div>
           <div class="mt-4 overflow-x-auto">
-            <table class="w-full min-w-[860px] text-left">
+            <table class="w-full min-w-215 text-left">
               <thead id="orders-head"></thead>
               <tbody id="orders-body"></tbody>
             </table>
@@ -154,10 +153,10 @@ $staffName = htmlspecialchars(
       aria-modal="true"
       aria-labelledby="orderModalTitle"
       aria-hidden="true"
-      class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 opacity-0 transition-all duration-200 data-[open]:visible data-[open]:opacity-100"
+      class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 opacity-0 transition-all duration-200 data-open:visible data-open:opacity-100"
     >
       <div
-        class="max-h-[92vh] w-full max-w-[580px] translate-y-4 scale-95 overflow-y-auto rounded-xl bg-white p-6 transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-[open]:translate-y-0 group-data-[open]:scale-100"
+        class="max-h-[92vh] w-full max-w-145 translate-y-4 scale-95 overflow-y-auto rounded-xl bg-white p-6 transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-open:translate-y-0 group-data-open:scale-100"
       >
         <div class="flex items-start justify-between gap-4">
           <h2
@@ -224,7 +223,7 @@ $staffName = htmlspecialchars(
       id="toast"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 translate-y-4 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white opacity-0 shadow-lg transition-all duration-300 data-[open]:translate-y-0 data-[open]:opacity-100"
+      class="pointer-events-none fixed bottom-6 left-1/2 z-60 -translate-x-1/2 translate-y-4 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white opacity-0 shadow-lg transition-all duration-300 data-open:translate-y-0 data-open:opacity-100"
     ></div>
   </body>
 </html>

@@ -1,0 +1,167 @@
+@layer components {
+  /* ========================================
+       Admin Users - Layout
+       ======================================== */
+
+  .users-heading {
+    @apply font-display text-[32px]
+               font-bold;
+  }
+
+  .users-toolbar {
+    @apply flex flex-wrap items-center
+               justify-between gap-3;
+  }
+
+  .users-panel {
+    @apply mt-5 rounded-lg bg-white p-6;
+  }
+
+  .users-input {
+    @apply min-w-0 w-full max-w-112.5
+               rounded-md border border-slate-300
+               px-3 py-2.5;
+
+    font: inherit;
+  }
+
+  /* Users Table */
+
+  .users-table-wrap {
+    @apply mt-4 overflow-x-auto;
+  }
+
+  .users-table {
+    @apply w-full min-w-195
+               border-collapse text-left;
+  }
+
+  .users-table th,
+  .users-table td {
+    @apply border-b border-slate-200
+               px-2.5 py-3.5 text-sm;
+  }
+
+  .users-table th {
+    @apply font-semibold text-slate-500;
+  }
+
+  /* Users Buttons */
+
+  .users-btn {
+    @apply cursor-pointer rounded-md
+               border-0 bg-indigo-500
+               px-3.5 py-2.25
+               font-sans text-sm
+               font-semibold text-white
+               disabled:cursor-not-allowed
+               disabled:opacity-50;
+
+    transition:
+      transform 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      color 150ms ease;
+  }
+
+  .users-btn-secondary {
+    @apply border border-slate-300
+               bg-white text-slate-700;
+  }
+
+  .users-btn:not(:disabled):not(.users-btn-secondary):hover {
+    @apply bg-indigo-600 text-white
+               shadow-[0_5px_12px_rgba(99,102,241,.25)];
+
+    transform: translateY(-2px);
+  }
+
+  .users-btn-secondary:not(:disabled):hover {
+    @apply border-slate-400 bg-slate-100
+               text-slate-800
+               shadow-[0_4px_10px_rgba(15,23,42,.08)];
+
+    transform: translateY(-2px);
+  }
+
+  .users-btn:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  .users-btn:disabled {
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* Identity Verification Status */
+
+  .users-badge {
+    @apply inline-block rounded-md
+               px-2.25 py-1
+               text-xs font-semibold;
+  }
+
+  .users-verified {
+    @apply bg-green-100 text-green-800;
+  }
+
+  .users-pending {
+    @apply bg-amber-100 text-amber-800;
+  }
+
+  .users-missing {
+    @apply bg-slate-100 text-slate-600;
+  }
+
+  .users-pagination {
+    @apply mt-5 flex flex-wrap
+               items-center justify-between gap-3;
+  }
+
+  /* Customer Detail Modal */
+
+  .users-modal {
+    @apply fixed inset-0 z-60
+               grid place-items-center
+               bg-slate-950/60 p-4;
+  }
+
+  .users-modal[hidden] {
+    display: none !important;
+  }
+
+  .users-dialog {
+    @apply w-full max-w-130
+               max-h-[90vh] overflow-y-auto
+               rounded-xl bg-white p-6;
+  }
+
+  .users-detail {
+    @apply mt-5 grid gap-3 text-sm
+               grid-cols-[145px_minmax(0,1fr)];
+  }
+
+  .users-detail dt {
+    @apply text-slate-500;
+  }
+
+  .users-detail dd {
+    @apply wrap-anywhere;
+  }
+
+  .users-muted {
+    @apply text-sm text-slate-500;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .users-btn {
+      transition: none;
+    }
+
+    .users-btn:not(:disabled):hover,
+    .users-btn:not(:disabled):active {
+      transform: none;
+    }
+  }
+}

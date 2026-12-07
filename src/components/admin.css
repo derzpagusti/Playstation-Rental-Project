@@ -133,4 +133,81 @@
   .admin-shell > main {
     @apply min-w-0 p-4 lg:p-6;
   }
+
+
+    /* ========================================
+    Admin - Mini Action Buttons
+    ======================================== */
+
+  .btn-mini {
+      @apply border bg-white
+            px-2.5 py-0.5
+            text-xs font-semibold;
+  }
+
+  .btn-mini-blue {
+      @apply border-blue-600 text-blue-600
+            focus-visible:outline-blue-600
+            enabled:hover:bg-blue-600
+            enabled:hover:text-white;
+  }
+
+  .btn-mini-green {
+      @apply border-green-600 text-green-700
+            focus-visible:outline-green-600
+            enabled:hover:bg-green-600
+            enabled:hover:text-white;
+  }
+
+  .btn-mini-red {
+      @apply border-red-600 text-red-600
+            focus-visible:outline-red-600
+            enabled:hover:bg-red-600
+            enabled:hover:text-white;
+  }
+
+
+  /* Admin Select Field */
+
+  .admin-shell select.field-input:enabled {
+      @apply cursor-pointer appearance-auto
+            border-slate-300 bg-white
+            text-slate-800
+            hover:border-indigo-300
+            focus:border-indigo-500;
+  }
+
+
+  /* ========================================
+   Admin Dashboard - Statistics
+   ======================================== */
+
+  .admin-status-grid {
+      @apply grid gap-4
+            grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]
+            max-[480px]:grid-cols-2
+            max-[480px]:gap-3;
+  }
+
+  .admin-status-grid > a {
+      @apply flex min-h-30 min-w-0
+            flex-col justify-between
+            rounded-xl bg-white p-5
+            transition-all duration-150
+            hover:-translate-y-0.5
+            hover:shadow-md active:scale-98
+            max-[480px]:min-h-27.5
+            max-[480px]:p-3.5;
+  }
+
+  .admin-status-grid > a > p:first-child {
+      @apply wrap-break-word text-sm
+            leading-[1.45] text-slate-500;
+  }
+
+  .admin-status-grid > a > [data-value] {
+      @apply mt-3 font-display text-3xl
+            leading-[1.2] font-bold text-slate-800
+            max-[480px]:text-[26px];
+  }
 }

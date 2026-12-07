@@ -69,8 +69,7 @@ $staffName = htmlspecialchars(
       rel="stylesheet"
     />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="/assets/css/admin-dashboard.css" />
-    <link rel="stylesheet" href="<?= asset('/assets/css/admin-layout.css') ?>">
+    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 
     <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
@@ -84,7 +83,7 @@ $staffName = htmlspecialchars(
 
       <?php render_admin_sidebar('dashboard'); ?>
 
-      <main class="min-w-0 p-4 md:p-6">
+      <main>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="font-display text-[32px] font-bold text-slate-800">
@@ -114,12 +113,10 @@ $staffName = htmlspecialchars(
           <a
             href="/admin/orders.php?status=not_paid"
             data-count="not_paid"
-            class="rounded-lg bg-white px-4 py-4 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[.98]"
           >
-            <p class="text-base text-slate-500">Not Paid</p>
+            <p>Not Paid</p>
             <p
               data-value
-              class="font-display text-[32px] leading-tight font-bold text-slate-800"
             >
               0
             </p>
@@ -127,12 +124,10 @@ $staffName = htmlspecialchars(
           <a
             href="/admin/orders.php?status=pending"
             data-count="pending"
-            class="rounded-lg bg-white px-4 py-4 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[.98]"
           >
-            <p class="text-base text-slate-500">Need Verification</p>
+            <p>Need Verification</p>
             <p
               data-value
-              class="font-display text-[32px] leading-tight font-bold text-slate-800"
             >
               0
             </p>
@@ -140,12 +135,10 @@ $staffName = htmlspecialchars(
           <a
             href="/admin/orders.php?status=shipped"
             data-count="shipped"
-            class="rounded-lg bg-white px-4 py-4 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[.98]"
           >
-            <p class="text-base text-slate-500">Shipping</p>
+            <p>Shipping</p>
             <p
               data-value
-              class="font-display text-[32px] leading-tight font-bold text-slate-800"
             >
               0
             </p>
@@ -153,12 +146,10 @@ $staffName = htmlspecialchars(
           <a
             href="/admin/orders.php?status=complete"
             data-count="completed"
-            class="rounded-lg bg-white px-4 py-4 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[.98]"
           >
-            <p class="text-base text-slate-500">Completed</p>
+            <p>Completed</p>
             <p
               data-value
-              class="font-display text-[32px] leading-tight font-bold text-slate-800"
             >
               0
             </p>
@@ -166,12 +157,10 @@ $staffName = htmlspecialchars(
           <a
             href="/admin/orders.php?status=canceled"
             data-count="canceled"
-            class="rounded-lg bg-white px-4 py-4 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[.98]"
           >
-            <p class="text-base text-slate-500">Canceled</p>
+            <p>Canceled</p>
             <p
               data-value
-              class="font-display text-[32px] leading-tight font-bold text-slate-800"
             >
               0
             </p>
@@ -179,12 +168,10 @@ $staffName = htmlspecialchars(
           <a
             href="/admin/orders.php?status=rejected"
             data-count="rejected"
-            class="rounded-lg bg-white px-4 py-4 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[.98]"
           >
-            <p class="text-base text-slate-500">Rejected</p>
+            <p>Rejected</p>
             <p
               data-value
-              class="font-display text-[32px] leading-tight font-bold text-slate-800"
             >
               0
             </p>
@@ -202,7 +189,7 @@ $staffName = htmlspecialchars(
             </p>
           </div>
           <div class="mt-4 overflow-x-auto">
-            <table class="w-full min-w-[760px] text-left">
+            <table class="w-full min-w-190 text-left">
               <thead id="queue-head"></thead>
               <tbody id="queue-body"></tbody>
             </table>
@@ -275,7 +262,7 @@ $staffName = htmlspecialchars(
             </p>
           </div>
           <div class="mt-4 overflow-x-auto">
-            <table class="w-full min-w-[620px] text-left">
+            <table class="w-full min-w-155 text-left">
               <thead id="month-head"></thead>
               <tbody id="month-body"></tbody>
             </table>
@@ -289,10 +276,10 @@ $staffName = htmlspecialchars(
       aria-modal="true"
       aria-labelledby="orderModalTitle"
       aria-hidden="true"
-      class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 opacity-0 transition-all duration-200 data-[open]:visible data-[open]:opacity-100"
+      class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 opacity-0 transition-all duration-200 data-open:visible data-open:opacity-100"
     >
       <div
-        class="max-h-[92vh] w-full max-w-[580px] translate-y-4 scale-95 overflow-y-auto rounded-xl bg-white p-6 transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-[open]:translate-y-0 group-data-[open]:scale-100"
+        class="max-h-[92vh] w-full max-w-145 translate-y-4 scale-95 overflow-y-auto rounded-xl bg-white p-6 transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-open:translate-y-0 group-data-open:scale-100"
       >
         <div class="flex items-start justify-between gap-4">
           <h2
@@ -359,7 +346,7 @@ $staffName = htmlspecialchars(
       id="toast"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 translate-y-4 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white opacity-0 shadow-lg transition-all duration-300 data-[open]:translate-y-0 data-[open]:opacity-100"
+      class="pointer-events-none fixed bottom-6 left-1/2 z-60 -translate-x-1/2 translate-y-4 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white opacity-0 shadow-lg transition-all duration-300 data-open:translate-y-0 data-open:opacity-100"
     ></div>
   </body>
 </html>
