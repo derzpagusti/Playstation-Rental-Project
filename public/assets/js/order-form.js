@@ -735,27 +735,35 @@ function handleScheduleChange() {
       const details = document.createElement("div");
       details.className = "novaps-cart-details";
 
+      const header = document.createElement("div");
+      header.className =
+          "flex items-start justify-between gap-3";
+
       const name = document.createElement("strong");
+      name.textContent = consoleName(item.unit);
 
-      name.textContent =
-          `${consoleName(item.unit)} × ${item.quantity}`;
+      const quantityBadge = document.createElement("span");
+      quantityBadge.className =
+          "inline-flex items-center rounded-full " +
+          "bg-indigo-50 px-2.5 py-1 text-xs " +
+          "font-semibold text-indigo-700 whitespace-nowrap";
 
-      const description = document.createElement("p");
+      quantityBadge.textContent =
+          `${item.quantity} ${item.quantity === 1 ? "unit" : "units"}`;
 
-      description.textContent =
-          `${item.quantity} ` +
-          `${item.quantity === 1 ? "unit" : "units"} · ` +
-          `${item.days} ` +
-          `${item.days === 1 ? "day" : "days"}`;
+      header.append(name, quantityBadge);
+
+      const duration = document.createElement("p");
+      duration.textContent =
+          `${item.days} ${item.days === 1 ? "day" : "days"}`;
 
       const dailyPrice = document.createElement("p");
-
       dailyPrice.textContent =
           `${money(item.price)}/unit/day`;
 
       details.append(
-          name,
-          description,
+          header,
+          duration,
           dailyPrice
       );
 
@@ -865,20 +873,30 @@ function handleScheduleChange() {
       const details = document.createElement("div");
       details.className = "novaps-summary-item-details";
 
-      const name = document.createElement("strong");
+      const header = document.createElement("div");
+      header.className =
+          "flex items-start justify-between gap-3";
 
-      name.textContent =
-          `${consoleName(item.unit)} × ${item.quantity}`;
+      const name = document.createElement("strong");
+      name.textContent = consoleName(item.unit);
+
+      const quantityBadge = document.createElement("span");
+      quantityBadge.className =
+          "inline-flex items-center rounded-full " +
+          "bg-indigo-50 px-2.5 py-1 text-xs " +
+          "font-semibold text-indigo-700 whitespace-nowrap";
+
+      quantityBadge.textContent =
+          `${item.quantity} ${item.quantity === 1 ? "unit" : "units"}`;
+
+      header.append(name, quantityBadge);
 
       const description = document.createElement("p");
-
-      const duration =
-          `${item.days} ${item.days === 1 ? "day" : "days"}`;
-
       description.textContent =
-          `${item.quantity} × ${duration} × ${money(item.price)}`;
+          `${item.days} ${item.days === 1 ? "day" : "days"} · ` +
+          `${money(item.price)}/unit/day`;
 
-      details.append(name, description);
+      details.append(header, description);
 
       const price = document.createElement("strong");
 
