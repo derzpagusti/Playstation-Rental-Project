@@ -1624,6 +1624,9 @@
     .hover\:text-white:hover {
       color: var(--color-white);
     }
+    .hover\:underline:hover {
+      text-decoration-line: underline;
+    }
     .hover\:underline-offset-\[5px\]:hover {
       text-underline-offset: 5px;
     }
@@ -2545,6 +2548,10 @@
     background-color: var(--color-amber-100);
     color: var(--color-amber-800);
   }
+  .identity-badge.is-rejected {
+    background-color: var(--color-red-100);
+    color: var(--color-red-800);
+  }
   .identity-badge.is-missing {
     background-color: var(--color-red-100);
     color: var(--color-red-700);
@@ -3451,11 +3458,11 @@
     background-color: var(--color-amber-100);
     color: var(--color-amber-800);
   }
-  .novaps-identity-summary[data-state="required"] {
+  .novaps-identity-summary[data-state="required"], .novaps-identity-summary[data-state="rejected"] {
     border-color: var(--color-red-200);
     background-color: var(--color-red-50);
   }
-  .novaps-identity-summary[data-state="required"] .novaps-identity-icon, .novaps-identity-summary[data-state="required"] .novaps-identity-badge {
+  .novaps-identity-summary[data-state="required"] .novaps-identity-icon, .novaps-identity-summary[data-state="required"] .novaps-identity-badge, .novaps-identity-summary[data-state="rejected"] .novaps-identity-icon, .novaps-identity-summary[data-state="rejected"] .novaps-identity-badge {
     background-color: var(--color-red-100);
     color: var(--color-red-700);
   }

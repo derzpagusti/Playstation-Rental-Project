@@ -627,38 +627,35 @@ foreach ($devices as $device) {
 
               $initials = $initials !== '' ? $initials : 'U';
 
-              $identityUploaded = !empty(
-                  $profile['identity_doc_uploaded']
-              );
+              $identityUploaded = !empty($profile['identity_doc_uploaded']);
 
-              $identityVerified = !empty(
-                  $profile['identity_doc_verified']
-              );
+              $identityType = (string) ($profile['identity_doc_type'] ?? '');
 
-              $identityType = (string) (
-                  $profile['identity_doc_type'] ?? ''
-              );
+              $identityReady = $identityUploaded && $identityType !== '' && $profile['identity_status'] === 'Verified';
 
-              $identityReady =
-                  $identityUploaded && $identityType !== '';
+              if (!$identityUploaded || $identityType === '') {
+                $identityState = 'required';
+                $identityLabel = 'Not Uploaded';
 
-              if (!$identityReady) {
-                  $identityState = 'required';
-                  $identityLabel = 'Required';
-                  $identityMessage =
-                      'Complete your identity document in My Profile before checkout.';
+                $identityMessage = 'Upload your identity document in My Profile before checkout.';
 
-              } elseif ($identityVerified) {
-                  $identityState = 'verified';
-                  $identityLabel = 'Verified';
-                  $identityMessage =
-                      'Your identity document has been verified.';
+              } elseif($identityReady) {
+                $identityState = 'verified';
+                $identityLabel = 'Verified';
+
+                $identityMessage = 'Your identity has been verified';
+
+              } elseif ($profile['identity_status'] === 'Rejected') {
+                $identityState = 'rejected';
+                $identityLabel = 'Rejected';
+
+                $identityMessage = 'Your identity was rejected. Please review the rejection reason and update your identity in My Profile.';
 
               } else {
-                  $identityState = 'pending';
-                  $identityLabel = 'Pending Verification';
-                  $identityMessage =
-                      'Your document will be reviewed by an administrator.';
+                $identityState = 'pending';
+                $identityLabel = 'Pending Verification';
+
+                $identityMessage = 'Please wait for admin verification before placing an order.';
               }
           ?>
 
@@ -891,6 +888,19 @@ foreach ($devices as $device) {
                                           'UTF-8'
                                       ) ?>
                                   </p>
+
+                                  <?php if (!$identityReady): ?>
+
+                                    <a
+                                        href="/pages/account.php"
+                                        class="mt-2 inline-flex text-xs font-semibold text-indigo-700 hover:underline"
+                                    >
+                                        <?= $identityState === 'pending'
+                                            ? 'View Identity Status'
+                                            : 'Update Identity Document' ?>
+                                    </a>
+
+                                  <?php endif; ?>
 
                               </div>
 
@@ -1460,7 +1470,7 @@ foreach ($devices as $device) {
                             ></span>
 
                             <span>
-                                <span>Identity document completed</span>
+                                <span>Identity verified</span>
                                 <small class="novaps-check-state">
                                     Required
                                 </small>

@@ -28,16 +28,25 @@ try {
 
 /* ---------- Profile presentation ---------- */
 
-$identityState = match (true) {
-    !$profile['identity_doc_uploaded'] => 'missing',
-    $profile['identity_doc_verified'] => 'verified',
-    default => 'pending'
+$identityState = match ($profile['identity_status']) {
+    'Verified' => 'verified',
+    'Pending' => 'pending',
+    'Rejected' => 'rejected',
+    default => 'missing'
 };
 
 $identityLabel = match ($identityState) {
     'verified' => 'Verified',
     'pending' => 'Pending Verification',
+    'rejected' => 'Rejected',
     default => 'Not Uploaded'
+};
+
+$identityMessage = match ($identityState) {
+    'verified' => 'Your identity has been verified. You can now place an order.',
+    'pending' => 'Your identity is waiting for admin verification. You can place an order once your identity has been verified.',
+    'rejected' => 'Your identity could not be verified. Please correct your information or upload a new document.',
+    default => 'Upload your identity document before placing an order.'
 };
 
 $nameParts = preg_split(
@@ -466,27 +475,39 @@ $initials = $initials ?: 'NP';
                     </p>
 
                     <!-- Identity Status Description -->
-
                     <p
                         id="identity-status"
                         class="profile-identity-status"
+                        role="status"
+                        aria-live="polite"
                     >
-
-                        <?php if (!$profile['identity_doc_uploaded']): ?>
-
-                            Identity document not uploaded.
-
-                        <?php elseif ($profile['identity_doc_verified']): ?>
-
-                            Your identity document has been verified.
-
-                        <?php else: ?>
-
-                            Identity document pending admin verification.
-
-                        <?php endif; ?>
-
+                        <?= htmlspecialchars(
+                            $identityMessage,
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>
                     </p>
+
+                    <div
+                        id="identity-rejection"
+                        class="mt-3 rounded-lg border border-red-200 bg-red-50 p-3"
+                        <?= $identityState !== 'rejected' ? 'hidden' : '' ?>
+                    >
+                        <p class="mb-1 text-sm font-semibold text-red-800">
+                            Rejection Reason
+                        </p>
+
+                        <p
+                            id="identity-rejection-reason"
+                            class="wrap-anywhere text-sm text-red-700"
+                        >
+                            <?= htmlspecialchars(
+                                $profile['identity_reject_reason'] ?? '',
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>
+                        </p>
+                    </div>
 
                     <p
                         data-error

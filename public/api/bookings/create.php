@@ -206,10 +206,20 @@ try {
 
     $pdo->beginTransaction();
 
-    $stmtUser = $pdo->prepare("SELECT user_id, role, full_name, phone, address, identity_doc_type, identity_doc_url, identity_doc_verified
-                               FROM users
-                               WHERE user_id = :customer_id
-                               FOR UPDATE");
+    $stmtUser = $pdo->prepare(
+            "SELECT
+            user_id,
+            role,
+            full_name,
+            phone,
+            address,
+            identity_doc_type,
+            identity_doc_url,
+            identity_status
+        FROM users
+        WHERE user_id = :customer_id
+        FOR UPDATE"
+    );
     $stmtUser->execute(['customer_id' => $customerId]);
     $user = $stmtUser->fetch();
 
@@ -236,9 +246,23 @@ try {
         json_error('PROFILE_INCOMPLETE', 'Lengkapi nama dan nomor telepon sebelum checkout', 422);
     }
 
-    if (empty($user['identity_doc_type']) || empty($user['identity_doc_url'])) {
+
+    if (empty($user['identity_doc_type']) || trim((string) ($user['identity_doc_url'] ?? '')) === '') {
         $pdo->rollBack();
-        json_error('IDENTITY_REQUIRED', 'Unggah dokumen identitas sebelum checkout', 422);
+        json_error('IDENTITY_REQUIRED', 'Upload your identity document in My Profile before checkout.', 422);
+    }
+
+    if ($user['identity_status'] !== 'Verified') {
+
+        $identityMessage = match ($user['identity_status']) {
+            'Pending' => 'Please wait for admin identity verification before checkout.',
+            'Rejected' => 'Your identity was rejected. Update your identity document in My Profile.',
+            default => 'Identity verification is required before checkout.'
+        };
+
+        $pdo->rollBack();
+
+        json_error('IDENTITY_NOT_VERIFIED', $identityMessage,403);
     }
 
 

@@ -1034,12 +1034,33 @@ function setCheckoutRequirement(id, ready) {
     }
 }
 
+  function isIdentityReady() {
+    return (
+      customer.identity_status === 'Verified' && customer.identity_doc_uploaded === true && Boolean(customer.identity_doc_type)
+    );
+  }
+
+  function getIdentityRequirementMessage() {
+    switch (customer.identity_status) {
+
+        case "Pending":
+            return "Please wait for admin identity verification before checkout.";
+
+        case "Rejected":
+            return "Your identity was rejected. Update your identity document in My Profile.";
+
+        case "Verified":
+            return "Complete your identity document in My Profile.";
+
+        default:
+            return "Upload your identity document in My Profile before checkout.";
+    }
+}
+
   function refreshCheckout() {
       const rentalReady = cart.length > 0;
 
-      const identityReady =
-          customer.identity_doc_uploaded &&
-          Boolean(customer.identity_doc_type);
+      const identityReady = isIdentityReady();
 
       const deliveryReady = hasDeliveryPin();
 
@@ -1059,6 +1080,18 @@ function setCheckoutRequirement(id, ready) {
           "check-identity",
           identityReady
       );
+
+      const identityCheckState = document.querySelector("#check-identity .novaps-check-state");
+
+      if (identityCheckState) {
+        identityCheckState.textContent = identityReady
+          ? "Verified"
+          : customer.identity_status === "Pending"
+            ? "Pending Verification"
+            : customer.identity_status === "Rejected"
+              ? "Rejected"
+              : "Required";
+      }
 
       setCheckoutRequirement(
           "check-delivery",
@@ -1103,8 +1136,7 @@ function setCheckoutRequirement(id, ready) {
 
       } else if (!identityReady) {
 
-          hint.textContent =
-              "Complete your identity document in My Profile.";
+          hint.textContent = getIdentityRequirementMessage();
 
       } else if (!deliveryReady) {
 
@@ -1277,10 +1309,17 @@ function setCheckoutRequirement(id, ready) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (submitting || checkout.disabled) return;
+    if (submitting) return;
 
     showMessage("");
 
+    if (!isIdentityReady()) {
+      showMessage(getIdentityRequirementMessage());
+      return;
+    }
+
+    if (checkout.disabled) return;
+    
     const snapshot = cart.map(item => ({ ...item }));
 
     const scheduledAt = getScheduledAt();

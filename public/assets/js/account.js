@@ -83,28 +83,65 @@
     identityBadge.textContent = label;
   }
 
+
   function renderIdentityStatus() {
-      if (!profile.identity_doc_uploaded) {
+      const states = {
+          Missing: {
+              state: "missing",
+              label: "Not Uploaded",
+              message:
+                  "Upload your identity document before placing an order."
+          },
 
-          setIdentityBadge("missing", "Not Uploaded");
+          Pending: {
+              state: "pending",
+              label: "Pending Verification",
+              message:
+                  "Your identity is waiting for admin verification. " +
+                  "You can place an order once your identity has been verified."
+          },
 
-          identityStatus.textContent =
-              "Identity document not uploaded.";
+          Verified: {
+              state: "verified",
+              label: "Verified",
+              message:
+                  "Your identity has been verified. " +
+                  "You can now place an order."
+          },
 
-      } else if (profile.identity_doc_verified) {
+          Rejected: {
+              state: "rejected",
+              label: "Rejected",
+              message:
+                  "Your identity could not be verified. " +
+                  "Please correct your information or upload a new document."
+          }
+      };
 
-          setIdentityBadge("verified", "Verified");
+      const status =
+          states[profile.identity_status] || states.Missing;
 
-          identityStatus.textContent =
-              "Your identity document has been verified.";
+      setIdentityBadge(
+          status.state,
+          status.label
+      );
 
-      } else {
+      identityStatus.textContent = status.message;
 
-          setIdentityBadge("pending", "Pending Verification");
+      const rejected =
+          profile.identity_status === "Rejected";
 
-          identityStatus.textContent =
-              "Identity document pending admin verification.";
-      }
+      const rejection =
+          document.getElementById("identity-rejection");
+
+      const rejectionReason =
+          document.getElementById("identity-rejection-reason");
+
+      rejection.hidden = !rejected;
+
+      rejectionReason.textContent = rejected
+          ? profile.identity_reject_reason || ""
+          : "";
 
       identityEditButton.textContent =
           profile.identity_doc_uploaded
@@ -247,8 +284,8 @@ function setEditing(value, target = "profile") {
 
     // File demo lama mungkin belum tersedia di server.
     displayImage("");
-    identityStatus.textContent =
-      "Image unavailable. Upload a new ID card to replace it.";
+
+    notify("Identity image unavailable. " + "Please upload a new ID card if necessary.");
   });
 
   fileInput.addEventListener("change", () => {
@@ -293,8 +330,9 @@ function setEditing(value, target = "profile") {
 
       setIdentityBadge("unsaved", "Unsaved Changes");
 
-      identityStatus.textContent =
-          "Save your changes to upload the new identity document.";
+      document.getElementById("identity-rejection").hidden = true;
+
+      identityStatus.textContent = "Save your changes to upload the new identity document. " + "Your identity will need to be verified again.";
   });
 
   form.addEventListener("submit", async event => {

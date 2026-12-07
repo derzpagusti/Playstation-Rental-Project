@@ -56,6 +56,10 @@
     @apply bg-amber-100 text-amber-800;
   }
 
+  .identity-badge.is-rejected {
+    @apply bg-red-100 text-red-800;
+  }
+
   .identity-badge.is-missing {
     @apply bg-red-100 text-red-700;
   }
@@ -601,13 +605,16 @@
 
   /* Required */
 
-  .novaps-identity-summary[data-state="required"] {
+  .novaps-identity-summary[data-state="required"],
+  .novaps-identity-summary[data-state="rejected"] {
     @apply border-red-200 bg-red-50;
   }
 
   .novaps-identity-summary[data-state="required"] .novaps-identity-icon,
-  .novaps-identity-summary[data-state="required"] .novaps-identity-badge {
-    @apply bg-red-100 text-red-700;
+  .novaps-identity-summary[data-state="required"] .novaps-identity-badge,
+  .novaps-identity-summary[data-state="rejected"] .novaps-identity-icon,
+  .novaps-identity-summary[data-state="rejected"] .novaps-identity-badge {
+      @apply bg-red-100 text-red-700;
   }
 
   /* Delivery Address */
