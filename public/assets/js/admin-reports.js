@@ -57,15 +57,68 @@
         }
     });
 
+
+    /* ========================================
+    Report Period Filter
+    ======================================== */
+
+    const periodSelect = $("report-period");
+    const customRange = $("custom-date-range");
+    const startDate = $("start-date");
+    const endDate = $("end-date");
+
+    function updateDateRange() {
+        const isCustom = periodSelect.value === "custom";
+
+        customRange.hidden = !isCustom;
+
+        startDate.disabled = !isCustom;
+        endDate.disabled = !isCustom;
+    }
+
+    function validateDateRange() {
+        const invalid =
+            startDate.value &&
+            endDate.value &&
+            startDate.value > endDate.value;
+
+        endDate.setCustomValidity(
+            invalid
+                ? "End date cannot be before start date."
+                : ""
+        );
+    }
+
+    periodSelect.addEventListener("change", () => {
+        updateDateRange();
+        validateDateRange();
+    });
+
+    startDate.addEventListener("change", validateDateRange);
+    endDate.addEventListener("change", validateDateRange);
+
+    updateDateRange();
+    validateDateRange();
+
+
     /* ========================================
        Chart Initialization
        ======================================== */
 
     function initializeCharts() {
+        const dataElement = $("report-data");
+
+        if (!dataElement) {
+            return;
+        }
 
         if (typeof Chart === "undefined") {
             throw new Error("Chart.js failed to load.");
         }
+
+        const report = JSON.parse(
+            dataElement.textContent
+        );
 
         Chart.defaults.font.family = "Inter, sans-serif";
         Chart.defaults.color = colors.slate;
@@ -74,32 +127,25 @@
             "(prefers-reduced-motion: reduce)"
         ).matches ? false : { duration: 400 };
 
-        renderRevenueChart();
-        renderConsoleChart();
-        renderPaymentChart();
+        renderRevenueChart(report.revenue);
+        renderConsoleChart(report.consoles);
+        renderPaymentChart(report.payments);
     }
 
     /* ========================================
        Revenue Overview
        ======================================== */
 
-    function renderRevenueChart() {
+    function renderRevenueChart(revenue) {
         new Chart($("revenue-chart"), {
             type: "line",
 
             data: {
-                labels: ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"],
+                labels: revenue.labels,
 
                 datasets: [{
                     label: "Revenue",
-                    data: [
-                        4500000,
-                        5800000,
-                        5200000,
-                        6900000,
-                        7750000,
-                        8750000
-                    ],
+                    data: revenue.values,
 
                     borderColor: colors.indigo,
                     backgroundColor: "rgba(99,102,241,.10)",
@@ -163,16 +209,22 @@
        Console Popularity
        ======================================== */
 
-    function renderConsoleChart() {
+    function renderConsoleChart(consoles) {
+        if (consoles.values.every(value => value === 0)) {
+            showEmptyChart("console-chart", "No rentals in this period");
+
+            return;
+        }
+        
         new Chart($("console-chart"), {
             type: "bar",
 
             data: {
-                labels: ["PS3", "PS4"],
+                labels: consoles.labels,
 
                 datasets: [{
                     label: "Rentals",
-                    data: [38, 64],
+                    data: consoles.values,
 
                     backgroundColor: [
                         colors.cyan,
@@ -218,22 +270,36 @@
         });
     }
 
+    function showEmptyChart(id, message) {
+        const container = $(id).parentElement;
+
+        const text = document.createElement("p");
+
+        text.className = "flex h-full items-center justify-center " + "text-center text-sm text-slate-500";
+
+        text.textContent = message;
+
+        container.replaceChildren(text);
+    }
+
     /* ========================================
        Payment Methods
        ======================================== */
 
-    function renderPaymentChart() {
+    function renderPaymentChart(payments) {
+        if (payments.values.every(value => value === 0)) {
+            showEmptyChart("payment-chart", "No confirmed payments in this period.");
+
+            return; 
+        }
         new Chart($("payment-chart"), {
             type: "doughnut",
 
             data: {
-                labels: ["QRIS", "Cash"],
+                labels: payments.labels,
 
                 datasets: [{
-                    data: [
-                        5950000,
-                        2800000
-                    ],
+                    data: payments.values,
 
                     backgroundColor: [
                         colors.indigo,

@@ -1,9 +1,9 @@
-
 <?php
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
 require_once __DIR__ . '/../../app/partials/admin-layout.php';
+require_once __DIR__ . '/../../app/functions/reports.php';
 
 header('Cache-Control: private, no-store');
 
@@ -37,7 +37,144 @@ if (!$staff || $staff['role'] !== $auth['role']) {
     header('Location: /admin/login.php');
     exit;
 }
+
+
+/* ========================================
+   Report Period
+   ======================================== */
+
+$timezone = new DateTimeZone('Asia/Jakarta');
+$today = new DateTimeImmutable('today', $timezone);
+
+$periods = [
+    'today' => 'Today',
+    'week' => 'This Week',
+    'month' => 'This Month',
+    'year' => 'This Year',
+    'custom' => 'Custom Range',
+];
+
+$period = $_GET['period'] ?? 'month';
+
+if (!is_string($period) || !isset($periods[$period])) {
+    $period = 'month';
+}
+
+$startDate = match ($period) {
+    'today' => $today,
+    'week' => $today->modify('monday this week'),
+    'year' => $today->modify('first day of january this year'),
+    default => $today->modify('first day of this month'),
+};
+
+$endDate = $today;
+$periodError = '';
+
+function parse_report_date(
+    mixed $value,
+    DateTimeZone $timezone
+): ?DateTimeImmutable {
+    if (!is_string($value)) {
+        return null;
+    }
+
+    $date = DateTimeImmutable::createFromFormat(
+        '!Y-m-d',
+        $value,
+        $timezone
+    );
+
+    if (!$date || $date->format('Y-m-d') !== $value) {
+        return null;
+    }
+
+    return $date;
+}
+
+if ($period === 'custom') {
+    $customStart = parse_report_date(
+        $_GET['start_date'] ?? null,
+        $timezone
+    );
+
+    $customEnd = parse_report_date(
+        $_GET['end_date'] ?? null,
+        $timezone
+    );
+
+    if (!$customStart || !$customEnd) {
+        $periodError = 'Please enter valid dates.';
+
+    } elseif ($customStart > $customEnd) {
+        $periodError = 'Start date cannot be after end date.';
+
+    } elseif ($customEnd > $today) {
+        $periodError = 'Report dates cannot be in the future.';
+
+    } else {
+        $startDate = $customStart;
+        $endDate = $customEnd;
+    }
+}
+
+/* Database query boundaries for the next stage. */
+
+$reportStart = $startDate;
+$reportEnd = $endDate->modify('+1 day');
+
+$periodLabel = $startDate->format('d M Y');
+
+if ($startDate != $endDate) {
+    $periodLabel .= ' - ' . $endDate->format('d M Y');
+}
+
+/* ========================================
+   Load Business Report
+   ======================================== */
+
+$report = null;
+$reportError = '';
+
+if ($periodError === '') {
+    try {
+        $pdo->beginTransaction();
+
+        $pdo->exec(
+            'SET TRANSACTION ISOLATION LEVEL
+             REPEATABLE READ, READ ONLY'
+        );
+
+        $report = get_business_report(
+            $pdo,
+            $reportStart,
+            $reportEnd
+        );
+
+        $pdo->commit();
+
+    } catch (Throwable $e) {
+
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        error_log(
+            'Report error: ' . $e->getMessage()
+        );
+
+        $report = null;
+        $reportError = 'Unable to load report data.';
+    }
+}
+
+function report_rupiah(float $amount): string
+{
+    return 'Rp' . number_format($amount, 0, ',', '.');
+}
+
+
 ?>
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -77,12 +214,131 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                 </p>
             </header>
 
-            <!-- Preview Notice -->
-            <p class="mb-5 rounded-lg border border-amber-200
-                      bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                Preview mode — the following figures are sample data,
-                not actual rental transactions.
-            </p>
+            <!-- Report Period Filter -->
+            <section class="mb-5 rounded-xl border
+                            border-slate-200 bg-white p-5">
+
+                <form
+                    id="report-filter"
+                    method="GET"
+                    action="/admin/reports.php"
+                    class="flex flex-wrap items-end gap-4"
+                >
+                    <div class="w-full sm:w-48">
+                        <label
+                            for="report-period"
+                            class="mb-1.5 block text-sm
+                                font-medium text-slate-600"
+                        >
+                            Reporting Period
+                        </label>
+
+                        <select
+                            id="report-period"
+                            name="period"
+                            class="field-input h-10"
+                        >
+                            <?php foreach ($periods as $value => $label): ?>
+                                <option
+                                    value="<?= htmlspecialchars($value) ?>"
+                                    <?= $period === $value ? 'selected' : '' ?>
+                                >
+                                    <?= htmlspecialchars($label) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <!-- Custom Date Range -->
+                    <div
+                        id="custom-date-range"
+                        class="flex w-full flex-wrap
+                            gap-4 sm:w-auto"
+                        <?= $period !== 'custom' ? 'hidden' : '' ?>
+                    >
+                        <div class="min-w-0 flex-1 sm:w-44">
+                            <label
+                                for="start-date"
+                                class="mb-1.5 block text-sm
+                                    font-medium text-slate-600"
+                            >
+                                Start Date
+                            </label>
+
+                            <input
+                                type="date"
+                                id="start-date"
+                                name="start_date"
+                                class="field-input h-10"
+                                value="<?= $startDate->format('Y-m-d') ?>"
+                                max="<?= $today->format('Y-m-d') ?>"
+                                <?= $period !== 'custom' ? 'disabled' : '' ?>
+                                required
+                            >
+                        </div>
+
+                        <div class="min-w-0 flex-1 sm:w-44">
+                            <label
+                                for="end-date"
+                                class="mb-1.5 block text-sm
+                                    font-medium text-slate-600"
+                            >
+                                End Date
+                            </label>
+
+                            <input
+                                type="date"
+                                id="end-date"
+                                name="end_date"
+                                class="field-input h-10"
+                                value="<?= $endDate->format('Y-m-d') ?>"
+                                max="<?= $today->format('Y-m-d') ?>"
+                                <?= $period !== 'custom' ? 'disabled' : '' ?>
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="btn btn-indigo h-10
+                            px-5 text-sm font-semibold
+                            max-sm:w-full"
+                    >
+                        Apply Filter
+                    </button>
+                </form>
+
+                <?php if ($periodError !== ''): ?>
+                    <p
+                        role="alert"
+                        class="mt-3 text-sm text-red-600"
+                    >
+                        <?= htmlspecialchars($periodError) ?>
+                    </p>
+                <?php else: ?>
+                    <p class="mt-3 text-sm text-slate-500">
+                        Selected period:
+                        <strong class="font-semibold text-slate-700">
+                            <?= htmlspecialchars($periodLabel) ?>
+                        </strong>
+                    </p>
+                <?php endif; ?>
+
+            </section>
+
+            <?php if ($reportError !== ''): ?>
+                <p role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <?= htmlspecialchars($reportError) ?>
+                </p>
+
+            <?php endif; ?>
+
+            <?php if ($report !== null): ?>
+                <p class="mb-5 text-sm text-slate-500">
+                    Receipts are based on confirmed payments, approved extensions and paid late fees.
+                </p>
+            
 
             <!-- Summary Cards -->
             <section
@@ -98,7 +354,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                     <p class="mt-3 font-display text-xl
                               font-bold wrap-anywhere
                               text-indigo-600">
-                        Rp8.750.000
+                        <?= report_rupiah($report['summary']['receipts']) ?>
                     </p>
                 </article>
 
@@ -109,7 +365,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                     </h2>
 
                     <p class="mt-3 font-display text-2xl font-bold">
-                        85
+                        <?= number_format($report['summary']['bookings'], 0, ',', '.') ?>
                     </p>
                 </article>
 
@@ -120,18 +376,18 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                     </h2>
 
                     <p class="mt-3 font-display text-2xl font-bold">
-                        102
+                        <?= number_format($report['summary']['units_rented'], 0, ',', '.') ?>
                     </p>
                 </article>
 
                 <article class="min-w-0 rounded-xl border
                                 border-slate-200 bg-white p-5">
                     <h2 class="text-sm text-slate-500">
-                        Extensions
+                        Approved Extensions
                     </h2>
 
                     <p class="mt-3 font-display text-2xl font-bold">
-                        19
+                        <?= number_format($report['summary']['extensions'], 0, ',', '.') ?>
                     </p>
                 </article>
             </section>
@@ -153,14 +409,14 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                 </h2>
 
                 <p class="mt-1 text-sm text-slate-500">
-                    Monthly confirmed receipts.
+                    <?= $report['granularity'] === 'daily' ? 'Daily confirmed receipts' : 'Monthly confirmed receipts' ?>
                 </p>
 
                 <div class="relative mt-5 h-72 w-full">
                     <canvas id="revenue-chart"
                             role="img"
-                            aria-label="Monthly revenue preview">
-                        Sample monthly receipts from June to November.
+                            aria-label="Confirmed receipts over the selected period">
+                        Revenue chart for the selected period.
                     </canvas>
                 </div>
             </section>
@@ -184,7 +440,8 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                         <canvas id="console-chart"
                                 role="img"
                                 aria-label="PS3 and PS4 rental comparison">
-                            PS3: 38 rentals. PS4: 64 rentals.
+                            PS3: <?= $report['consoles']['values'][0] ?> rentals. 
+                            PS4: <?= $report['consoles']['values'][1] ?> rentals.
                         </canvas>
                     </div>
                 </section>
@@ -205,12 +462,26 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                         <canvas id="payment-chart"
                                 role="img"
                                 aria-label="Cash and QRIS payment distribution">
-                            QRIS: 68 percent. Cash: 32 percent.
+                            QRIS: <?= report_rupiah($report['payments']['values'][0]) ?>. 
+                            Cash: <?= report_rupiah($report['payments']['values'][1]) ?>.
                         </canvas>
                     </div>
                 </section>
 
             </div>
+
+    <script type="application/json" id="report-data">
+        <?= json_encode(
+            $report,
+            JSON_HEX_TAG
+            | JSON_HEX_AMP
+            | JSON_HEX_APOS
+            | JSON_HEX_QUOT
+            | JSON_THROW_ON_ERROR
+        ) ?>
+</script>
+
+<?php endif; ?>
 
         </main>
     </div>

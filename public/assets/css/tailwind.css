@@ -758,6 +758,9 @@
   .items-center {
     align-items: center;
   }
+  .items-end {
+    align-items: flex-end;
+  }
   .items-start {
     align-items: flex-start;
   }
@@ -893,6 +896,9 @@
   }
   .border-indigo-500 {
     border-color: var(--color-indigo-500);
+  }
+  .border-red-200 {
+    border-color: var(--color-red-200);
   }
   .border-red-600 {
     border-color: var(--color-red-600);
@@ -1786,6 +1792,9 @@
     }
   }
   @media (width < 40rem) {
+    .max-sm\:w-full {
+      width: 100%;
+    }
     .max-sm\:py-18 {
       padding-block: calc(var(--spacing) * 18);
     }
@@ -1828,8 +1837,17 @@
     .sm\:mt-15 {
       margin-top: calc(var(--spacing) * 15);
     }
+    .sm\:w-44 {
+      width: calc(var(--spacing) * 44);
+    }
+    .sm\:w-48 {
+      width: calc(var(--spacing) * 48);
+    }
     .sm\:w-52 {
       width: calc(var(--spacing) * 52);
+    }
+    .sm\:w-auto {
+      width: auto;
     }
     .sm\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
