@@ -98,26 +98,30 @@ $statusNote = match ($status) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="/assets/css/receipt.css">
+    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
     <title>Receipt <?= receiptEscape($code) ?> - NovaPS</title>
 </head>
-<body>
+<body class="receipt-page bg-slate-100 px-4 py-8
+             font-[Arial,sans-serif] text-slate-900
+             print:bg-white print:p-0">
 
-<main class="receipt">
-    <header class="brand">
-        <h1>NovaPS</h1>
-        <p>PLAYSTATION RENTAL</p>
-        <p>ORDER RECEIPT</p>
+<main class="receipt mx-auto max-w-107.5
+             rounded-[14px] bg-white p-7.5
+             shadow-[0_8px_28px_rgba(0,0,0,.07)]">
+    <header class="text-center">
+        <h1 class="m-0 text-3xl font-bold text-indigo-600">NovaPS</h1>
+        <p class="my-1.25 text-xs text-slate-500">PLAYSTATION RENTAL</p>
+        <p class="my-1.25 text-xs text-slate-500">ORDER RECEIPT</p>
     </header>
 
-    <div class="line"></div>
+    <div class="receipt-divider"></div>
 
-    <div class="row">
+    <div class="receipt-row">
         <span>Booking Code</span>
         <strong><?= receiptEscape($code) ?></strong>
     </div>
 
-    <div class="row">
+    <div class="receipt-row">
         <span>Order Date</span>
 
         <span>
@@ -125,7 +129,7 @@ $statusNote = match ($status) {
         </span>
     </div>
 
-    <div class="row">
+    <div class="receipt-row">
         <span>Booking Type</span>
 
         <span>
@@ -133,7 +137,7 @@ $statusNote = match ($status) {
         </span>
     </div>
 
-    <div class="row">
+    <div class="receipt-row">
         <span>Delivery Schedule</span>
 
         <span>
@@ -141,25 +145,25 @@ $statusNote = match ($status) {
         </span>
     </div>
 
-    <div class="row">
+    <div class="receipt-row">
         <span>Customer</span>
         <span>
             <?= receiptEscape($booking['customer']['full_name']) ?>
         </span>
     </div>
 
-    <div class="row">
+    <div class="receipt-row">
         <span>Payment Method</span>
         <strong><?= receiptEscape($method) ?></strong>
     </div>
 
-    <div class="line"></div>
+    <div class="receipt-divider"></div>
 
     <strong>Rental Details</strong>
 
     <?php foreach ($booking['items'] as $item): ?>
-        <div class="item">
-            <div class="row">
+        <div class="my-3.5 text-[13px]">
+            <div class="receipt-row">
                 <strong>
                     <?= receiptEscape($item['device_name']) ?>
                 </strong>
@@ -168,7 +172,7 @@ $statusNote = match ($status) {
                 </strong>
             </div>
 
-            <div class="item-details">
+            <div class="mt-1.25 text-slate-500">
                 <?= (int) $item['duration_days'] ?> day(s)
                 ×
                 <?= receiptMoney((float) $item['price_per_day']) ?>
@@ -176,38 +180,35 @@ $statusNote = match ($status) {
         </div>
     <?php endforeach; ?>
 
-    <div class="line"></div>
+    <div class="receipt-divider"></div>
 
-    <div class="row total">
+    <div class="receipt-row text-lg font-bold">
         <span>TOTAL</span>
         <strong>
             <?= receiptMoney((float) $booking['total_cost']) ?>
         </strong>
     </div>
 
-    <div class="line"></div>
+    <div class="receipt-divider"></div>
 
-    <div class="status">
-        <strong><?= receiptEscape($statusLabel) ?></strong>
+    <div class="rounded-lg bg-slate-50 p-3 text-center text-[13px]">
+        <strong class="mb-1.25 block"><?= receiptEscape($statusLabel) ?></strong>
         <?= receiptEscape($statusNote) ?>
     </div>
 
-    <p class="note">
+    <p class="my-3 text-center text-xs leading-[1.6] text-slate-500">
         Thank you for choosing NovaPS!
         <br>
         Keep this receipt for your rental records.
     </p>
 </main>
 
-<div class="actions">
-    <a
-        class="back-button"
+<div class="mx-auto my-5 flex max-w-107.5 justify-center gap-3 print:hidden">
+    <a class="receipt-action bg-white text-slate-700 hover:bg-slate-50"
         href="/pages/order-detail.php?order=<?= rawurlencode($code) ?>">
         Back to Order
     </a>
-
-    <button
-        class="print-button"
+    <button class="receipt-action bg-indigo-600 text-white hover:bg-indigo-700"
         type="button"
         onclick="window.print()">
         Print Receipt

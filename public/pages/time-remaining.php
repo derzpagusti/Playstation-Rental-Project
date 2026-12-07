@@ -248,7 +248,7 @@ $tabs = [
                             <?= rental_escape($rental['device_name']) ?>
                         </p>
 
-                        <p class="text-[13px] break-words text-slate-500">
+                        <p class="text-[13px] wrap-break-word text-slate-500">
                             <?= rental_escape($rental['category']) ?>
                             (<?= $rental['duration_days'] ?> day(s))
                             · <?= rental_escape($rental['address']) ?>
@@ -605,7 +605,7 @@ $tabs = [
 
     <div
         id="empty-state"
-        class="flex flex-col items-center gap-4 pt-[100px] text-center"
+        class="flex flex-col items-center gap-4 pt-25 text-center"
         <?= count($rentals) > 0 ? 'hidden' : '' ?>
     >
         <p
@@ -626,7 +626,7 @@ $tabs = [
             href="<?= $hasAnyOrders
                 ? '/pages/order-status.php'
                 : '/pages/order-form.php' ?>"
-            class="btn btn-indigo px-[25px] font-semibold"
+            class="btn btn-indigo px-6.25 font-semibold"
         >
             <?= $hasAnyOrders ? 'Order Status' : 'Order Now' ?>
         </a>

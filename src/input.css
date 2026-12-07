@@ -1841,6 +1841,42 @@
     #rental-list > [hidden] {
         display: none !important;
     }
+
+
+    /* ========================================
+    Customer - Order Receipt
+    ======================================== */
+
+    .receipt-divider {
+        @apply my-4.5 border-t
+            border-dashed border-slate-400
+            print:my-3;
+    }
+
+    .receipt-row {
+        @apply my-2.25 flex justify-between
+            gap-4 text-[13px];
+    }
+
+    .receipt-row span:first-child {
+        @apply text-slate-500;
+    }
+
+    .receipt-row strong,
+    .receipt-row span:last-child {
+        @apply min-w-0 wrap-anywhere text-right;
+    }
+
+    .receipt-action {
+        @apply flex-1 cursor-pointer
+            rounded-lg border-0 p-3
+            text-center text-sm font-semibold
+            no-underline
+            transition-colors duration-150
+            focus-visible:outline-2
+            focus-visible:outline-offset-2
+            focus-visible:outline-indigo-500;
+    }
 }
 
 /* Delivery Map - Leaflet */
@@ -1851,6 +1887,28 @@
 
 #delivery-map .leaflet-control-attribution {
     @apply text-[10px];
+}
+
+
+/* ========================================
+   Receipt - Print Layout
+   ======================================== */
+
+@page novaps-receipt {
+    margin: 8mm;
+}
+
+@media print {
+    .receipt-page {
+        page: novaps-receipt;
+    }
+
+    .receipt-page .receipt {
+        max-width: 76mm;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
