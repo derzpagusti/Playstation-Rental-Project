@@ -73,20 +73,36 @@ if (!$staff || $staff['role'] !== $auth['role']) {
             </div>
 
             <section class="users-panel">
-                <input
-                    id="search-users"
-                    class="users-input"
-                    type="search"
-                    maxlength="100"
-                    aria-label="Search customers"
-                    placeholder="Search name, email or WhatsApp...">
+                <div class="users-toolbar">
 
-                <p id="users-message"
-                   class="users-muted"
-                   role="status"
-                   aria-live="polite">
-                    Loading customers...
-                </p>
+                    <input
+                        id="search-users"
+                        class="users-input"
+                        type="search"
+                        maxlength="100"
+                        aria-label="Search customers"
+                        placeholder="Search name, email or WhatsApp..."
+                    >
+
+                    <select
+                        id="identity-filter"
+                        class="field-input max-w-50"
+                        aria-label="Filter identity status"
+                    >
+                        <option value="">All Identities</option>
+                        <option value="Pending">Pending Verification</option>
+                        <option value="Verified">Verified</option>
+                        <option value="Rejected">Rejected</option>
+                        <option value="Missing">Not Uploaded</option>
+                    </select>
+
+                </div>
+                    <p id="users-message"
+                    class="users-muted"
+                    role="status"
+                    aria-live="polite">
+                        Loading customers...
+                    </p>
 
                 <div class="users-table-wrap">
                     <table class="users-table">
@@ -140,7 +156,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
          aria-labelledby="userModalTitle"
          hidden>
 
-        <div class="users-dialog">
+        <div class="users-dialog max-h-[90dvh] overflow-y-auto">
             <div class="users-toolbar">
                 <h2 id="userModalTitle"
                     class="font-display text-xl font-bold">
@@ -156,6 +172,129 @@ if (!$staff || $staff['role'] !== $auth['role']) {
             </div>
 
             <dl id="user-detail" class="users-detail"></dl>
+
+                <section class="mt-6 border-t border-slate-200 pt-5">
+
+                    <h3 class="mb-3 text-base font-semibold">
+                        Identity Document
+                    </h3>
+
+                    <p
+                        id="identity-document-message"
+                        class="users-muted mb-3"
+                        role="status"
+                        aria-live="polite"
+                    ></p>
+
+                    <img
+                        id="identity-preview"
+                        class="mx-auto max-h-96 w-full rounded-lg border border-slate-200 bg-slate-50 object-contain"
+                        alt="Customer identity document"
+                        hidden
+                    >
+
+                    <div
+                        id="identity-review-actions"
+                        class="mt-4 space-y-4"
+                        hidden
+                    >
+
+                        <label class="flex cursor-pointer items-start gap-3 text-sm">
+
+                            <input
+                                id="identity-confirmed"
+                                type="checkbox"
+                                class="mt-0.5 size-4 accent-indigo-600"
+                            >
+
+                            <span>
+                                Saya sudah memeriksa dokumen dan
+                                kesesuaian identitas customer.
+                            </span>
+
+                        </label>
+
+                        <div class="flex flex-wrap justify-end gap-2">
+
+                            <button
+                                id="reject-identity"
+                                type="button"
+                                class="users-btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                                disabled
+                            >
+                                Reject Identity
+                            </button>
+
+                            <button
+                                id="approve-identity"
+                                type="button"
+                                class="users-btn"
+                                disabled
+                            >
+                                Verify Identity
+                            </button>
+
+                        </div>
+
+                        <div
+                            id="identity-reject-form"
+                            class="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4"
+                            hidden
+                        >
+
+                            <label
+                                for="identity-reject-reason"
+                                class="block text-sm font-semibold text-red-800"
+                            >
+                                Rejection Reason
+                            </label>
+
+                            <textarea
+                                id="identity-reject-reason"
+                                class="w-full resize-y rounded-md border border-red-200 bg-white p-3 text-sm"
+                                rows="3"
+                                minlength="5"
+                                maxlength="255"
+                                placeholder="Explain why the identity document was rejected..."
+                            ></textarea>
+
+                            <p class="text-xs text-red-700">
+                                This reason will be displayed to the customer.
+                            </p>
+
+                            <div class="flex flex-wrap justify-end gap-2">
+
+                                <button
+                                    id="cancel-identity-reject"
+                                    class="users-btn users-btn-secondary"
+                                    type="button"
+                                >
+                                    Cancel
+                                </button>
+
+                                <button
+                                    id="confirm-identity-reject"
+                                    class="users-btn bg-red-600 text-white hover:bg-red-700"
+                                    type="button"
+                                    disabled
+                                >
+                                    Confirm Rejection
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <p
+                        id="identity-review-error"
+                        class="mt-3 text-sm text-red-600"
+                        role="alert"
+                        hidden
+                    ></p>
+
+                </section>
 
             <div class="users-toolbar mt-6">
                 <a id="user-orders-link"

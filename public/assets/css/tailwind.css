@@ -477,6 +477,10 @@
   .inline-flex {
     display: inline-flex;
   }
+  .size-4 {
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+  }
   .size-7\.5 {
     width: calc(var(--spacing) * 7.5);
     height: calc(var(--spacing) * 7.5);
@@ -550,6 +554,12 @@
   .max-h-85 {
     max-height: calc(var(--spacing) * 85);
   }
+  .max-h-96 {
+    max-height: calc(var(--spacing) * 96);
+  }
+  .max-h-\[90dvh\] {
+    max-height: 90dvh;
+  }
   .max-h-\[92vh\] {
     max-height: 92vh;
   }
@@ -606,6 +616,9 @@
   }
   .w-full {
     width: 100%;
+  }
+  .max-w-50 {
+    max-width: calc(var(--spacing) * 50);
   }
   .max-w-60 {
     max-width: calc(var(--spacing) * 60);
@@ -798,6 +811,16 @@
   }
   .gap-10 {
     gap: calc(var(--spacing) * 10);
+  }
+  :where(.space-y-3 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  :where(.space-y-4 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 4) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 4) * calc(1 - var(--tw-space-y-reverse)));
   }
   .gap-x-4 {
     column-gap: calc(var(--spacing) * 4);
@@ -1366,6 +1389,9 @@
   .underline-offset-\[3px\] {
     text-underline-offset: 3px;
   }
+  .accent-indigo-600 {
+    accent-color: var(--color-indigo-600);
+  }
   .opacity-0 {
     opacity: 0%;
   }
@@ -1559,8 +1585,14 @@
     .hover\:bg-indigo-700:hover {
       background-color: var(--color-indigo-700);
     }
+    .hover\:bg-red-100:hover {
+      background-color: var(--color-red-100);
+    }
     .hover\:bg-red-600:hover {
       background-color: var(--color-red-600);
+    }
+    .hover\:bg-red-700:hover {
+      background-color: var(--color-red-700);
     }
     .hover\:bg-slate-50:hover {
       background-color: var(--color-slate-50);
@@ -6483,6 +6515,10 @@ body:has(.units-schedule-detail-modal[open]) {
     background-color: var(--color-amber-100);
     color: var(--color-amber-800);
   }
+  .users-rejected {
+    background-color: var(--color-red-100);
+    color: var(--color-red-800);
+  }
   .users-missing {
     background-color: var(--color-slate-100);
     color: var(--color-slate-600);
@@ -6513,6 +6549,10 @@ body:has(.units-schedule-detail-modal[open]) {
     font-size: var(--text-sm);
     line-height: var(--tw-leading, var(--text-sm--line-height));
     color: var(--color-slate-500);
+  }
+  #identity-review-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 50%;
   }
   .time-header {
     display: flex;
@@ -6878,6 +6918,11 @@ body:has(.units-schedule-detail-modal[open]) {
   inherits: false;
   initial-value: 1;
 }
+@property --tw-space-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
 @property --tw-border-style {
   syntax: "*";
   inherits: false;
@@ -7060,6 +7105,7 @@ body:has(.units-schedule-detail-modal[open]) {
       --tw-scale-x: 1;
       --tw-scale-y: 1;
       --tw-scale-z: 1;
+      --tw-space-y-reverse: 0;
       --tw-border-style: solid;
       --tw-leading: initial;
       --tw-font-weight: initial;
