@@ -1,0 +1,136 @@
+@layer components {
+  /* ========================================
+       Admin - Shared Layout
+       ======================================== */
+
+  .admin-topbar {
+    @apply flex h-17 items-center
+               justify-between gap-4
+               bg-slate-900 px-4
+               lg:px-12.5;
+  }
+
+  .admin-brand {
+    @apply inline-flex items-center
+               gap-2.5 whitespace-nowrap
+               font-display text-2xl
+               font-bold text-white
+               no-underline;
+  }
+
+  .admin-brand-icon {
+    @apply grid size-7.5 shrink-0
+               place-items-center
+               rounded-[7px] bg-cyan-400;
+  }
+
+  .admin-brand-accent {
+    @apply text-cyan-400;
+  }
+
+  /* Admin Account */
+
+  .admin-account {
+    @apply relative;
+  }
+
+  .admin-account-button {
+    @apply flex cursor-pointer items-center
+               gap-2 rounded-md
+               border border-slate-300
+               bg-transparent px-3.5 py-1.5
+               text-base text-white
+               hover:bg-white/8;
+  }
+
+  .admin-account-menu {
+    @apply invisible absolute
+               top-[calc(100%+10px)] right-0
+               z-40 min-w-40
+               rounded-lg bg-white p-1.5
+               opacity-0
+               shadow-[0_10px_25px_rgba(0,0,0,.15)];
+
+    transform: translateY(-6px);
+
+    transition:
+      opacity 150ms,
+      transform 150ms,
+      visibility 150ms;
+  }
+
+  .admin-account[data-open] .admin-account-menu {
+    @apply visible opacity-100;
+
+    transform: translateY(0);
+  }
+
+  .admin-account-menu a,
+  .admin-account-menu button {
+    @apply block w-full cursor-pointer
+               rounded-md border-0
+               bg-transparent px-3 py-2.25
+               text-left text-sm text-slate-800
+               no-underline
+               hover:bg-slate-100;
+  }
+
+  /* Admin Shell */
+
+  .admin-shell {
+    @apply grid grid-cols-1
+               min-h-[calc(100vh-68px)]
+               bg-slate-100
+               lg:grid-cols-[256px_minmax(0,1fr)];
+  }
+
+  .admin-sidebar {
+    @apply min-w-0 bg-slate-900;
+  }
+
+  .admin-nav {
+    @apply flex flex-row gap-1
+               overflow-x-auto p-3
+               lg:flex-col
+               lg:overflow-visible lg:p-6;
+  }
+
+  .admin-nav-link {
+    @apply block shrink-0
+               whitespace-nowrap rounded-md
+               px-4 py-2
+               font-sans text-base leading-6
+               font-normal text-slate-300
+               no-underline lg:w-full;
+
+    transition:
+      background-color 150ms,
+      color 150ms,
+      transform 150ms;
+  }
+
+  .admin-nav-link:not(.is-disabled):hover {
+    @apply bg-white/10 text-white;
+
+    transform: translateX(2px);
+  }
+
+  .admin-nav-link[aria-current="page"] {
+    @apply bg-indigo-500
+               font-semibold text-white;
+  }
+
+  .admin-nav-link[aria-current="page"]:hover {
+    @apply bg-indigo-500;
+
+    transform: none;
+  }
+
+  .admin-nav-link.is-disabled {
+    @apply cursor-default text-slate-500;
+  }
+
+  .admin-shell > main {
+    @apply min-w-0 p-4 lg:p-6;
+  }
+}

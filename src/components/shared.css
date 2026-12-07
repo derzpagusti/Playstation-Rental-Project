@@ -1,9 +1,10 @@
-.wrap {
-  @apply mx-auto w-full max-w-[1088px] px-6;
-}
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[1088px] px-6;
+  }
 
-.btn {
-  @apply inline-block cursor-pointer rounded-md
+  .btn {
+    @apply inline-block cursor-pointer rounded-md
                border border-transparent px-8 py-3
                text-center text-lg font-medium
                transition-all duration-150 ease-out
@@ -19,28 +20,28 @@
                disabled:hover:shadow-none
                disabled:hover:brightness-100
                disabled:active:scale-100;
-}
+  }
 
-.btn-cyan {
-  @apply bg-cyan-400 text-slate-900;
-}
+  .btn-cyan {
+    @apply bg-cyan-400 text-slate-900;
+  }
 
-.btn-outline {
-  @apply border-white text-white;
-}
+  .btn-outline {
+    @apply border-white text-white;
+  }
 
-.btn-indigo {
-  @apply bg-indigo-500 text-white;
-}
+  .btn-indigo {
+    @apply bg-indigo-500 text-white;
+  }
 
-.btn-ghost {
-  @apply border-slate-300 bg-white text-slate-800;
-}
+  .btn-ghost {
+    @apply border-slate-300 bg-white text-slate-800;
+  }
 
-/* Shared Back Button */
+  /* Shared Back Button */
 
-.novaps-back-button {
-  @apply mb-6 inline-flex min-h-10
+  .novaps-back-button {
+    @apply mb-6 inline-flex min-h-10
             items-center justify-center gap-2
             rounded-lg border border-slate-300
             bg-white px-3.5 py-2.25
@@ -56,31 +57,31 @@
             focus-visible:outline-offset-3
             focus-visible:outline-indigo-300
             motion-reduce:transition-none;
-}
+  }
 
-.novaps-back-button svg {
-  @apply shrink-0 transition-transform
+  .novaps-back-button svg {
+    @apply shrink-0 transition-transform
             duration-150 ease-out
             motion-reduce:transition-none;
-}
+  }
 
-.novaps-back-button:hover svg {
-  @apply -translate-x-0.75
+  .novaps-back-button:hover svg {
+    @apply -translate-x-0.75
             motion-reduce:translate-x-0;
-}
+  }
 
-/* Shared Password Visibility Toggle */
+  /* Shared Password Visibility Toggle */
 
-.password-input-wrapper {
-  @apply relative w-full;
-}
+  .password-input-wrapper {
+    @apply relative w-full;
+  }
 
-.password-input-wrapper > input {
-  @apply w-full pr-10!;
-}
+  .password-input-wrapper > input {
+    @apply w-full pr-10!;
+  }
 
-.password-toggle {
-  @apply absolute top-1/2 right-2
+  .password-toggle {
+    @apply absolute top-1/2 right-2
             flex size-7 -translate-y-1/2
             cursor-pointer items-center
             justify-center border-0
@@ -91,10 +92,10 @@
             focus-visible:outline-2
             focus-visible:outline-offset-0
             focus-visible:outline-indigo-500;
-}
+  }
 
-.icon-btn {
-  @apply grid size-10 cursor-pointer
+  .icon-btn {
+    @apply grid size-10 cursor-pointer
             place-items-center rounded-lg
             border border-transparent
             bg-transparent text-white
@@ -106,10 +107,10 @@
             focus-visible:outline-offset-2
             focus-visible:outline-cyan-400
             active:scale-90;
-}
+  }
 
-.tooltip {
-  @apply pointer-events-none invisible
+  .tooltip {
+    @apply pointer-events-none invisible
             absolute top-[calc(100%+8px)]
             left-1/2 z-20 w-max max-w-55
             -translate-x-1/2 -translate-y-1
@@ -123,10 +124,10 @@
             group-has-focus-visible/tip:visible
             group-has-focus-visible/tip:translate-y-0
             group-has-focus-visible/tip:opacity-100;
-}
+  }
 
-.field-input {
-  @apply h-10.5 w-full rounded-lg
+  .field-input {
+    @apply h-10.5 w-full rounded-lg
            border border-slate-300
            bg-white px-2.5
            text-sm text-slate-800
@@ -147,14 +148,14 @@
            disabled:bg-slate-50
            disabled:text-slate-600
            group-data-invalid/field:border-red-600;
-}
+  }
 
-/* ========================================
+  /* ========================================
     Order Status - Navigation Tabs
     ======================================== */
 
-.tab {
-  @apply cursor-pointer whitespace-nowrap
+  .tab {
+    @apply cursor-pointer whitespace-nowrap
             border-b-2 border-transparent
             px-3 pt-1 pb-2
             text-base text-slate-500
@@ -167,4 +168,5 @@
             focus-visible:outline-2
             focus-visible:outline-offset-2
             focus-visible:outline-blue-600;
+  }
 }
