@@ -110,10 +110,7 @@
     for (const request of requests) {
       const row = document.createElement("div");
 
-      row.style.cssText =
-        "display:flex;justify-content:space-between;" +
-        "align-items:center;gap:12px;padding:14px;" +
-        "border:1px solid #e2e8f0;border-radius:8px";
+      row.className = "admin-extension-row";
 
       const info = document.createElement("div");
       const name = document.createElement("strong");

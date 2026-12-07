@@ -52,9 +52,7 @@ $esc = static fn(string $value): string =>
         <link rel="preconnect"href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-        <link rel="stylesheet" href="/assets/css/admin-time-remaining.css">
-        <link rel="stylesheet" href="/assets/css/time-remaining-admin-ssr.css">
-        <link rel="stylesheet" href="<?= asset('/assets/css/admin-layout.css') ?>">
+        <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
         <meta name="admin-csrf" content="<?= $esc($_SESSION['admin_csrf']) ?>">
 
         <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
@@ -182,7 +180,7 @@ $esc = static fn(string $value): string =>
                 Loading rentals...
             </p>
 
-            <p class="time-note" style="margin-top:16px">
+            <p class="time-note mt-4">
                 Late fees are charged at Rp10.000 per hour, rounded up.
             </p>
         </section>
@@ -261,15 +259,15 @@ $esc = static fn(string $value): string =>
         </label>
 
         <textarea id="return-condition"
-                  class="time-input"
+                  class="time-input w-full resize-y"
                   maxlength="100"
                   rows="3"
-                  style="width:100%;resize:vertical"
-                  placeholder="Contoh: Perangkat dalam kondisi baik"></textarea>
+                  placeholder="Contoh: Perangkat dalam kondisi baik">
+        </textarea>
 
         <p id="return-error"
            role="alert"
-           style="color:#b91c1c;margin-top:8px"></p>
+           class="mt-2 text-red-700"></p>
 
         <div class="time-modal-actions">
             <button id="return-cancel"
@@ -390,7 +388,7 @@ $esc = static fn(string $value): string =>
      aria-labelledby="extension-modal-title"
      hidden>
 
-    <div class="time-dialog" style="width:min(100%,680px)">
+    <div class="time-dialog max-w-170">
         <div class="time-header">
             <h2 id="extension-modal-title"
                 class="font-display text-xl font-bold">
@@ -408,13 +406,11 @@ $esc = static fn(string $value): string =>
            class="time-note"
            role="status"></p>
 
-        <div id="extension-list"
-             style="display:grid;gap:12px;margin-top:16px">
+        <div id="extension-list" class="mt-4 grid gap-3">
         </div>
 
         <section id="extension-review" hidden>
-            <h3 class="font-display text-lg font-bold"
-                style="margin-top:18px">
+            <h3 class="mt-4.5 font-display text-lg font-bold">
                 Review Extension
             </h3>
 
@@ -423,19 +419,15 @@ $esc = static fn(string $value): string =>
 
             <img id="extension-proof"
                  alt="Extension payment proof"
-                 style="max-height:340px;max-width:100%;
-                        display:block;margin:12px auto">
+                 class="mx-auto my-3 block max-h-85 max-w-full">
 
-            <label style="display:flex;align-items:center;gap:8px">
+            <label class="flex items-center gap-2">
                 <input id="extension-confirm-payment"
                        type="checkbox">
                 I have verified the payment.
             </label>
 
-            <p id="extension-error"
-               role="alert"
-               style="color:#b91c1c;margin-top:8px">
-            </p>
+            <p id="extension-error" role="alert" class="mt-2 text-red-700"></p>
 
             <div class="time-modal-actions">
                 <button id="extension-reject"
