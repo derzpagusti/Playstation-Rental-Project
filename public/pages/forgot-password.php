@@ -139,7 +139,6 @@ function esc(string $value): string
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
-    <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
 
     <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
 

@@ -57,6 +57,64 @@
     .btn-ghost {
         @apply border-slate-300 bg-white text-slate-800;
     }
+
+    /* Shared Back Button */
+
+    .novaps-back-button {
+        @apply mb-6 inline-flex min-h-10
+            items-center justify-center gap-2
+            rounded-lg border border-slate-300
+            bg-white px-3.5 py-2.25
+            text-sm font-medium leading-[1.4]
+            text-slate-600 no-underline
+            transition-[background-color,border-color,color]
+            duration-150 ease-out
+            hover:border-indigo-300
+            hover:bg-indigo-50
+            hover:text-indigo-600
+            active:bg-indigo-100
+            focus-visible:outline-3
+            focus-visible:outline-offset-3
+            focus-visible:outline-indigo-300
+            motion-reduce:transition-none;
+    }
+
+    .novaps-back-button svg {
+        @apply shrink-0 transition-transform
+            duration-150 ease-out
+            motion-reduce:transition-none;
+    }
+
+    .novaps-back-button:hover svg {
+        @apply -translate-x-0.75
+            motion-reduce:translate-x-0;
+    }
+
+
+    /* Shared Password Visibility Toggle */
+
+    .password-input-wrapper {
+        @apply relative w-full;
+    }
+
+    .password-input-wrapper > input {
+        @apply w-full pr-10!;
+    }
+
+    .password-toggle {
+        @apply absolute top-1/2 right-2
+            flex size-7 -translate-y-1/2
+            cursor-pointer items-center
+            justify-center border-0
+            bg-transparent text-slate-500
+            transition-colors duration-150
+            hover:bg-transparent
+            hover:text-indigo-600
+            focus-visible:outline-2
+            focus-visible:outline-offset-0
+            focus-visible:outline-indigo-500;
+    }
+
     .icon-btn {
         @apply grid size-10 cursor-pointer
             place-items-center rounded-lg
@@ -1243,19 +1301,6 @@
     }
 
 
-    /* Leaflet Overrides */
-
-    .novaps-order-page #delivery-map {
-        font-family: var(--font-sans);
-        background-color: var(--color-slate-200);
-    }
-
-    .novaps-order-page
-    #delivery-map .leaflet-control-attribution {
-        font-size: 10px;
-    }
-
-
     /* ========================================
     Order Detail - Progress Timeline
     ======================================== */
@@ -1879,14 +1924,16 @@
     }
 }
 
-/* Delivery Map - Leaflet */
+/* Delivery Map - Leaflet Overrides */
 
-#delivery-map {
+.novaps-order-page #delivery-map {
     font-family: var(--font-sans);
+    background-color: var(--color-slate-200);
 }
 
+.novaps-order-page
 #delivery-map .leaflet-control-attribution {
-    @apply text-[10px];
+    font-size: 10px;
 }
 
 

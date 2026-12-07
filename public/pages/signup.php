@@ -23,8 +23,6 @@ $authPage = 'signup';
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>" />
-    <link rel="stylesheet" href="/assets/css/password-toggle.css">
-    <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
     <script src="/assets/js/shared/session.js"></script>
     <script src="<?= asset('/assets/js/shared/validation.js') ?>" defer></script>
     <script src="/assets/js/shared/image.js" defer></script>
@@ -35,7 +33,7 @@ $authPage = 'signup';
 
   <?php require __DIR__ . '/../../app/partials/auth-navbar.php'; ?>
   
-    <main class="mx-auto mb-16 mt-6 w-[calc(100%-24px)] min-[641px]:mt-[60px] min-[641px]:w-[calc(100%-32px)] max-w-[720px]">
+    <main class="mx-auto mb-16 mt-6 w-[calc(100%-24px)] min-[641px]:mt-15 min-[641px]:w-[calc(100%-32px)] max-w-180">
 
       <?php require __DIR__ . '/../../app/partials/back-button.php'; ?>
 
@@ -48,7 +46,7 @@ $authPage = 'signup';
         <p class="mb-3.5 mt-1.5 text-center leading-tight">
           Create your new account
         </p>
-        <form id="signup-form" class="grid grid-cols-1 gap-x-6 gap-y-4 min-[641px]:grid-cols-2 min-[641px]:gap-y-[18px]" method="post" enctype="multipart/form-data" novalidate>
+        <form id="signup-form" class="grid grid-cols-1 gap-x-6 gap-y-4 min-[641px]:grid-cols-2 min-[641px]:gap-y-4.5" method="post" enctype="multipart/form-data" novalidate>
           <div data-field class="group/field min-w-0">
             <label for="fullname" class="mb-1.5 block text-base font-medium"
               >Full Name</label
@@ -62,7 +60,7 @@ $authPage = 'signup';
               class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
                     focus:outline-none focus:ring-[3px]
                     focus:ring-indigo-500/20
-                    group-data-[invalid]/field:border-red-600"
+                    group-data-invalid/field:border-red-600"
             />
             <p
               data-error
@@ -83,7 +81,7 @@ $authPage = 'signup';
               class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
                       focus:outline-none focus:ring-[3px]
                       focus:ring-indigo-500/20
-                      group-data-[invalid]/field:border-red-600"
+                      group-data-invalid/field:border-red-600"
             />
             <p
               data-error
@@ -102,7 +100,7 @@ $authPage = 'signup';
               class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
                     focus:outline-none focus:ring-[3px]
                     focus:ring-indigo-500/20
-                    group-data-[invalid]/field:border-red-600"
+                    group-data-invalid/field:border-red-600"
             />
             <p
               data-error
@@ -126,7 +124,7 @@ $authPage = 'signup';
                 class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
                       focus:outline-none focus:ring-[3px]
                       focus:ring-indigo-500/20
-                      group-data-[invalid]/field:border-red-600"
+                      group-data-invalid/field:border-red-600"
               >
                 <option value="">Select identity type</option>
                 <option value="KTP">KTP</option>
@@ -154,7 +152,7 @@ $authPage = 'signup';
               <label
                 for="idcard"
                 data-upload
-                class="group/upload relative grid h-[130px]
+                class="group/upload relative grid h-32.5
                       cursor-pointer place-items-center overflow-hidden
                       rounded-[10px] border-[1.5px] border-dashed
                       border-slate-300 bg-slate-50 text-slate-400
@@ -163,7 +161,7 @@ $authPage = 'signup';
                       focus-within:border-indigo-500
                       focus-within:ring-[3px]
                       focus-within:ring-indigo-500/20
-                      group-data-[invalid]/field:border-red-600"
+                      group-data-invalid/field:border-red-600"
               >
                 <svg
                   data-upload-placeholder
@@ -225,7 +223,7 @@ $authPage = 'signup';
               class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
                     focus:outline-none focus:ring-[3px]
                     focus:ring-indigo-500/20
-                    group-data-[invalid]/field:border-red-600"
+                    group-data-invalid/field:border-red-600"
             />
             <p
               data-error
@@ -246,7 +244,7 @@ $authPage = 'signup';
               class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
                       focus:outline-none focus:ring-[3px]
                       focus:ring-indigo-500/20
-                      group-data-[invalid]/field:border-red-600"
+                      group-data-invalid/field:border-red-600"
             />
             <p class="mt-0.5 text-[10px] text-slate-400">
               Must have 8 characters &amp; number.
@@ -271,7 +269,7 @@ $authPage = 'signup';
               class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
                       focus:outline-none focus:ring-[3px]
                       focus:ring-indigo-500/20
-                      group-data-[invalid]/field:border-red-600"
+                      group-data-invalid/field:border-red-600"
             />
             <p
               data-error
@@ -298,7 +296,7 @@ $authPage = 'signup';
                   class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
                         focus:outline-none focus:ring-[3px]
                         focus:ring-indigo-500/20
-                        group-data-[invalid]/field:border-red-600"
+                        group-data-invalid/field:border-red-600"
               />
 
               <p class="mt-0.5 text-[10px] text-slate-400">
@@ -331,7 +329,7 @@ $authPage = 'signup';
                   class="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm transition-all duration-150 hover:border-indigo-300 focus:border-indigo-500 focus:bg-white
                           focus:outline-none focus:ring-[3px]
                           focus:ring-indigo-500/20
-                          group-data-[invalid]/field:border-red-600"
+                          group-data-invalid/field:border-red-600"
               />
 
               <p

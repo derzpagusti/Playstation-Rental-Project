@@ -30,8 +30,6 @@ $authPage = 'login';
       rel="stylesheet"
     />
     <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>" />
-    <link rel="stylesheet" href="/assets/css/password-toggle.css">
-    <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
     <script src="/assets/js/shared/session.js"></script>
     <script src="/assets/js/shared/validation.js" defer></script>
     <script src="<?= asset('/assets/js/login.js') ?>" defer></script>
