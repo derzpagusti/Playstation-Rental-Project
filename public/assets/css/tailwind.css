@@ -282,6 +282,9 @@
   .inset-0 {
     inset: 0px;
   }
+  .top-12\.5 {
+    top: calc(var(--spacing) * 12.5);
+  }
   .top-\[50px\] {
     top: 50px;
   }
@@ -530,6 +533,12 @@
   .h-55 {
     height: calc(var(--spacing) * 55);
   }
+  .h-64 {
+    height: calc(var(--spacing) * 64);
+  }
+  .h-72 {
+    height: calc(var(--spacing) * 72);
+  }
   .h-85 {
     height: calc(var(--spacing) * 85);
   }
@@ -652,6 +661,9 @@
   }
   .min-w-0 {
     min-width: 0px;
+  }
+  .min-w-35 {
+    min-width: calc(var(--spacing) * 35);
   }
   .min-w-155 {
     min-width: calc(var(--spacing) * 155);
@@ -876,6 +888,9 @@
     --tw-border-style: dashed;
     border-style: dashed;
   }
+  .border-amber-200 {
+    border-color: var(--color-amber-200);
+  }
   .border-indigo-500 {
     border-color: var(--color-indigo-500);
   }
@@ -896,6 +911,9 @@
   }
   .border-white {
     border-color: var(--color-white);
+  }
+  .bg-amber-50 {
+    background-color: var(--color-amber-50);
   }
   .bg-amber-100 {
     background-color: var(--color-amber-100);
@@ -1034,6 +1052,9 @@
   }
   .py-1\.25 {
     padding-block: calc(var(--spacing) * 1.25);
+  }
+  .py-1\.75 {
+    padding-block: calc(var(--spacing) * 1.75);
   }
   .py-2 {
     padding-block: calc(var(--spacing) * 2);
@@ -1267,6 +1288,9 @@
   .text-amber-700 {
     color: var(--color-amber-700);
   }
+  .text-amber-800 {
+    color: var(--color-amber-800);
+  }
   .text-black {
     color: var(--color-black);
   }
@@ -1461,6 +1485,12 @@
   .group-data-invalid\/field\:border-red-600:is(:where(.group\/field)[data-invalid] *) {
     border-color: var(--color-red-600);
   }
+  .group-data-open\:visible:is(:where(.group)[data-open] *) {
+    visibility: visible;
+  }
+  .group-data-open\:hidden:is(:where(.group)[data-open] *) {
+    display: none;
+  }
   .group-data-open\:translate-y-0:is(:where(.group)[data-open] *) {
     --tw-translate-y: 0px;
     translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -1470,6 +1500,9 @@
     --tw-scale-y: 100%;
     --tw-scale-z: 100%;
     scale: var(--tw-scale-x) var(--tw-scale-y);
+  }
+  .group-data-open\:opacity-100:is(:where(.group)[data-open] *) {
+    opacity: 100%;
   }
   .group-data-\[open\]\:visible:is(:where(.group)[data-open] *) {
     visibility: visible;
@@ -1804,11 +1837,17 @@
     .sm\:flex-row {
       flex-direction: row;
     }
+    .sm\:gap-4\.5 {
+      gap: calc(var(--spacing) * 4.5);
+    }
     .sm\:gap-6 {
       gap: calc(var(--spacing) * 6);
     }
     .sm\:gap-\[18px\] {
       gap: 18px;
+    }
+    .sm\:px-4\.5 {
+      padding-inline: calc(var(--spacing) * 4.5);
     }
     .sm\:px-\[18px\] {
       padding-inline: 18px;
@@ -1847,6 +1886,9 @@
     }
   }
   @media (width >= 80rem) {
+    .xl\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .xl\:grid-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }

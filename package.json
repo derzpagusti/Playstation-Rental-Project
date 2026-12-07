@@ -24,6 +24,7 @@
   },
   "homepage": "https://github.com/derzpagusti/Playstation-Rental-Project#readme",
   "dependencies": {
+    "chart.js": "4.6.3",
     "sweetalert2": "^11.26.26"
   },
   "devDependencies": {

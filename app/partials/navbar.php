@@ -35,7 +35,7 @@
 <?php   $orderBlockedFlash = ($_SESSION['order_blocked_flash'] ?? false) == true; 
         unset($_SESSION['order_blocked_flash']);
 ?>
-<header class="h-[68px] bg-slate-900">
+<header class="h-17 bg-slate-900">
     <div class="wrap flex h-full items-center justify-between">
         <a
                 href="/index.php"
@@ -43,7 +43,7 @@
                 class="group flex items-center gap-2.5 font-display text-2xl font-bold text-white transition-transform duration-150 active:scale-95"
         >
           <span
-                  class="grid size-[30px] place-items-center rounded-[7px] bg-cyan-400 transition-transform duration-300 ease-[cubic-bezier(.3,1.6,.5,1)] group-hover:-rotate-[8deg] group-hover:scale-110"
+                  class="grid size-7.5 place-items-center rounded-[7px] bg-cyan-400 transition-transform duration-300 ease-[cubic-bezier(.3,1.6,.5,1)] group-hover:rotate-[-8deg] group-hover:scale-110"
           >
             <svg
                     width="20"
@@ -72,12 +72,12 @@
         >
             <a
                     href="/pages/signup.php"
-                    class="btn btn-outline rounded px-[18px] py-2 text-[15px] font-semibold"
+                    class="btn btn-outline rounded px-4.5 py-2 text-[15px] font-semibold"
             >Sign Up</a
             >
             <a
                     href="/pages/login.php"
-                    class="btn btn-cyan rounded px-[18px] py-2 text-[15px] font-semibold"
+                    class="btn btn-cyan rounded px-4.5 py-2 text-[15px] font-semibold"
             >Login</a
             >
         </nav>
@@ -85,7 +85,7 @@
 
         <!-- Logged in -->
         <nav
-                class="flex items-center gap-1.5 sm:gap-[18px]"
+                class="flex items-center gap-1.5 sm:gap-4.5"
                 aria-label="Account"
         >
             <div class="group/tip relative">
@@ -177,14 +177,14 @@
                 <span
                         id="tip-account"
                         role="tooltip"
-                        class="tooltip group-data-[open]:hidden"
+                        class="tooltip group-data-open:hidden"
                 ><span class="block text-sm font-medium">My Account</span
                 ><span class="block text-xs text-sky-200"
                 >View your account details</span
                 ></span
                 >
                 <div
-                        class="invisible absolute right-0 top-[50px] z-10 min-w-[140px] -translate-y-1.5 rounded-lg bg-white p-1.5 opacity-0 shadow-xl transition-all duration-200 group-data-[open]:visible group-data-[open]:translate-y-0 group-data-[open]:opacity-100"
+                        class="invisible absolute right-0 top-12.5 z-10 min-w-35 -translate-y-1.5 rounded-lg bg-white p-1.5 opacity-0 shadow-xl transition-all duration-200 group-data-open:visible group-data-open:translate-y-0 group-data-open:opacity-100"
                 >
                     <a
                             href="/pages/account.php"
@@ -204,7 +204,7 @@
             <a
                     href="/pages/order-form.php"
                     data-order
-                    class="btn btn-cyan px-3 py-[7px] text-[15px] sm:px-[18px] sm:text-lg"
+                    class="btn btn-cyan px-3 py-1.75 text-[15px] sm:px-4.5 sm:text-lg"
             >Order Now</a>
             <?php endif; ?>
         </nav>

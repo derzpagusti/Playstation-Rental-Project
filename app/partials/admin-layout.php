@@ -69,6 +69,7 @@ function render_admin_sidebar(string $active): void
         'time' => ['Time Remaining', '/admin/time-remaining.php'],
         'units' => ['Unit', '/admin/units.php'],
         'users' => ['Users', '/admin/users.php'],
+        'reports' => ['Reports', '/admin/reports.php'],
     ];
     ?>
     <aside class="admin-sidebar">
