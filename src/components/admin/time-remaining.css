@@ -146,70 +146,9 @@
     }
 
 
-        /* ========================================
-       Rental Action Buttons
-       ======================================== */
-
-    .time-btn,
-    .time-secondary {
-        @apply cursor-pointer rounded-md
-               px-3.5 py-2.25
-               font-sans text-sm
-               transition-all duration-150 ease-out
-               disabled:cursor-not-allowed;
-    }
-
-    .time-btn {
-        @apply border-0 bg-indigo-500
-               font-semibold text-white
-               disabled:opacity-55;
-    }
-
-    .time-secondary {
-        @apply border border-slate-300 bg-white;
-    }
-
-    .time-btn:not(:disabled):hover {
-        @apply -translate-y-0.5 bg-indigo-600
-               shadow-[0_5px_12px_rgba(99,102,241,.25)];
-    }
-
-    .time-secondary:not(:disabled):hover {
-        @apply -translate-y-0.5
-               border-slate-400 bg-slate-100
-               shadow-[0_4px_10px_rgba(15,23,42,.08)];
-    }
-
-    .time-btn:not(:disabled):active,
-    .time-secondary:not(:disabled):active {
-        @apply scale-98;
-    }
-
-    .time-btn:disabled,
-    .time-secondary:disabled {
-        @apply translate-y-0 scale-100 shadow-none;
-    }
-
-        /* ========================================
-       Rental Management Modals
-       ======================================== */
-
-    .time-modal {
-        @apply fixed inset-0 z-60
-               grid place-items-center
-               bg-slate-950/65 p-4;
-    }
-
-    .time-modal[hidden] {
-        display: none !important;
-    }
-
-    .time-dialog {
-        @apply w-full max-w-130
-               max-h-[90vh] overflow-auto
-               rounded-xl bg-white p-6;
-    }
-
+    /* ========================================
+    Rental Management Modals
+    ======================================== */
     .time-detail {
         @apply my-4.5 grid gap-2.5
                grid-cols-[130px_minmax(0,1fr)]
@@ -256,19 +195,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-
-        .time-card,
-        .time-btn,
-        .time-secondary {
+        .time-card {
             transition: none;
         }
 
         .time-card:hover,
-        .time-card:active,
-        .time-btn:not(:disabled):hover,
-        .time-btn:not(:disabled):active,
-        .time-secondary:not(:disabled):hover,
-        .time-secondary:not(:disabled):active {
+        .time-card:active {
             translate: none;
             scale: none;
         }

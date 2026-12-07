@@ -46,54 +46,7 @@
     @apply font-semibold text-slate-500;
   }
 
-  /* Users Buttons */
-
-  .users-btn {
-    @apply cursor-pointer rounded-md
-               border-0 bg-indigo-500
-               px-3.5 py-2.25
-               font-sans text-sm
-               font-semibold text-white
-               disabled:cursor-not-allowed
-               disabled:opacity-50;
-
-    transition:
-      transform 150ms ease,
-      background-color 150ms ease,
-      border-color 150ms ease,
-      box-shadow 150ms ease,
-      color 150ms ease;
-  }
-
-  .users-btn-secondary {
-    @apply border border-slate-300
-               bg-white text-slate-700;
-  }
-
-  .users-btn:not(:disabled):not(.users-btn-secondary):hover {
-    @apply bg-indigo-600 text-white
-               shadow-[0_5px_12px_rgba(99,102,241,.25)];
-
-    transform: translateY(-2px);
-  }
-
-  .users-btn-secondary:not(:disabled):hover {
-    @apply border-slate-400 bg-slate-100
-               text-slate-800
-               shadow-[0_4px_10px_rgba(15,23,42,.08)];
-
-    transform: translateY(-2px);
-  }
-
-  .users-btn:not(:disabled):active {
-    transform: scale(0.98);
-  }
-
-  .users-btn:disabled {
-    transform: none;
-    box-shadow: none;
-  }
-
+  
   /* Identity Verification Status */
 
   .users-badge {
@@ -120,23 +73,6 @@
   }
 
   /* Customer Detail Modal */
-
-  .users-modal {
-    @apply fixed inset-0 z-60
-               grid place-items-center
-               bg-slate-950/60 p-4;
-  }
-
-  .users-modal[hidden] {
-    display: none !important;
-  }
-
-  .users-dialog {
-    @apply w-full max-w-130
-               max-h-[90vh] overflow-y-auto
-               rounded-xl bg-white p-6;
-  }
-
   .users-detail {
     @apply mt-5 grid gap-3 text-sm
                grid-cols-[145px_minmax(0,1fr)];
@@ -152,16 +88,5 @@
 
   .users-muted {
     @apply text-sm text-slate-500;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .users-btn {
-      transition: none;
-    }
-
-    .users-btn:not(:disabled):hover,
-    .users-btn:not(:disabled):active {
-      transform: none;
-    }
   }
 }

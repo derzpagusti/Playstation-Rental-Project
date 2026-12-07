@@ -134,63 +134,60 @@
     @apply min-w-0 p-4 lg:p-6;
   }
 
-
-    /* ========================================
+  /* ========================================
     Admin - Mini Action Buttons
     ======================================== */
 
   .btn-mini {
-      @apply border bg-white
+    @apply border bg-white
             px-2.5 py-0.5
             text-xs font-semibold;
   }
 
   .btn-mini-blue {
-      @apply border-blue-600 text-blue-600
+    @apply border-blue-600 text-blue-600
             focus-visible:outline-blue-600
             enabled:hover:bg-blue-600
             enabled:hover:text-white;
   }
 
   .btn-mini-green {
-      @apply border-green-600 text-green-700
+    @apply border-green-600 text-green-700
             focus-visible:outline-green-600
             enabled:hover:bg-green-600
             enabled:hover:text-white;
   }
 
   .btn-mini-red {
-      @apply border-red-600 text-red-600
+    @apply border-red-600 text-red-600
             focus-visible:outline-red-600
             enabled:hover:bg-red-600
             enabled:hover:text-white;
   }
 
-
   /* Admin Select Field */
 
   .admin-shell select.field-input:enabled {
-      @apply cursor-pointer appearance-auto
+    @apply cursor-pointer appearance-auto
             border-slate-300 bg-white
             text-slate-800
             hover:border-indigo-300
             focus:border-indigo-500;
   }
 
-
   /* ========================================
    Admin Dashboard - Statistics
    ======================================== */
 
   .admin-status-grid {
-      @apply grid gap-4
+    @apply grid gap-4
             grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]
             max-[480px]:grid-cols-2
             max-[480px]:gap-3;
   }
 
   .admin-status-grid > a {
-      @apply flex min-h-30 min-w-0
+    @apply flex min-h-30 min-w-0
             flex-col justify-between
             rounded-xl bg-white p-5
             transition-all duration-150
@@ -201,14 +198,139 @@
   }
 
   .admin-status-grid > a > p:first-child {
-      @apply wrap-break-word text-sm
+    @apply wrap-break-word text-sm
             leading-[1.45] text-slate-500;
   }
 
   .admin-status-grid > a > [data-value] {
-      @apply mt-3 font-display text-3xl
+    @apply mt-3 font-display text-3xl
             leading-[1.2] font-bold text-slate-800
             max-[480px]:text-[26px];
+  }
+
+  /* ========================================
+   Admin - Management Buttons
+   ======================================== */
+
+  .users-btn,
+  .time-btn,
+  .time-secondary {
+    @apply cursor-pointer rounded-md
+           px-3.5 py-2.25
+           font-sans text-sm
+           transition-all duration-150 ease-out
+           disabled:cursor-not-allowed;
+  }
+
+  .users-btn,
+  .time-btn {
+    @apply border-0 bg-indigo-500
+           font-semibold text-white;
+  }
+
+  .users-btn {
+    @apply disabled:opacity-50;
+  }
+
+  .time-btn {
+    @apply disabled:opacity-55;
+  }
+
+  .users-btn-secondary,
+  .time-secondary {
+    @apply border border-slate-300 bg-white;
+  }
+
+  .users-btn-secondary {
+    @apply text-slate-700;
+  }
+
+  .users-btn:not(:disabled):not(.users-btn-secondary):hover,
+  .time-btn:not(:disabled):hover {
+    @apply bg-indigo-600
+           shadow-[0_5px_12px_rgba(99,102,241,.25)];
+
+    transform: translateY(-2px);
+  }
+
+  .users-btn-secondary:not(:disabled):hover,
+  .time-secondary:not(:disabled):hover {
+    @apply border-slate-400 bg-slate-100
+           shadow-[0_4px_10px_rgba(15,23,42,.08)];
+
+    transform: translateY(-2px);
+  }
+
+  .users-btn-secondary:not(:disabled):hover {
+    @apply text-slate-800;
+  }
+
+  .users-btn:not(:disabled):active,
+  .time-btn:not(:disabled):active,
+  .time-secondary:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  .users-btn:disabled,
+  .time-btn:disabled,
+  .time-secondary:disabled {
+    transform: none;
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .users-btn,
+    .time-btn,
+    .time-secondary {
+      transition: none;
+    }
+
+    .users-btn:not(:disabled):hover,
+    .users-btn:not(:disabled):active,
+    .time-btn:not(:disabled):hover,
+    .time-btn:not(:disabled):active,
+    .time-secondary:not(:disabled):hover,
+    .time-secondary:not(:disabled):active {
+      transform: none;
+    }
+  }
+
+  /* ========================================
+   Admin - Shared Management Modals
+   ======================================== */
+
+  .users-modal,
+  .time-modal {
+    @apply fixed inset-0 z-60
+           grid place-items-center p-4;
+  }
+
+  .users-modal {
+    @apply bg-slate-950/60;
+  }
+
+  .time-modal {
+    @apply bg-slate-950/65;
+  }
+
+  .users-modal[hidden],
+  .time-modal[hidden] {
+    display: none !important;
+  }
+
+  .users-dialog,
+  .time-dialog {
+    @apply w-full max-w-130
+           max-h-[90vh] rounded-xl
+           bg-white p-6;
+  }
+
+  .users-dialog {
+    @apply overflow-y-auto;
+  }
+
+  .time-dialog {
+    @apply overflow-auto;
   }
 }
 
@@ -217,5 +339,5 @@
    ======================================== */
 
 .admin-delivery-map {
-    @apply z-0 h-65 w-full rounded-lg;
+  @apply z-0 h-65 w-full rounded-lg;
 }

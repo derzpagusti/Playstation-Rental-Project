@@ -1680,6 +1680,81 @@
             focus-visible:outline-offset-2
             focus-visible:outline-indigo-500;
   }
+
+  /* ========================================
+   Customer - Overdue Rental Modal
+   ======================================== */
+
+  .overdue-modal {
+    @apply invisible fixed inset-0
+           z-[9999] grid place-items-center
+           bg-slate-950/65 p-6 opacity-0
+           transition-[opacity,visibility]
+           duration-200;
+  }
+
+  .overdue-modal[data-open] {
+    @apply visible opacity-100;
+  }
+
+  .overdue-modal-card {
+    @apply w-full max-w-95
+           rounded-[14px] bg-white
+           px-7 pt-8 pb-7 text-center
+           shadow-[0_20px_60px_rgba(0,0,0,.25)];
+
+    transform: translateY(16px) scale(0.95);
+    transition: transform 250ms;
+  }
+
+  .overdue-modal[data-open] .overdue-modal-card {
+    transform: translateY(0) scale(1);
+  }
+
+  .overdue-modal-icon {
+    @apply mx-auto mb-3.5 grid size-14
+           place-items-center rounded-full
+           bg-red-100 text-red-600;
+  }
+
+  .overdue-modal-title {
+    @apply font-display text-2xl
+           font-bold text-slate-900;
+  }
+
+  .overdue-modal-description {
+    @apply mt-2 mb-6 text-[15px]
+           leading-[1.6] text-slate-500;
+  }
+
+  .overdue-modal-actions {
+    @apply flex gap-3;
+  }
+
+  .overdue-modal-actions > * {
+    @apply flex-1 cursor-pointer
+           rounded-lg px-2 py-3
+           text-center text-[15px]
+           font-semibold no-underline;
+  }
+
+  .overdue-modal-cancel {
+    @apply border border-slate-200
+           bg-slate-100 text-slate-700;
+  }
+
+  .overdue-modal-primary {
+    @apply border border-indigo-600
+           bg-indigo-600 text-white
+           hover:bg-indigo-700;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .overdue-modal,
+    .overdue-modal-card {
+      transition: none;
+    }
+  }
 }
 
 /* Delivery Map - Leaflet Overrides */

@@ -3,10 +3,7 @@
    ========================================= */
 
 .units-page {
-  display: grid;
-  gap: 20px;
-  min-width: 0;
-  color: #0f172a;
+  @apply grid min-w-0 gap-5 text-slate-900;
 }
 
 .units-page [hidden],
@@ -15,39 +12,26 @@
 }
 
 .units-title {
-  margin: 0;
-  font-family: Poppins, sans-serif;
-  font-size: 30px;
-  font-weight: 700;
+  @apply m-0 font-display text-3xl font-bold;
 }
 
 .units-heading {
-  margin: 0;
-  font-family: Poppins, sans-serif;
-  font-size: 18px;
-  font-weight: 600;
+  @apply m-0 font-display text-lg font-semibold;
 }
 
 .units-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
+  @apply flex flex-wrap items-center
+           justify-between gap-3;
 }
 
 .units-status {
-  color: #64748b;
-  font-size: 12px;
-  line-height: 1.6;
+  @apply text-xs leading-[1.6] text-slate-500;
 }
 
 .units-panel {
-  min-width: 0;
-  padding: 20px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  @apply min-w-0 rounded-xl
+           border border-slate-200
+           bg-white p-5;
 }
 
 /* =========================================
