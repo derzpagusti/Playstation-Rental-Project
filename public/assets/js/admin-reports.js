@@ -215,7 +215,7 @@
 
             return;
         }
-        
+
         new Chart($("console-chart"), {
             type: "bar",
 
@@ -337,6 +337,164 @@
             }
         });
     }
+
+    /* ========================================
+    Print / PDF Report
+    ======================================== */
+
+    $("print-report")?.addEventListener("click", () => {
+        window.print();
+    });
+
+    function resizeReportCharts(printing = false) {
+
+        if (typeof Chart === "undefined") {
+            return;
+        }
+
+        const canvasIds = [
+            "revenue-chart",
+            "console-chart",
+            "payment-chart"
+        ];
+
+        for (const id of canvasIds) {
+            const canvas = $(id);
+
+            if (!canvas) {
+                continue;
+            }
+
+            const chart = Chart.getChart(canvas);
+
+            if (!chart) {
+                continue;
+            }
+
+            if (printing) {
+                const container = canvas.parentElement;
+
+                chart.resize(
+                    container.clientWidth,
+                    container.clientHeight
+                );
+            } else {
+                chart.resize();
+            }
+
+            chart.update("none");
+        }
+    }
+
+    window.addEventListener("beforeprint", () => {
+        resizeReportCharts(true);
+    });
+
+    window.addEventListener("afterprint", () => {
+        resizeReportCharts();
+    });
+
+    /* ========================================
+    Export CSV Report
+    ======================================== */
+
+    function csvCell(value) {
+        const text = String(value ?? "");
+
+        return `"${text.replace(/"/g, '""')}"`;
+    }
+
+    $("export-csv")?.addEventListener("click", () => {
+
+        const dataElement = $("report-data");
+
+        if (!dataElement) {
+            return;
+        }
+
+        const report = JSON.parse(
+            dataElement.textContent
+        );
+
+        const rows = [
+            ["NovaPS Business Report"],
+
+            [
+                "Period",
+                report.period.start,
+                report.period.end
+            ],
+
+            [],
+
+            ["Summary", "Value"],
+
+            ["Total Receipts", report.summary.receipts],
+            ["Total Bookings", report.summary.bookings],
+            ["Units Rented", report.summary.units_rented],
+            ["Approved Extensions", report.summary.extensions],
+
+            [],
+
+            ["Revenue Overview", "Amount (IDR)"],
+
+            ...report.revenue.labels.map(
+                (label, index) => [
+                    label,
+                    report.revenue.values[index]
+                ]
+            ),
+
+            [],
+
+            ["Console", "Total Rentals"],
+
+            ...report.consoles.labels.map(
+                (label, index) => [
+                    label,
+                    report.consoles.values[index]
+                ]
+            ),
+
+            [],
+
+            ["Payment Method", "Amount (IDR)"],
+
+            ...report.payments.labels.map(
+                (label, index) => [
+                    label,
+                    report.payments.values[index]
+                ]
+            )
+        ];
+
+        const csv = rows.map(
+            row => row.map(csvCell).join(",")
+        ).join("\r\n");
+
+        const blob = new Blob(
+            ["\uFEFF", csv],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+
+        link.download =
+            `NovaPS-Report-${report.period.start}` +
+            `-to-${report.period.end}.csv`;
+
+        document.body.appendChild(link);
+
+        link.click();
+        link.remove();
+
+        setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 1000);
+    });
 
     try {
         initializeCharts();

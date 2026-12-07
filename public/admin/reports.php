@@ -152,6 +152,12 @@ if ($periodError === '') {
 
         $pdo->commit();
 
+        $report['period'] = [
+            'start' => $startDate->format('Y-m-d'),
+            'end' => $endDate->format('Y-m-d'),
+            'label' => $periodLabel
+        ];
+
     } catch (Throwable $e) {
 
         if ($pdo->inTransaction()) {
@@ -193,7 +199,7 @@ function report_rupiah(float $amount): string
     <script src="<?= asset('/assets/js/admin-reports.js') ?>" defer></script>
 </head>
 
-<body class="min-h-screen bg-slate-100 text-slate-800">
+<body class="reports-page min-h-screen bg-slate-100 text-slate-800">
 
     <?php render_admin_header((string) $staff['full_name']); ?>
 
@@ -203,8 +209,12 @@ function report_rupiah(float $amount): string
 
         <main>
 
-            <!-- Page Header -->
-            <header class="mb-5">
+        <!-- Page Header -->
+        <header class="mb-5 flex flex-wrap
+                    items-center justify-between gap-4
+                    print:hidden">
+
+            <div>
                 <h1 class="font-display text-[32px] font-bold">
                     Business Reports
                 </h1>
@@ -212,11 +222,68 @@ function report_rupiah(float $amount): string
                 <p class="mt-1 text-sm text-slate-500">
                     Overview of rental business performance.
                 </p>
-            </header>
+            </div>
+
+            <?php if ($report !== null): ?>
+                <div class="flex flex-wrap gap-2">
+
+                    <button
+                        id="export-csv"
+                        type="button"
+                        class="btn btn-ghost inline-flex h-10
+                            items-center justify-center
+                            gap-2 px-4 py-0 text-sm"
+                    >
+                        <svg width="18" height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true">
+
+                            <path d="M12 3v12"/>
+                            <path d="m7 10 5 5 5-5"/>
+                            <path d="M5 16v4h14v-4"/>
+                        </svg>
+
+                        Export CSV
+                    </button>
+
+                    <button
+                        id="print-report"
+                        type="button"
+                        class="btn btn-indigo inline-flex h-10
+                            items-center justify-center
+                            gap-2 px-4 py-0 text-sm"
+                    >
+                        <svg width="18" height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true">
+
+                            <path d="M6 9V3h12v6"/>
+                            <rect x="3" y="9"
+                                width="18" height="9" rx="2"/>
+                            <path d="M6 14h12v7H6z"/>
+                        </svg>
+
+                        Print / PDF
+                    </button>
+
+                </div>
+            <?php endif; ?>
+
+        </header>
 
             <!-- Report Period Filter -->
             <section class="mb-5 rounded-xl border
-                            border-slate-200 bg-white p-5">
+                            border-slate-200 bg-white p-5 print:hidden">
 
                 <form
                     id="report-filter"
@@ -301,8 +368,9 @@ function report_rupiah(float $amount): string
 
                     <button
                         type="submit"
-                        class="btn btn-indigo h-10
-                            px-5 text-sm font-semibold
+                        class="btn btn-indigo inline-flex h-10
+                            items-center justify-center
+                            px-5 py-0 text-sm font-semibold
                             max-sm:w-full"
                     >
                         Apply Filter
@@ -338,12 +406,48 @@ function report_rupiah(float $amount): string
                 <p class="mb-5 text-sm text-slate-500">
                     Receipts are based on confirmed payments, approved extensions and paid late fees.
                 </p>
+
+                <div class="hidden print:block">
+
+                <div class="flex items-center
+                            justify-between border-b
+                            border-slate-300 pb-3">
+
+                    <div>
+                        <h1 class="font-display text-2xl font-bold">
+                            Nova<span class="text-cyan-600">PS</span>
+                        </h1>
+
+                        <p class="text-sm text-slate-500">
+                            Rental Management System
+                        </p>
+                    </div>
+
+                    <span class="text-sm text-slate-500">
+                        Business Report
+                    </span>
+
+                </div>
+
+                <div class="my-4 text-center">
+
+                    <h2 class="font-display text-xl font-bold">
+                        Business Performance Report
+                    </h2>
+
+                    <p class="mt-1 text-sm text-slate-600">
+                        Period: <?= htmlspecialchars($periodLabel) ?>
+                    </p>
+
+                </div>
+
+            </div>
             
 
             <!-- Summary Cards -->
             <section
                 aria-label="Business summary"
-                class="grid grid-cols-2 gap-4 xl:grid-cols-4"
+                class="report-summary grid grid-cols-2 gap-4 xl:grid-cols-4"
             >
                 <article class="min-w-0 rounded-xl border
                                 border-slate-200 bg-white p-5">
@@ -401,7 +505,7 @@ function report_rupiah(float $amount): string
             </p>
 
             <!-- Revenue Chart -->
-            <section class="mt-5 min-w-0 rounded-xl border
+            <section class="report-panel mt-5 min-w-0 rounded-xl border
                             border-slate-200 bg-white p-5">
 
                 <h2 class="font-display text-lg font-semibold">
@@ -414,6 +518,7 @@ function report_rupiah(float $amount): string
 
                 <div class="relative mt-5 h-72 w-full">
                     <canvas id="revenue-chart"
+                            class="report-revenue-canvas"
                             role="img"
                             aria-label="Confirmed receipts over the selected period">
                         Revenue chart for the selected period.
@@ -422,10 +527,10 @@ function report_rupiah(float $amount): string
             </section>
 
             <!-- Secondary Charts -->
-            <div class="mt-5 grid gap-5 xl:grid-cols-2">
+            <div class="report-secondary-grid mt-5 grid gap-5 xl:grid-cols-2">
 
                 <!-- Console Popularity -->
-                <section class="min-w-0 rounded-xl border
+                <section class="report-panel min-w-0 rounded-xl border
                                 border-slate-200 bg-white p-5">
 
                     <h2 class="font-display text-lg font-semibold">
@@ -438,6 +543,7 @@ function report_rupiah(float $amount): string
 
                     <div class="relative mt-5 h-64 w-full">
                         <canvas id="console-chart"
+                                class="report-small-canvas"
                                 role="img"
                                 aria-label="PS3 and PS4 rental comparison">
                             PS3: <?= $report['consoles']['values'][0] ?> rentals. 
@@ -447,7 +553,7 @@ function report_rupiah(float $amount): string
                 </section>
 
                 <!-- Payment Methods -->
-                <section class="min-w-0 rounded-xl border
+                <section class="report-panel min-w-0 rounded-xl border
                                 border-slate-200 bg-white p-5">
 
                     <h2 class="font-display text-lg font-semibold">
@@ -460,6 +566,7 @@ function report_rupiah(float $amount): string
 
                     <div class="relative mt-5 h-64 w-full">
                         <canvas id="payment-chart"
+                                class="	report-small-canvas"
                                 role="img"
                                 aria-label="Cash and QRIS payment distribution">
                             QRIS: <?= report_rupiah($report['payments']['values'][0]) ?>. 
@@ -469,6 +576,22 @@ function report_rupiah(float $amount): string
                 </section>
 
             </div>
+
+            <footer class="mt-5 hidden border-t
+               border-slate-300 pt-3
+               text-xs text-slate-500 print:block">
+
+                <p>
+                    Generated by NovaPS Rental Management System.
+                </p>
+
+                <p class="mt-1">
+                    Generated at:
+                    <?= (new DateTimeImmutable('now', $timezone))
+                        ->format('d M Y, H:i') ?> WIB
+                </p>
+
+            </footer>
 
     <script type="application/json" id="report-data">
         <?= json_encode(
