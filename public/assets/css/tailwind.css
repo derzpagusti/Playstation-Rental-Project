@@ -64,6 +64,7 @@
     --container-xs: 20rem;
     --container-sm: 24rem;
     --container-md: 28rem;
+    --container-4xl: 56rem;
     --text-xs: 0.75rem;
     --text-xs--line-height: calc(1 / 0.75);
     --text-sm: 0.875rem;
@@ -537,11 +538,17 @@
   .min-h-screen {
     min-height: 100vh;
   }
+  .w-4xl {
+    width: var(--container-4xl);
+  }
   .w-14 {
     width: calc(var(--spacing) * 14);
   }
   .w-45 {
     width: calc(var(--spacing) * 45);
+  }
+  .w-71\.25 {
+    width: calc(var(--spacing) * 71.25);
   }
   .w-85 {
     width: calc(var(--spacing) * 85);
@@ -572,6 +579,9 @@
   }
   .max-w-60 {
     max-width: calc(var(--spacing) * 60);
+  }
+  .max-w-65 {
+    max-width: calc(var(--spacing) * 65);
   }
   .max-w-95 {
     max-width: calc(var(--spacing) * 95);
@@ -1415,6 +1425,9 @@
   .group-data-editing\/field\:bg-slate-50:is(:where(.group\/field)[data-editing] *) {
     background-color: var(--color-slate-50);
   }
+  .group-data-has-image\/upload\:block:is(:where(.group\/upload)[data-has-image] *) {
+    display: block;
+  }
   .group-data-has-image\/upload\:hidden:is(:where(.group\/upload)[data-has-image] *) {
     display: none;
   }
@@ -1638,6 +1651,9 @@
   }
   .data-has-image\:h-40[data-has-image] {
     height: calc(var(--spacing) * 40);
+  }
+  .data-has-image\:h-64[data-has-image] {
+    height: calc(var(--spacing) * 64);
   }
   .data-open\:visible[data-open] {
     visibility: visible;

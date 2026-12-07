@@ -76,7 +76,7 @@ function payment_money(float $amount): string
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="/assets/css/payment.css" />
+    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>" />
     <link rel="stylesheet" href="<?= asset('/assets/css/back-button.css') ?>">
     <script src="/assets/js/shared/session.js" data-require-login="/pages/login.php"></script>
 
@@ -91,7 +91,7 @@ function payment_money(float $amount): string
   >
     <?php require __DIR__ . '/../../app/partials/navbar.php'; ?>
 
-    <main class="mx-auto w-[896px] max-w-[calc(100%-2rem)] pt-5 pb-16">
+    <main class="mx-auto w-4xl max-w-[calc(100%-2rem)] pt-5 pb-16">
 
       <?php require __DIR__ . '/../../app/partials/back-button.php'; ?>
       
@@ -131,13 +131,13 @@ function payment_money(float $amount): string
             alt="QRIS payment code"
             width="284"
             height="480"
-            class="mx-auto mt-6 w-[285px] max-w-full"
+            class="mx-auto mt-6 w-71.25 max-w-full"
           />
           <p
             id="amount"
             class="mt-4 font-display text-2xl font-bold text-black"
           > <?= payment_money($booking['total_cost']) ?></p>
-          <p class="mx-auto mt-1 max-w-[260px] text-[11px] text-slate-400">
+          <p class="mx-auto mt-1 max-w-65 text-[11px] text-slate-400">
             Open your e-wallet or banking app, scan the code, and then pay the
             total amount.
           </p>
@@ -150,10 +150,10 @@ function payment_money(float $amount): string
             <label
               for="proof"
               data-upload
-              class="group/upload relative grid h-24 cursor-pointer place-items-center overflow-hidden rounded-lg border-[1.5px] border-dashed border-slate-300 bg-white text-slate-300 transition-all duration-150 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-500 focus-within:ring-[3px] focus-within:ring-indigo-500/20 group-data-[invalid]/field:border-red-600 data-[has-image]:h-64"
+              class="group/upload relative grid h-24 cursor-pointer place-items-center overflow-hidden rounded-lg border-[1.5px] border-dashed border-slate-300 bg-white text-slate-300 transition-all duration-150 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-500 focus-within:ring-[3px] focus-within:ring-indigo-500/20 group-data-invalid/field:border-red-600 data-has-image:h-64"
             >
               <svg
-                class="group-data-[has-image]/upload:hidden"
+                class="group-data-has-image/upload:hidden"
                 width="28"
                 height="28"
                 viewBox="0 0 24 24"
@@ -170,7 +170,7 @@ function payment_money(float $amount): string
               </svg>
               <img
                 alt="Proof of payment preview"
-                class="hidden size-full object-contain group-data-[has-image]/upload:block"
+                class="hidden size-full object-contain group-data-has-image/upload:block"
               />
               <input
                 type="file"
@@ -207,14 +207,14 @@ function payment_money(float $amount): string
 
                 <div class="flex justify-between gap-4 py-0.5 text-base">
                     <span>Customer</span>
-                    <span class="text-right break-words">
+                    <span class="text-right wrap-break-word">
                         <?= payment_escape($booking['customer']['full_name']) ?>
                     </span>
                 </div>
 
                 <div class="flex justify-between gap-4 py-0.5 text-base">
                     <span>Address</span>
-                    <span class="text-right break-words">
+                    <span class="text-right wrap-break-word">
                         <?= payment_escape($booking['customer']['address']) ?>
                     </span>
                 </div>
@@ -264,7 +264,7 @@ function payment_money(float $amount): string
         <button
           type="button"
           id="cancel-btn"
-          class="btn border-2 border-red-600 bg-white px-[25px] py-2.5 text-base font-semibold text-red-600 hover:bg-red-600 hover:text-white"
+          class="btn border-2 border-red-600 bg-white px-6.25 py-2.5 text-base font-semibold text-red-600 hover:bg-red-600 hover:text-white"
         >
           Cancel Order
         </button>
@@ -286,10 +286,10 @@ function payment_money(float $amount): string
       aria-modal="true"
       aria-labelledby="cancelTitle"
       aria-hidden="true"
-      class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-6 opacity-0 transition-all duration-200 data-[open]:visible data-[open]:opacity-100"
+      class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-6 opacity-0 transition-all duration-200 data-open:visible data-open:opacity-100"
     >
       <div
-        class="w-full max-w-[420px] translate-y-4 scale-95 rounded-xl bg-white px-7 pb-7 pt-8 transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-[open]:translate-y-0 group-data-[open]:scale-100"
+        class="w-full max-w-105 translate-y-4 scale-95 rounded-xl bg-white px-7 pb-7 pt-8 transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-open:translate-y-0 group-data-open:scale-100"
       >
         <h2 id="cancelTitle" class="font-display text-2xl font-bold">
           Cancel this order?
@@ -339,14 +339,14 @@ function payment_money(float $amount): string
           <button
             type="button"
             data-close
-            class="btn btn-ghost flex-1 px-0 py-[11px] text-base"
+            class="btn btn-ghost flex-1 px-0 py-2.75 text-base"
           >
             Keep order
           </button>
           <button
             type="button"
             id="confirm-cancel"
-            class="btn flex-1 bg-red-600 px-0 py-[11px] text-base text-white"
+            class="btn flex-1 bg-red-600 px-0 py-2.75 text-base text-white"
           >
             Cancel order
           </button>
