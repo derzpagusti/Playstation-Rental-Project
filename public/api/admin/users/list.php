@@ -41,6 +41,22 @@ if ($page === false) {
 $perPage = 20;
 $offset = ($page - 1) * $perPage;
 
+$identityStatus = $_GET['identity_status'] ?? '';
+
+$allowedStatuses = [
+    '',
+    'Missing',
+    'Pending',
+    'Verified',
+    'Rejected'
+];
+
+if (!is_string($identityStatus) || !in_array($identityStatus, $allowedStatuses, true)) {
+    json_error('VALIDATION_ERROR', 'Status identitas tidak valid', 422);
+}
+
+$identityFilter = $identityStatus !== '' ? ' AND u.identity_status = :identity_status' : '';
+
 $search = trim($search);
 $escaped = str_replace( ['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
 $pattern = '%' . $escaped . '%';
@@ -54,7 +70,8 @@ try {
              u.full_name ILIKE :name
              OR COALESCE(u.email, '') ILIKE :email
              OR COALESCE(u.phone, '') ILIKE :phone
-        )"
+        )
+        {$identityFilter}"
     );
 
     $params = [
@@ -62,6 +79,10 @@ try {
         'email' => $pattern,
         'phone' => $pattern
     ];
+
+    if ($identityStatus !== '') {
+        $params['identity_status'] = $identityStatus;
+    }
 
     $countStmt->execute($params);
     $total = (int) $countStmt->fetchColumn();
@@ -75,6 +96,10 @@ try {
             u.address,
             u.identity_doc_type,
             u.identity_doc_verified,
+            u.identity_status,
+            u.identity_reject_reason,
+            u.identity_verified_at,
+            u.identity_verified_by,
             (u.identity_doc_url IS NOT NULL) AS has_identity_doc,
             COUNT(b.booking_id) AS total_orders,
             COUNT(b.booking_id) FILTER (
@@ -89,6 +114,7 @@ try {
              OR COALESCE(u.email, '') ILIKE :email
              OR COALESCE(u.phone, '') ILIKE :phone
            )
+        {$identityFilter}
          GROUP BY u.user_id
          ORDER BY u.user_id DESC
          LIMIT :limit OFFSET :offset"
@@ -118,6 +144,12 @@ try {
             'identity_doc_verified' => $truthy(
                 $row['identity_doc_verified']
             ),
+            'identity_status' => $row['identity_status'],
+            'identity_reject_reason' => $row['identity_reject_reason'],
+            'identity_verified_at' => $row['identity_verified_at'],
+            'identity_verified_by' => $row['identity_verified_by'] !== null
+                ? (int) $row['identity_verified_by']
+                : null,
             'has_identity_doc' => $truthy(
                 $row['has_identity_doc']
             ),

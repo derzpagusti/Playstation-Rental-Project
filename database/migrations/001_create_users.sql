@@ -20,7 +20,7 @@ CREATE TABLE users
     CONSTRAINT chk_user_role_fields CHECK (
         (role = 'customer' AND phone IS NOT NULL) OR
         (role IN ('admin', 'owner') AND username IS NOT NULL AND password_hash IS NOT NULL)
-    )
+    ),
 
     CONSTRAINT chk_identity_status CHECK (
         identity_status IN (
@@ -42,7 +42,7 @@ CREATE TABLE users
             identity_status <> 'Rejected'
             AND identity_reject_reason IS NULL
         )
-    ),
+    )
 );
 
 -- Email tidak boleh ganda tanpa membedakan huruf besar/kecil.
