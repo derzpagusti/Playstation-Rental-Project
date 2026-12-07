@@ -516,9 +516,8 @@ function report_rupiah(float $amount): string
                     <?= $report['granularity'] === 'daily' ? 'Daily confirmed receipts' : 'Monthly confirmed receipts' ?>
                 </p>
 
-                <div class="relative mt-5 h-72 w-full">
+                <div class="report-revenue-canvas relative mt-5 h-72 w-full">
                     <canvas id="revenue-chart"
-                            class="report-revenue-canvas"
                             role="img"
                             aria-label="Confirmed receipts over the selected period">
                         Revenue chart for the selected period.
@@ -541,9 +540,8 @@ function report_rupiah(float $amount): string
                         Number of rentals by console category.
                     </p>
 
-                    <div class="relative mt-5 h-64 w-full">
+                    <div class="report-small-canvas relative mt-5 h-64 w-full">
                         <canvas id="console-chart"
-                                class="report-small-canvas"
                                 role="img"
                                 aria-label="PS3 and PS4 rental comparison">
                             PS3: <?= $report['consoles']['values'][0] ?> rentals. 
@@ -564,9 +562,8 @@ function report_rupiah(float $amount): string
                         Distribution of confirmed receipts.
                     </p>
 
-                    <div class="relative mt-5 h-64 w-full">
+                    <div class="report-small-canvas relative mt-5 h-64 w-full">
                         <canvas id="payment-chart"
-                                class="	report-small-canvas"
                                 role="img"
                                 aria-label="Cash and QRIS payment distribution">
                             QRIS: <?= report_rupiah($report['payments']['values'][0]) ?>. 

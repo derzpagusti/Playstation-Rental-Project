@@ -3,18 +3,93 @@
    ======================================== */
 
 @page novaps-receipt {
-    margin: 8mm;
+  margin: 8mm;
 }
 
 @media print {
-    .receipt-page {
-        page: novaps-receipt;
-    }
+  .receipt-page {
+    page: novaps-receipt;
+  }
 
-    .receipt-page .receipt {
-        max-width: 76mm;
-        padding: 0;
-        border-radius: 0;
-        box-shadow: none;
-    }
+  .receipt-page .receipt {
+    max-width: 76mm;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* ========================================
+   Admin Reports - Print Layout
+   ======================================== */
+
+@page novaps-report {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  .reports-page {
+    page: novaps-report;
+    min-height: 0;
+    background: white;
+
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .reports-page .admin-topbar,
+  .reports-page .admin-sidebar {
+    display: none !important;
+  }
+
+  .reports-page .admin-shell {
+    display: block;
+    min-height: 0;
+    background: white;
+  }
+
+  .reports-page .admin-shell > main {
+    width: 100%;
+    padding: 0;
+  }
+
+  .reports-page .report-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    gap: 8px;
+  }
+
+  .reports-page .report-summary > article {
+    padding: 12px;
+    break-inside: avoid;
+  }
+
+  .reports-page .report-summary h2 {
+    font-size: 11px;
+  }
+
+  .reports-page .report-summary article p {
+    font-size: 16px;
+  }
+
+  .reports-page .report-panel {
+    padding: 12px;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .reports-page .report-secondary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+  }
+
+  .reports-page .report-revenue-canvas {
+    height: 190px;
+  }
+
+  .reports-page .report-small-canvas {
+    height: 170px;
+  }
 }
