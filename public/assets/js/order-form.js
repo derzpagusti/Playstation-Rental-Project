@@ -78,7 +78,6 @@
      ========================================= */
 
   // Mengikuti validasi backend create.php.
-  const MAX_UNITS = 2;
   const MAX_DAYS = 7;
 
   const $ = id => document.getElementById(id);
@@ -449,17 +448,10 @@ function handleScheduleChange() {
     );
   }
 
-  function remainingCapacity() {
-    return Math.max(0, MAX_UNITS - cart.length);
-  }
-
   function maximumQuantity() {
-    if (!selectedConsole) return 0;
+      if (!selectedConsole) return 0;
 
-    return Math.min(
-      remainingCapacity(),
-      availableUnits(selectedConsole).length
-    );
+      return availableUnits(selectedConsole).length;
   }
 
   function selectedDevices() {
@@ -540,13 +532,16 @@ function handleScheduleChange() {
     const maxQuantity = maximumQuantity();
     const days = getDuration();
 
-    if (maxQuantity > 0) {
-      quantity = Math.min(
-        Math.max(1, quantity),
-        maxQuantity
-      );
-    } else {
-      quantity = 1;
+    if (
+        !loadingAvailability &&
+        !availabilityFailed &&
+        isScheduleReady() &&
+        maxQuantity > 0
+    ) {
+        quantity = Math.min(
+            Math.max(1, quantity),
+            maxQuantity
+        );
     }
 
     quantityInput.value = String(quantity);
@@ -596,10 +591,6 @@ function handleScheduleChange() {
     if (!isScheduleReady()) {
       configHint.textContent = "Select your delivery date and time first.";
 
-    } else if (remainingCapacity() === 0) {
-      configHint.textContent =
-        "Choose a PlayStation console above.";
-
     } else if (loadingAvailability) {
       configHint.textContent =
         "Checking available units...";
@@ -614,7 +605,7 @@ function handleScheduleChange() {
 
     } else {
       configHint.textContent =
-        `You can add up to ${maxQuantity} unit(s).`;
+        `${maxQuantity} ${maxQuantity === 1 ? "unit" : "units"} available to add`;
     }
   }
 
@@ -639,8 +630,6 @@ function handleScheduleChange() {
 
   durationInput.addEventListener("change", () => {
     if (submitting) return;
-
-    quantity = 1;
 
     updateAvailability();
   });
@@ -671,8 +660,8 @@ function handleScheduleChange() {
           !Number.isInteger(days) ||
           days < 1 ||
           days > MAX_DAYS ||
-          devices.length !== quantity ||
-          cart.length + devices.length > MAX_UNITS
+          quantity < 1 ||
+          devices.length !== quantity
       ) {
           return;
       }
@@ -701,110 +690,158 @@ function handleScheduleChange() {
   });
 
 
+    function groupCartItems() {
+      const groups = new Map();
+
+      for (const item of cart) {
+          const key = JSON.stringify([
+              item.unit,
+              item.days,
+              item.price
+          ]);
+
+          if (!groups.has(key)) {
+              groups.set(key, {
+                  unit: item.unit,
+                  days: item.days,
+                  price: item.price,
+                  quantity: 0,
+                  deviceIds: [],
+                  total: 0
+              });
+          }
+
+          const group = groups.get(key);
+
+          group.quantity++;
+          group.deviceIds.push(item.device_id);
+          group.total += item.price * item.days;
+      }
+
+      return Array.from(groups.values());
+  }
+
   /* =========================================
      Render Cart
      ========================================= */
+  function createCartItem(item) {
+      const row = document.createElement("div");
+      row.className = "novaps-cart-item";
 
-  function createCartItem(item, index) {
-    const row = document.createElement("div");
-    row.className = "novaps-cart-item";
+      const icon = document.createElement("div");
+      icon.className = "novaps-cart-icon";
+      icon.textContent = item.unit.toUpperCase();
 
-    const icon = document.createElement("div");
-    icon.className = "novaps-cart-icon";
-    icon.textContent = item.unit.toUpperCase();
+      const details = document.createElement("div");
+      details.className = "novaps-cart-details";
 
-    const details = document.createElement("div");
-    details.className = "novaps-cart-details";
+      const name = document.createElement("strong");
 
-    const name = document.createElement("strong");
-    name.textContent = consoleName(item.unit);
+      name.textContent =
+          `${consoleName(item.unit)} × ${item.quantity}`;
 
-    const description = document.createElement("p");
+      const description = document.createElement("p");
 
-    description.textContent =
-      `1 unit · ${item.days} ` +
-      `${item.days === 1 ? "day" : "days"}`;
+      description.textContent =
+          `${item.quantity} ` +
+          `${item.quantity === 1 ? "unit" : "units"} · ` +
+          `${item.days} ` +
+          `${item.days === 1 ? "day" : "days"}`;
 
-    const dailyPrice = document.createElement("p");
-    dailyPrice.textContent = `${money(item.price)}/day`;
+      const dailyPrice = document.createElement("p");
 
-    details.append(
-      name,
-      description,
-      dailyPrice
-    );
+      dailyPrice.textContent =
+          `${money(item.price)}/unit/day`;
 
-    const price = document.createElement("strong");
-    price.className = "novaps-cart-price";
-    price.textContent = money(item.price * item.days);
+      details.append(
+          name,
+          description,
+          dailyPrice
+      );
 
-    const remove = document.createElement("button");
+      const price = document.createElement("strong");
 
-    remove.type = "button";
-    remove.className = "novaps-cart-remove";
-    remove.disabled = submitting;
+      price.className = "novaps-cart-price";
+      price.textContent = money(item.total);
 
-    remove.setAttribute(
-      "aria-label",
-      `Remove ${consoleName(item.unit)} from order`
-    );
+      const remove = document.createElement("button");
 
-    remove.innerHTML = `
-      <svg
-        width="17"
-        height="17"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.7"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M3 6h18M8 6V4h8v2"/>
-        <path d="M6 6l1 14h10l1-14"/>
-        <path d="M10 11v5M14 11v5"/>
-      </svg>
-    `;
+      remove.type = "button";
+      remove.className = "novaps-cart-remove";
+      remove.disabled = submitting;
 
-    remove.addEventListener("click", () => {
-      if (submitting) return;
+      remove.setAttribute(
+          "aria-label",
+          `Remove all ${item.quantity} ${consoleName(item.unit)} units in this group`
+      );
 
-      cart.splice(index, 1);
+      remove.title = "Remove group";
 
-      quantity = 1;
+      remove.innerHTML = `
+          <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+          >
+              <path d="M3 6h18M8 6V4h8v2"/>
+              <path d="M6 6l1 14h10l1-14"/>
+              <path d="M10 11v5M14 11v5"/>
+          </svg>
+      `;
 
-      renderCart();
-      refresh();
-      updateAvailability();
-    });
+      remove.addEventListener("click", () => {
+          if (submitting) return;
 
-    row.append(
-      icon,
-      details,
-      price,
-      remove
-    );
+          const deviceIds = new Set(item.deviceIds);
 
-    return row;
+          for (let i = cart.length - 1; i >= 0; i--) {
+              if (deviceIds.has(cart[i].device_id)) {
+                  cart.splice(i, 1);
+              }
+          }
+
+          quantity = 1;
+
+          renderCart();
+          refresh();
+          updateAvailability();
+      });
+
+      row.append(
+          icon,
+          details,
+          price,
+          remove
+      );
+
+      return row;
   }
 
+
   function renderCart() {
-    cartEl.replaceChildren();
+      cartEl.replaceChildren();
 
-    cart.forEach((item, index) => {
-      cartEl.appendChild(
-        createCartItem(item, index)
-      );
-    });
+      for (const item of groupCartItems()) {
+          cartEl.appendChild(
+              createCartItem(item)
+          );
+      }
 
-    cartCount.textContent =
-      `${cart.length}/${MAX_UNITS} units`;
+      cartCount.textContent =
+          `${cart.length} ${cart.length === 1
+              ? "unit"
+              : "units"}`;
 
-    cartEmpty.hidden = cart.length > 0;
-    cartTotalWrap.hidden = cart.length === 0;
+      cartEmpty.hidden = cart.length > 0;
+      cartTotalWrap.hidden = cart.length === 0;
 
-    cartTotal.textContent = money(getTotal());
+      cartTotal.textContent = money(getTotal());
   }
 
   /* =========================================
@@ -819,21 +856,19 @@ function handleScheduleChange() {
 
   function createSummaryItem(item) {
       const row = document.createElement("div");
-
       row.className = "novaps-summary-item";
 
       const icon = document.createElement("div");
-
       icon.className = "novaps-summary-item-icon";
       icon.textContent = item.unit.toUpperCase();
 
       const details = document.createElement("div");
-
       details.className = "novaps-summary-item-details";
 
       const name = document.createElement("strong");
 
-      name.textContent = consoleName(item.unit);
+      name.textContent =
+          `${consoleName(item.unit)} × ${item.quantity}`;
 
       const description = document.createElement("p");
 
@@ -841,17 +876,14 @@ function handleScheduleChange() {
           `${item.days} ${item.days === 1 ? "day" : "days"}`;
 
       description.textContent =
-          `${duration} × ${money(item.price)}`;
+          `${item.quantity} × ${duration} × ${money(item.price)}`;
 
       details.append(name, description);
 
       const price = document.createElement("strong");
 
       price.className = "novaps-summary-item-price";
-
-      price.textContent = money(
-          item.price * item.days
-      );
+      price.textContent = money(item.total);
 
       row.append(icon, details, price);
 
@@ -904,7 +936,7 @@ function handleScheduleChange() {
       summaryCount.textContent =
           `${cart.length} ${cart.length === 1 ? "unit" : "units"}`;
 
-      for (const item of cart) {
+      for (const item of groupCartItems()) {
           summaryRows.appendChild(
               createSummaryItem(item)
           );
@@ -985,9 +1017,7 @@ function setCheckoutRequirement(id, ready) {
 }
 
   function refreshCheckout() {
-      const rentalReady =
-          cart.length > 0 &&
-          cart.length <= MAX_UNITS;
+      const rentalReady = cart.length > 0;
 
       const identityReady =
           customer.identity_doc_uploaded &&
@@ -1051,7 +1081,7 @@ function setCheckoutRequirement(id, ready) {
       } else if (!rentalReady) {
 
           hint.textContent =
-              `Add between 1 and ${MAX_UNITS} rental units to your order.`;
+              "Add at least one rental unit to your order.";
 
       } else if (!identityReady) {
 
@@ -1249,8 +1279,7 @@ function setCheckoutRequirement(id, ready) {
       !hasDeliveryPin() ||
       !["QRIS", "Cash"].includes(paymentMethod) ||
       (isPreOrder() && paymentMethod !== "QRIS") ||
-      snapshot.length === 0 ||
-      snapshot.length > MAX_UNITS
+      snapshot.length === 0
     ) {
       showMessage("Lengkapi data pemesanan terlebih dahulu.");
       return;

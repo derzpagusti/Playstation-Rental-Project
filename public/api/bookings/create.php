@@ -108,10 +108,11 @@ if ($scheduledAt !== null && $paymentMethod !== 'QRIS') {
     json_error('INVALID_PAYMENT_METHOD', 'Pre-order hanya mendukung pembayaran QRIS', 422);
 }
 
-// e. Validasi daftar items (1 sampai 2 item)
+// e. Validasi daftar perangkat rental
 $rawItems = $input['items'] ?? null;
-if (!is_array($rawItems) || !array_is_list($rawItems) || count($rawItems) < 1 ||count($rawItems) > 2) {
-    json_error('VALIDATION_ERROR', 'Maksimal 2 perangkat dalam satu booking', 422);
+
+if (!is_array($rawItems) || !array_is_list($rawItems) || count($rawItems) < 1) {
+    json_error('VALIDATION_ERROR', 'Minimal 1 perangkat dalam satu booking', 422);
 }
 
 $validatedItems = [];

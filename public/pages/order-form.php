@@ -490,7 +490,7 @@ foreach ($devices as $device) {
                   </h3>
 
                   <span id="cart-count" class="rounded-md bg-indigo-50 px-2.5 py-1.25 text-xs font-medium text-indigo-700">
-                      0/2 units
+                      0 units
                   </span>
 
               </div>
