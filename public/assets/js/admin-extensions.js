@@ -70,15 +70,17 @@
 
     const proof = $("extension-proof");
 
-    proof.src =
-      `/api/admin/rentals/extension-proof.php?extension_id=${request.extension_id}`;
-
-    proof.style.display = "block";
     proof.onerror = () => {
-      $("extension-error").textContent =
-        "Bukti pembayaran tidak dapat ditampilkan.";
-      proof.style.display = "none";
+        $("extension-error").textContent =
+            "Bukti pembayaran tidak dapat ditampilkan.";
+
+        proof.hidden = true;
     };
+
+    proof.hidden = false;
+
+    proof.src =
+        `/api/admin/rentals/extension-proof.php?extension_id=${request.extension_id}`;
 
     $("extension-review").hidden = false;
     $("extension-approve").disabled = true;
@@ -144,7 +146,11 @@
     if (busy) return;
 
     modal.hidden = true;
-    $("extension-proof").removeAttribute("src");
+    
+    const proof = $("extension-proof");
+    proof.hidden = true;
+    proof.removeAttribute("src");
+    
     $("extension-review").hidden = true;
     selected = null;
   }

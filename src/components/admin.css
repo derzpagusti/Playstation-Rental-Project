@@ -211,3 +211,11 @@
             max-[480px]:text-[26px];
   }
 }
+
+/* ========================================
+   Admin - Delivery Map (Leaflet)
+   ======================================== */
+
+.admin-delivery-map {
+    @apply z-0 h-65 w-full rounded-lg;
+}

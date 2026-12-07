@@ -262,8 +262,7 @@ $esc = static fn(string $value): string =>
                   class="time-input w-full resize-y"
                   maxlength="100"
                   rows="3"
-                  placeholder="Contoh: Perangkat dalam kondisi baik">
-        </textarea>
+                  placeholder="Contoh: Perangkat dalam kondisi baik"></textarea>
 
         <p id="return-error"
            role="alert"
@@ -419,7 +418,8 @@ $esc = static fn(string $value): string =>
 
             <img id="extension-proof"
                  alt="Extension payment proof"
-                 class="mx-auto my-3 block max-h-85 max-w-full">
+                 class="mx-auto my-3 block max-h-85 max-w-full"
+                 hidden>
 
             <label class="flex items-center gap-2">
                 <input id="extension-confirm-payment"

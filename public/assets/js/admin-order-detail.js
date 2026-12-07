@@ -365,10 +365,7 @@ window.NovaOrderDetail = (() => {
     heading.textContent = "Titik Pengiriman Customer";
 
     const mapElement = document.createElement("div");
-    mapElement.style.height = "260px";
-    mapElement.style.width = "100%";
-    mapElement.style.borderRadius = "8px";
-    mapElement.style.zIndex = "0";
+    mapElement.className = "admin-delivery-map";
 
     const coordinates = document.createElement("p");
     coordinates.className = "mt-2 text-xs text-slate-500";
