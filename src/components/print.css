@@ -1,0 +1,20 @@
+/* ========================================
+   Receipt - Print Layout
+   ======================================== */
+
+@page novaps-receipt {
+    margin: 8mm;
+}
+
+@media print {
+    .receipt-page {
+        page: novaps-receipt;
+    }
+
+    .receipt-page .receipt {
+        max-width: 76mm;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+}
