@@ -49,6 +49,10 @@ $identityMessage = match ($identityState) {
     default => 'Upload your identity document before placing an order.'
 };
 
+$identitySupportUrl = admin_whatsapp_url(
+    'Halo admin NovaPS, saya membutuhkan bantuan terkait verifikasi identitas akun saya.'
+);
+
 $nameParts = preg_split(
     '/\s+/u',
     trim($profile['full_name'] ?? ''),
@@ -528,6 +532,31 @@ $initials = $initials ?: 'NP';
                         ? 'Replace ID Card'
                         : 'Upload ID Card' ?>
                 </button>
+
+                <?php if ($identitySupportUrl !== null): ?>
+
+                    <div class="mt-4 border-t border-slate-200 pt-3 text-center">
+
+                        <p class="mb-2 text-xs text-slate-500">
+                            Need help with identity verification?
+                        </p>
+
+                        <a
+                            href="<?= htmlspecialchars(
+                                $identitySupportUrl,
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center justify-center gap-2 text-sm font-semibold text-green-700 hover:underline"
+                        >
+                            Contact Admin via WhatsApp
+                        </a>
+
+                    </div>
+
+                <?php endif; ?>
 
             </section>
 

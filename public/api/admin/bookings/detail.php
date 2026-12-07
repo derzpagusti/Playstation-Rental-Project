@@ -83,7 +83,7 @@ try {
             c.address AS customer_address,
             c.identity_doc_type,
             c.identity_doc_url,
-            c.identity_doc_verified,
+            c.identity_status,
 
             p.payment_id,
             p.payment_method,
@@ -227,11 +227,16 @@ try {
         ];
     }
 
-    // 3. Status dokumen identitas.
-    $identityUploaded = !empty($booking['identity_doc_url']);
-    $identityVerified = detailBoolean(
-        $booking['identity_doc_verified']
-    );
+    // 3. Status verifikasi identitas customer.
+
+    $identityUploaded = trim((string) ($booking['identity_doc_url'] ?? '')) !== '';
+
+    $identityStatus = $booking['identity_status'];
+
+    $identityVerified =
+        $identityStatus === 'Verified' &&
+        $identityUploaded &&
+        !empty($booking['identity_doc_type']);
 
     // 4. Status bukti dan verifikasi pembayaran.
     $proofUploaded = !empty($booking['payment_proof_url']);
@@ -261,8 +266,7 @@ try {
     }
 
     $canVerify = $booking['fulfillment_status'] === 'Pending'
-        && $identityUploaded
-        && !empty($booking['identity_doc_type'])
+        && $identityVerified
         && $paymentReady
         && $allBooked;
 
@@ -326,6 +330,7 @@ try {
 
                 'identity_doc_type' => $booking['identity_doc_type'],
                 'identity_doc_uploaded' => $identityUploaded,
+                'identity_status' => $identityStatus,
                 'identity_doc_verified' => $identityVerified
             ],
 

@@ -35,8 +35,45 @@
             </ul>
         </div>
         <div class="leading-tight">
-            <h4 class="mb-2 font-semibold text-white">Contact Us</h4>
-            <p>WA: +62 812-3347-1034<br/>Time: 10:00 a.m. - 10:00 p.m.</p>
+
+            <h4 class="mb-2 font-semibold text-white">
+                Contact Us
+            </h4>
+
+            <?php
+                $supportNumber = admin_whatsapp_number();
+                $supportUrl = admin_whatsapp_url(
+                    'Halo admin NovaPS, saya ingin bertanya mengenai rental PlayStation.'
+                );
+            ?>
+
+            <?php if ($supportUrl !== null): ?>
+
+                <a
+                    href="<?= htmlspecialchars(
+                        $supportUrl,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="transition-colors hover:text-white hover:underline"
+                >
+                    WA: +<?= htmlspecialchars(
+                        $supportNumber,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>
+                </a>
+
+            <?php else: ?>
+
+                <p>WhatsApp support is currently unavailable.</p>
+
+            <?php endif; ?>
+
+            <p>Time: 10:00 a.m. - 10:00 p.m.</p>
+
         </div>
     </div>
     <p class="mx-auto mt-[30px] w-full max-w-[1048px] px-6">

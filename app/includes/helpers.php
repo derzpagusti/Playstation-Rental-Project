@@ -353,3 +353,39 @@ function customer_has_overdue_rental(PDO $pdo, int $customerId): bool
     ) !== null;
 }
 
+function admin_whatsapp_number(): ?string
+{
+    $number = trim(
+        (string) env('ADMIN_WHATSAPP_NUMBER', '')
+    );
+
+    $number = preg_replace('/\D+/', '', $number);
+
+    if (str_starts_with($number, '08')) {
+        $number = '62' . substr($number, 1);
+    }
+
+    if (!preg_match('/^628[0-9]{8,12}$/D', $number)) {
+        return null;
+    }
+
+    return $number;
+}
+
+function admin_whatsapp_url(string $message = ''): ?string
+{
+    $number = admin_whatsapp_number();
+
+    if ($number === null) {
+        return null;
+    }
+
+    $url = 'https://wa.me/' . $number;
+
+    if ($message !== '') {
+        $url .= '?text=' . rawurlencode($message);
+    }
+
+    return $url;
+}
+

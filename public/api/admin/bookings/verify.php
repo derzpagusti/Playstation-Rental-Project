@@ -25,15 +25,8 @@ if ($bookingId === false || $bookingId === null) {
 }
 
 // Admin wajib menyatakan bahwa kedua pemeriksaan telah dilakukan.
-if (
-    ($input['identity_confirmed'] ?? null) !== true ||
-    ($input['payment_confirmed'] ?? null) !== true
-) {
-    json_error(
-        'VERIFICATION_REQUIRED',
-        'Admin wajib mengonfirmasi identitas dan pembayaran',
-        422
-    );
+if (($Input['payment_confirmed'] ?? null ) !== true) {
+    json_error('VERIFICATION_REQUIRED', 'Admin wajib mengonfirmasi pembayaran', 422);
 }
 
 try {
@@ -59,51 +52,29 @@ try {
         json_error('INVALID_STATUS_TRANSITION', 'Pesanan sudah diproses sebelumnya', 409);
     }
 
-    // 2. Kunci identitas customer agar tidak berubah
-    // selama proses persetujuan.
+    // 2. Memastikan customer sudah melalui verifikasi identitas
     $stmt = $pdo->prepare(
-        "SELECT user_id, identity_doc_type,
-                identity_doc_url, identity_doc_verified
+        "SELECT
+            user_id,
+            identity_status,
+            identity_doc_type,
+            identity_doc_url
          FROM users
          WHERE user_id = :customer_id
            AND role = 'customer'
          FOR UPDATE"
     );
+
     $stmt->execute([
         'customer_id' => $booking['customer_id']
     ]);
+
     $customer = $stmt->fetch();
 
-    if (
-        !$customer ||
-        empty($customer['identity_doc_type']) ||
-        empty($customer['identity_doc_url'])
-    ) {
+    if (!$customer || $customer['identity_status'] !== 'Verified' || empty($customer['identity_doc_type']) || trim((string) ($customer['identity_doc_url'] ?? '')) === '') {
         $pdo->rollBack();
-        json_error(
-            'IDENTITY_REQUIRED',
-            'Dokumen identitas customer belum tersedia',
-            409
-        );
+        json_error('IDENTITY_NOT_VERIFIED', 'Verifikasi identitas customer terlebih dahulu melalui Manage Users', 409);
     }
-
-    // Pastikan lokasi file identitas aman dan file tersedia.
-    $identityPath = (string) $customer['identity_doc_url'];
-
-    $expectedIdentity =
-        '~^customers/' . (int) $booking['customer_id'] .
-        '/[a-f0-9]{32}\.(jpg|png)$~D';
-
-    if (!preg_match($expectedIdentity, $identityPath)) {
-        $pdo->rollBack();
-
-        json_error('IDENTITY_UNAVAILABLE', 'Lokasi dokumen identitas tidak valid', 409);
-    }
-
-    storage_download(
-        storage_identity_bucket(),
-        $identityPath
-    );
 
     // 3. Kunci data pembayaran dari tabel payment.
     $stmt = $pdo->prepare(
@@ -365,17 +336,6 @@ try {
         }
     }
 
-    // 5. Setujui identitas customer.
-    $stmt = $pdo->prepare(
-        "UPDATE users
-         SET identity_doc_verified = TRUE
-         WHERE user_id = :customer_id
-           AND role = 'customer'"
-    );
-    $stmt->execute([
-        'customer_id' => $booking['customer_id']
-    ]);
-
     // 6. Setujui pembayaran.
     $stmt = $pdo->prepare(
         "UPDATE payment
@@ -421,7 +381,7 @@ try {
         'data' => [
             'booking_id' => (int) $booking['booking_id'],
             'booking_code' => $booking['booking_code'],
-            'identity_doc_verified' => true,
+            'identity_status' => $customer['identity_status'],
             'payment_status' => 'Paid',
             'fulfillment_status' => 'Confirmed',
             'verified_by' => $auth['full_name'],

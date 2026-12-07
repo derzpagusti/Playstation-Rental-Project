@@ -91,6 +91,17 @@ $scheduledDelivery = $isPreOrder
 
 $proofSubmitted = $isQris && ($booking['payment']['proof_uploaded'] || in_array($status, ['AwaitingVerification', 'Paid', 'Rejected'], true));
 
+$needsPaymentAssistance =
+    $isTerminal && $isQris;
+
+$supportMessage = $needsPaymentAssistance
+    ? 'Halo admin NovaPS, saya membutuhkan bantuan terkait pembayaran atau pengembalian dana untuk pesanan ' . $bookingCode . '.'
+    : 'Halo admin NovaPS, saya membutuhkan bantuan terkait pesanan ' . $bookingCode . '.';
+
+$orderSupportUrl = admin_whatsapp_url(
+    $supportMessage
+);
+
 $returnedCount = count(array_filter($rentalStatuses, static fn(string $value): bool => $value === 'Returned'));
 
 $totalItems = count($rentalStatuses);
@@ -276,9 +287,9 @@ $view = match (true) {
 
     $status === 'Rejected' => [
         'title' => 'Order Rejected',
-        'subtitle' => 'Your payment was rejected.',
+        'subtitle' => 'Your order could not be processed.',
         'reason' => $booking['cancel_reason'] ?? '',
-        'note' => 'Please contact the admin for assistance.',
+        'note' => 'Please review the rejection reason and contact our admin for assistance.',
         'tone' => 'text-red-500',
         'glyph' => 'cross'
     ],
@@ -791,7 +802,58 @@ function detail_timeline_date(?string $value): string
           id="note"
           class="mx-auto mt-8 max-w-xs text-center text-slate-500"
         ><?= detail_escape($view['note']) ?></p>
+
+
+        <?php if ($needsPaymentAssistance): ?>
+
+            <div class="mx-auto mt-5 max-w-lg rounded-lg border border-amber-200 bg-amber-50 p-4 text-left">
+
+                <h3 class="mb-2 font-semibold text-amber-800">
+                    Payment & Refund Assistance
+                </h3>
+
+                <p class="text-sm leading-relaxed text-amber-800">
+
+                    If you have already transferred your payment,
+                    please contact our admin to confirm whether
+                    a refund is required.
+
+                    Refunds are processed manually after
+                    the payment has been confirmed.
+
+                </p>
+
+                <p class="mt-2 text-xs text-amber-700">
+
+                    Order cancellation does not automatically
+                    return your payment.
+
+                </p>
+
+            </div>
+
+        <?php endif; ?>
+
         <div class="mt-4 flex flex-wrap justify-center gap-4 sm:gap-6">
+
+            <?php if ($orderSupportUrl !== null): ?>
+
+                <a
+                    href="<?= detail_escape($orderSupportUrl) ?>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn inline-flex items-center justify-center gap-2 bg-green-600 px-6 py-2.5 text-base font-semibold text-white hover:bg-green-700"
+                >
+                    Contact Admin via WhatsApp
+                </a>
+
+            <?php else: ?>
+
+                <p class="w-full text-center text-sm text-slate-500">
+                    WhatsApp support is currently unavailable.
+                </p>
+
+            <?php endif; ?>
 
             <?php  
                 if (($booking['payment_method'] === 'Cash' && in_array($status, ['Pending', 'Paid'], true))

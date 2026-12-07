@@ -572,6 +572,52 @@ function renderDeliveryAction(booking) {
         booking.customer?.phone
     );
 
+  const identityStatus =
+      booking.customer?.identity_status || "Missing";
+
+  const identityVerified =
+      booking.verification?.identity_verified === true;
+
+  const identityLabels = {
+      Verified: "Verified",
+      Pending: "Pending Verification",
+      Rejected: "Rejected",
+      Missing: "Not Uploaded"
+  };
+
+  addDetailRow(
+      modalBody,
+      "Identity Status",
+      identityLabels[identityStatus] || "Unknown"
+  );
+
+  if (!identityVerified && booking.fulfillment_status === "Pending") {
+      const notice = document.createElement("div");
+
+      notice.className =
+          "mb-3 rounded-lg border border-amber-200 " +
+          "bg-amber-50 p-3 text-sm text-amber-800";
+
+      const description = document.createElement("p");
+
+      description.textContent =
+          "Customer identity must be verified before " +
+          "this order can be approved.";
+
+      const link = document.createElement("a");
+
+      link.href = "/admin/users.php";
+
+      link.className =
+          "mt-2 inline-block font-semibold underline";
+
+      link.textContent = "Go to Manage Users";
+
+      notice.append(description, link);
+
+      modalBody.appendChild(notice);
+  }
+
     addDetailRow(
         modalBody,
         "Alamat pengiriman",
@@ -642,17 +688,6 @@ function renderDeliveryAction(booking) {
       );
     }
 
-    // Dokumen identitas customer.
-    const identityDocument = createDocumentViewer({
-      title: "Dokumen Identitas Customer",
-      url:
-        `${API}/bookings/identity-document.php` +
-        `?booking_id=${encodeURIComponent(booking.booking_id)}`,
-      available: Boolean(
-        booking.customer?.identity_doc_uploaded
-      )
-    });
-
     // Bukti pembayaran, hanya wajib untuk QRIS.
     const isQRIS = booking.payment?.method === "QRIS";
 
@@ -669,8 +704,6 @@ function renderDeliveryAction(booking) {
           ready: Promise.resolve(true)
         };
 
-    modalBody.appendChild(identityDocument.section);
-
     if (isQRIS) {
       modalBody.appendChild(paymentDocument.section);
     } else {
@@ -681,10 +714,10 @@ function renderDeliveryAction(booking) {
       );
     }
 
-    renderVerificationAction(booking, {
-      identity: identityDocument,
-      payment: paymentDocument
-    });
+    renderVerificationAction(
+        booking,
+        paymentDocument
+    );
 
     renderShippingAction(booking);
     renderDeliveryAction(booking);
@@ -773,138 +806,173 @@ function renderDeliveryAction(booking) {
     modalActions.appendChild(rejectButton);
   }
 
-  function renderVerificationAction(booking, documents) {
-    if (!booking.verification?.can_verify) return;
 
-    const panel = document.createElement("div");
-    panel.className =
-      "mt-4 w-full rounded-lg border border-slate-200 p-3";
+  function renderVerificationAction(booking, paymentDocument) {
+      if (!booking.verification?.can_verify) return;
 
-    const heading = document.createElement("h3");
-    heading.className = "mb-3 font-semibold";
-    heading.textContent = "Verifikasi Admin";
+      const panel = document.createElement("div");
 
-    function makeCheckbox(labelText) {
-      const label = document.createElement("label");
-      label.className =
-        "mb-3 flex items-start gap-2 text-sm cursor-pointer";
+      panel.className =
+          "mt-4 w-full rounded-lg border border-slate-200 p-3";
 
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.className = "mt-1";
+      const heading = document.createElement("h3");
 
-      const text = document.createElement("span");
-      text.textContent = labelText;
+      heading.className = "mb-3 font-semibold";
+      heading.textContent = "Payment Verification";
 
-      label.append(input, text);
+      const identity = document.createElement("p");
 
-      return { label, input };
-    }
+      identity.className =
+          "mb-3 rounded-md bg-green-50 px-3 py-2 " +
+          "text-sm font-medium text-green-700";
 
-    const identity = makeCheckbox(
-      "Saya sudah memeriksa dokumen identitas customer."
-    );
+      identity.textContent = "Identity Verified";
 
-    const payment = makeCheckbox(
-      booking.payment.method === "QRIS"
-        ? "Saya sudah memeriksa bukti pembayaran QRIS."
-        : "Saya sudah menerima dan memeriksa pembayaran Cash."
-    );
+      const paymentLabel = document.createElement("label");
 
-    const status = document.createElement("p");
-    status.className = "mb-3 text-xs text-slate-500";
-    status.textContent = "Menunggu dokumen dimuat...";
+      paymentLabel.className =
+          "mb-3 flex cursor-pointer items-start gap-2 text-sm";
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className =
-      "btn btn-indigo px-4 py-2 text-sm font-semibold";
-    button.textContent = "Verify Payment";
-    button.disabled = true;
+      const paymentCheckbox = document.createElement("input");
 
-    let documentsReady = false;
-    let submitting = false;
+      paymentCheckbox.type = "checkbox";
+      paymentCheckbox.className = "mt-1";
+      paymentCheckbox.disabled = true;
 
-    function updateButton() {
-      button.disabled =
-        !documentsReady ||
-        submitting ||
-        !identity.input.checked ||
-        !payment.input.checked;
-    }
+      const paymentText = document.createElement("span");
 
-    identity.input.addEventListener("change", updateButton);
-    payment.input.addEventListener("change", updateButton);
+      paymentText.textContent =
+          booking.payment.method === "QRIS"
+              ? "Saya sudah memastikan pembayaran QRIS telah diterima dan nominalnya sesuai."
+              : "Saya sudah menerima dan memeriksa pembayaran Cash.";
 
-    Promise.all([
-      documents.identity.ready,
-      documents.payment.ready
-    ]).then(([identityReady, paymentReady]) => {
-      documentsReady = identityReady && paymentReady;
-
-      status.textContent = documentsReady
-        ? "Dokumen tersedia. Periksa sebelum mengonfirmasi."
-        : "Verifikasi tidak tersedia karena dokumen gagal dimuat.";
-
-      updateButton();
-    });
-
-    button.addEventListener("click", async () => {
-      if (
-        !documentsReady ||
-        !identity.input.checked ||
-        !payment.input.checked ||
-        submitting
-      ) {
-        return;
-      }
-
-      const confirmed = await Popup.confirm(
-        `Setujui identitas dan pembayaran booking ` +
-        `${booking.booking_code}?`,
-        {
-          title: "Verify Booking?",
-          confirmText: "Verify Booking",
-          cancelText: "Cancel"
-        }
+      paymentLabel.append(
+          paymentCheckbox,
+          paymentText
       );
 
-      if (!confirmed || !documentsReady || !identity.input.checked 
-        || !payment.input.checked || submitting || !button.isConnected || !modal.hasAttribute("data-open")) {
-          return;
-        }
+      const status = document.createElement("p");
 
-      submitting = true;
-      button.textContent = "Verifying...";
-      updateButton();
+      status.className = "mb-3 text-xs text-slate-500";
 
-      try {
-        await postAdmin("bookings/verify.php", {
-          booking_id: booking.booking_id,
-          identity_confirmed: true,
-          payment_confirmed: true
-        });
+      status.textContent =
+          "Menunggu bukti pembayaran...";
 
-        closeModal();
-        await onChanged();
+      const button = document.createElement("button");
 
-      } catch (error) {
-        status.textContent = error.message;
-        submitting = false;
-        button.textContent = "Verify Payment";
-        updateButton();
+      button.type = "button";
+
+      button.className =
+          "btn btn-indigo px-4 py-2 text-sm font-semibold";
+
+      button.textContent = "Verify Payment";
+      button.disabled = true;
+
+      let paymentReady = false;
+      let submitting = false;
+
+      function updateButton() {
+          paymentCheckbox.disabled =
+              !paymentReady || submitting;
+
+          button.disabled =
+              !paymentReady ||
+              submitting ||
+              !paymentCheckbox.checked;
       }
-    });
 
-    panel.append(
-      heading,
-      identity.label,
-      payment.label,
-      status,
-      button
-    );
+      paymentCheckbox.addEventListener(
+          "change",
+          updateButton
+      );
 
-    modalActions.appendChild(panel);
+      paymentDocument.ready
+          .then(ready => {
+              paymentReady = Boolean(ready);
+
+              status.textContent = paymentReady
+                  ? "Pastikan pembayaran telah diterima sebelum mengonfirmasi."
+                  : "Bukti pembayaran tidak tersedia.";
+
+              updateButton();
+          })
+          .catch(() => {
+              paymentReady = false;
+
+              status.textContent =
+                  "Gagal memuat bukti pembayaran.";
+
+              updateButton();
+          });
+
+      button.addEventListener("click", async () => {
+          if (
+              !paymentReady ||
+              !paymentCheckbox.checked ||
+              submitting
+          ) {
+              return;
+          }
+
+          const confirmed = await Popup.confirm(
+              `Setujui pembayaran booking ${booking.booking_code}?`,
+              {
+                  title: "Verify Payment?",
+                  confirmText: "Verify Payment",
+                  cancelText: "Cancel"
+              }
+          );
+
+          if (
+              !confirmed ||
+              !paymentReady ||
+              !paymentCheckbox.checked ||
+              submitting ||
+              !button.isConnected ||
+              !modal.hasAttribute("data-open")
+          ) {
+              return;
+          }
+
+          submitting = true;
+
+          button.textContent = "Verifying...";
+
+          updateButton();
+
+          try {
+              await postAdmin(
+                  "bookings/verify.php",
+                  {
+                      booking_id: booking.booking_id,
+                      payment_confirmed: true
+                  }
+              );
+
+              closeModal();
+
+              await onChanged();
+
+          } catch (error) {
+              status.textContent = error.message;
+
+              submitting = false;
+
+              button.textContent = "Verify Payment";
+
+              updateButton();
+          }
+      });
+
+      panel.append(
+          heading,
+          identity,
+          paymentLabel,
+          status,
+          button
+      );
+
+      modalActions.appendChild(panel);
   }
 
   function closeModal() {
