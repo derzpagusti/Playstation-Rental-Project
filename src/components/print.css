@@ -3,19 +3,35 @@
    ======================================== */
 
 @page novaps-receipt {
-  margin: 8mm;
+  size: 80mm 180mm;
+  margin: 4mm;
 }
 
 @media print {
   .receipt-page {
     page: novaps-receipt;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: white;
+
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
   .receipt-page .receipt {
-    max-width: 76mm;
+    width: 100%;
+    max-width: 72mm;
+    margin: 0 auto;
     padding: 0;
+
     border-radius: 0;
     box-shadow: none;
+  }
+
+  .receipt-page .receipt-row {
+    break-inside: avoid;
+    overflow-wrap: anywhere;
   }
 }
 

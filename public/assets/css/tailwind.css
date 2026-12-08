@@ -5759,6 +5759,62 @@
     color: var(--color-green-700);
   }
 }
+.reports-page, .reports-page .admin-shell, .reports-page .admin-shell > main, .reports-page .report-panel, .reports-page .report-secondary-grid {
+  min-width: 0;
+  max-width: 100%;
+}
+.reports-page .report-revenue-canvas, .reports-page .report-small-canvas {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.reports-page .report-revenue-canvas > canvas, .reports-page .report-small-canvas > canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+@media screen and (max-width: 1023px) {
+  .reports-page .admin-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reports-page .admin-sidebar {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 639px) {
+  .reports-page .admin-shell > main {
+    padding: 12px;
+  }
+  .reports-page .report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .reports-page .report-summary > article {
+    padding: 12px;
+  }
+  .reports-page .report-panel {
+    padding: 12px;
+  }
+  .reports-page .report-revenue-canvas {
+    height: 260px;
+  }
+  .reports-page .report-small-canvas {
+    height: 230px;
+  }
+  .reports-page .admin-topbar {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .reports-page .admin-brand {
+    font-size: 18px;
+  }
+  .reports-page .admin-account-button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+}
 .admin-delivery-map {
   z-index: 0;
   height: calc(var(--spacing) * 65);
@@ -6872,17 +6928,30 @@ body:has(.units-schedule-detail-modal[open]) {
   }
 }
 @page novaps-receipt {
-  margin: 8mm;
+  size: 80mm 180mm;
+  margin: 4mm;
 }
 @media print {
   .receipt-page {
     page: novaps-receipt;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: white;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   .receipt-page .receipt {
-    max-width: 76mm;
+    width: 100%;
+    max-width: 72mm;
+    margin: 0 auto;
     padding: 0;
     border-radius: 0;
     box-shadow: none;
+  }
+  .receipt-page .receipt-row {
+    break-inside: avoid;
+    overflow-wrap: anywhere;
   }
 }
 @page novaps-report {
