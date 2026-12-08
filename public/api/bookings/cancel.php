@@ -77,7 +77,12 @@ try {
 
     $stmt = $pdo->prepare(
         "UPDATE payment
-         SET payment_status = 'Cancelled'
+            SET payment_status = 'Cancelled',
+                refund_status = CASE
+                    WHEN payment_method = 'QRIS'
+                        THEN 'UnderReview'
+                    ELSE 'NotRequired'
+                END
          WHERE payment_id = :payment_id
            AND payment_status = 'Pending'
            AND (

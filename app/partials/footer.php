@@ -1,9 +1,9 @@
 <!-- Footer -->
-<footer class="bg-slate-950 pb-7 pt-[38px] text-sm text-slate-400">
+<footer class="bg-slate-950 pb-7 pt-9.5 text-sm text-slate-400">
     <div
-            class="mx-auto flex w-full max-w-[1048px] flex-wrap justify-between gap-10 px-6"
+            class="mx-auto flex w-full max-w-262 flex-wrap justify-between gap-10 px-6"
     >
-        <div class="max-w-[350px] leading-tight">
+        <div class="max-w-87.5 leading-tight">
             <h4 class="mb-2 font-semibold text-white">NovaPS</h4>
             <p>
                 PlayStation rental shop that offers PS3 and PS4 consoles and has a
@@ -76,7 +76,7 @@
 
         </div>
     </div>
-    <p class="mx-auto mt-[30px] w-full max-w-[1048px] px-6">
+    <p class="mx-auto mt-7.5 w-full max-w-262 px-6">
         © 2026 PS Rental. All rights reserved.
     </p>
 </footer>

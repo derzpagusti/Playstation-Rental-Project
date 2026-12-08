@@ -449,18 +449,58 @@ function report_rupiah(float $amount): string
                 aria-label="Business summary"
                 class="report-summary grid grid-cols-2 gap-4 xl:grid-cols-4"
             >
-                <article class="min-w-0 rounded-xl border
-                                border-slate-200 bg-white p-5">
-                    <h2 class="text-sm text-slate-500">
-                        Total Receipts
-                    </h2>
 
-                    <p class="mt-3 font-display text-xl
-                              font-bold wrap-anywhere
-                              text-indigo-600">
-                        <?= report_rupiah($report['summary']['receipts']) ?>
-                    </p>
-                </article>
+            <article class="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
+
+                <h2 class="text-sm text-slate-500">
+                    Net Cash Receipts
+                </h2>
+
+                <p class="mt-3 font-display text-xl font-bold wrap-anywhere text-indigo-600">
+
+                    <?= report_rupiah(
+                        $report['summary']['net_receipts']
+                    ) ?>
+
+                </p>
+
+                <div class="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs">
+
+                    <div class="flex flex-wrap justify-between gap-1">
+
+                        <span class="text-slate-500">
+                            Gross
+                        </span>
+
+                        <span class="font-medium">
+
+                            <?= report_rupiah(
+                                $report['summary']['receipts']
+                            ) ?>
+
+                        </span>
+
+                    </div>
+
+                    <div class="flex flex-wrap justify-between gap-1">
+
+                        <span class="text-slate-500">
+                            Refunds
+                        </span>
+
+                        <span class="font-medium text-red-600">
+
+                            <?= report_rupiah(
+                                $report['summary']['refunds']
+                            ) ?>
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </article>
 
                 <article class="min-w-0 rounded-xl border
                                 border-slate-200 bg-white p-5">
@@ -509,17 +549,19 @@ function report_rupiah(float $amount): string
                             border-slate-200 bg-white p-5">
 
                 <h2 class="font-display text-lg font-semibold">
-                    Revenue Overview
+                    Cash Flow Overview
                 </h2>
 
                 <p class="mt-1 text-sm text-slate-500">
-                    <?= $report['granularity'] === 'daily' ? 'Daily confirmed receipts' : 'Monthly confirmed receipts' ?>
+                    <?= $report['granularity'] === 'daily'
+                        ? 'Daily receipts and completed refunds'
+                        : 'Monthly receipts and completed refunds' ?>
                 </p>
 
                 <div class="report-revenue-canvas relative mt-5 h-72 w-full">
                     <canvas id="revenue-chart"
                             role="img"
-                            aria-label="Confirmed receipts over the selected period">
+                            aria-label="Gross receipts, completed refunds and net cash receipts over the selected period">
                         Revenue chart for the selected period.
                     </canvas>
                 </div>
@@ -559,7 +601,7 @@ function report_rupiah(float $amount): string
                     </h2>
 
                     <p class="mt-1 text-sm text-slate-500">
-                        Distribution of confirmed receipts.
+                        Distribution of gross confirmed receipts before refunds.
                     </p>
 
                     <div class="report-small-canvas relative mt-5 h-64 w-full">

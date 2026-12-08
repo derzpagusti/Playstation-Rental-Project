@@ -722,11 +722,301 @@ function renderDeliveryAction(booking) {
     renderShippingAction(booking);
     renderDeliveryAction(booking);
     renderRejectAction(booking);
+    renderRefundAction(booking);
 
     // Pada tahap ini modal masih read-only.
     // Verifikasi dan deliver disambungkan setelah UI diuji.
     modal.setAttribute("data-open", "");
     modal.setAttribute("aria-hidden", "false");
+  }
+
+
+function renderRefundAction(booking) {
+    if (!booking.verification?.can_manage_refund) {
+        return;
+    }
+
+    const payment = booking.payment;
+    const refundStatus = payment.refund_status;
+
+    const labels = {
+        UnderReview: "Under Review",
+        NotRequired: "Not Required",
+        Pending: "Pending Refund",
+        Refunded: "Refunded"
+    };
+
+    const panel = document.createElement("section");
+
+    panel.className =
+        "mt-4 w-full space-y-3 rounded-lg " +
+        "border border-slate-200 p-4";
+
+    const heading = document.createElement("h3");
+    heading.className = "font-semibold";
+    heading.textContent = "Refund Management";
+
+    panel.appendChild(heading);
+
+    addDetailRow(
+        panel,
+        "Refund Status",
+        labels[refundStatus] || "Unknown"
+    );
+
+    if (payment.refund_amount !== null) {
+        addDetailRow(
+            panel,
+            "Refund Amount",
+            rupiah(payment.refund_amount)
+        );
+    }
+
+    if (payment.refund_received_at) {
+        addDetailRow(
+            panel,
+            "Payment Received At",
+            formatSchedule(payment.refund_received_at)
+        );
+    }
+
+    if (payment.refunded_at) {
+        addDetailRow(
+            panel,
+            "Refunded At",
+            formatSchedule(payment.refunded_at)
+        );
+    }
+
+    if (payment.refunded_by) {
+        addDetailRow(
+            panel,
+            "Refunded By (User ID)",
+            payment.refunded_by
+        );
+    }
+
+    if (payment.refund_note) {
+        addDetailRow(
+            panel,
+            "Refund Note",
+            payment.refund_note
+        );
+    }
+
+    modalActions.appendChild(panel);
+
+    if (refundStatus === "Refunded") {
+        return;
+    }
+
+    function makeField(labelText, input) {
+        const label = document.createElement("label");
+        label.className = "block space-y-1 text-sm";
+
+        const title = document.createElement("span");
+        title.textContent = labelText;
+
+        label.append(title, input);
+        panel.appendChild(label);
+    }
+
+    const amount = document.createElement("input");
+    amount.type = "number";
+    amount.min = "1";
+    amount.max = "9999999999";
+    amount.step = "1";
+    amount.className = "field-input";
+    amount.placeholder = "Actual received amount";
+
+    const receivedAt = document.createElement("input");
+    receivedAt.type = "datetime-local";
+    receivedAt.className = "field-input";
+
+    if (refundStatus === "UnderReview") {
+        makeField("Actual Payment Received (IDR)", amount);
+
+        makeField(
+            "Payment Received At (WIB)",
+            receivedAt
+        );
+    }
+
+    const note = document.createElement("textarea");
+
+    note.className =
+        "w-full rounded-lg border border-slate-300 p-3 text-sm";
+
+    note.rows = 3;
+    note.maxLength = 255;
+    note.placeholder = "Enter refund or review notes...";
+
+    makeField("Admin Note", note);
+
+    const buttons = document.createElement("div");
+
+    buttons.className =
+        "flex flex-wrap justify-end gap-2";
+
+    const errorMessage = document.createElement("p");
+    errorMessage.className = "text-sm text-red-600";
+    errorMessage.setAttribute("role", "alert");
+
+    let submitting = false;
+
+    async function submit(action) {
+        if (submitting) return;
+
+        const trimmedNote = note.value.trim();
+
+        if (
+            trimmedNote.length < 5 ||
+            trimmedNote.length > 255
+        ) {
+            errorMessage.textContent =
+                "Catatan wajib diisi dengan 5–255 karakter.";
+            return;
+        }
+
+        const payload = {
+            booking_id: booking.booking_id,
+            action,
+            note: trimmedNote
+        };
+
+        if (action === "confirm_received") {
+
+            if (
+                !/^[1-9][0-9]{0,9}$/.test(amount.value) ||
+                !receivedAt.value
+            ) {
+                errorMessage.textContent =
+                    "Lengkapi nominal dan waktu penerimaan dana.";
+                return;
+            }
+
+            payload.amount = amount.value;
+            payload.received_at = receivedAt.value;
+        }
+
+        const prompts = {
+            confirm_received:
+                "Pastikan nominal dana sudah diperiksa melalui riwayat transaksi.",
+
+            not_required:
+                "Pastikan tidak ada pembayaran yang perlu dikembalikan.",
+
+            reopen:
+                "Buka kembali pemeriksaan pembayaran?",
+
+            mark_refunded:
+                `Konfirmasi dana ${rupiah(payment.refund_amount)} ` +
+                "sudah benar-benar dikembalikan kepada customer?"
+        };
+
+        const confirmed = await Popup.confirm(
+            prompts[action],
+            {
+                title: "Confirm Refund Action",
+                confirmText: "Confirm",
+                cancelText: "Cancel"
+            }
+        );
+
+        if (
+            !confirmed ||
+            submitting ||
+            !panel.isConnected ||
+            !modal.hasAttribute("data-open")
+        ) {
+            return;
+        }
+
+        if (action === "mark_refunded") {
+            payload.refund_confirmed = true;
+        }
+
+        submitting = true;
+        errorMessage.textContent = "";
+
+        panel.querySelectorAll("button, input, textarea")
+            .forEach(element => {
+                element.disabled = true;
+            });
+
+        try {
+            await postAdmin(
+                "bookings/refund.php",
+                payload
+            );
+
+            if (panel.isConnected) {
+                closeModal();
+            }
+
+            await onChanged();
+
+        } catch (error) {
+            errorMessage.textContent = error.message;
+
+        } finally {
+            submitting = false;
+
+            panel.querySelectorAll("button, input, textarea")
+                .forEach(element => {
+                    element.disabled = false;
+                });
+        }
+    }
+
+    function addButton(label, action, secondary = false) {
+        const button = document.createElement("button");
+
+          button.type = "button";
+
+          button.className = secondary
+              ? "btn border border-slate-300 bg-white px-4 py-2 text-sm"
+              : "btn btn-indigo px-4 py-2 text-sm";
+
+          button.textContent = label;
+
+          button.addEventListener(
+              "click",
+              () => submit(action)
+          );
+
+          buttons.appendChild(button);
+      }
+
+      if (refundStatus === "UnderReview") {
+
+          addButton(
+              "No Payment Received",
+              "not_required",
+              true
+          );
+
+          addButton(
+              "Confirm Payment Received",
+              "confirm_received"
+          );
+
+      } else if (refundStatus === "Pending") {
+
+          addButton(
+              "Mark as Refunded",
+              "mark_refunded"
+          );
+
+      } else if (refundStatus === "NotRequired") {
+
+          addButton(
+              "Reopen Review",
+              "reopen"
+          );
+      }
+
+      panel.append(errorMessage, buttons);
   }
 
   function renderRejectAction(booking) {

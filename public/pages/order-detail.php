@@ -94,6 +94,38 @@ $proofSubmitted = $isQris && ($booking['payment']['proof_uploaded'] || in_array(
 $needsPaymentAssistance =
     $isTerminal && $isQris;
 
+$refundStatus = $booking['payment']['refund_status'] ?? 'NotRequired';
+
+$refundAmount =
+    $booking['payment']['refund_amount'] ?? null;
+
+$refundLabel = match ($refundStatus) {
+    'UnderReview' => 'Under Review',
+    'Pending' => 'Pending Refund',
+    'Refunded' => 'Refunded',
+    default => 'Not Required'
+};
+
+$refundMessage = match ($refundStatus) {
+    'UnderReview' =>
+        'Our admin needs to confirm whether your payment was received. Please contact us if you have already transferred your payment.',
+
+    'Pending' =>
+        'Your payment has been confirmed. Please contact our admin to arrange your manual refund.',
+
+    'Refunded' =>
+        'Your refund has been processed manually by our admin.',
+
+    default =>
+        'No refund is currently recorded as required. If you believe you have transferred a payment, please contact our admin.'
+};
+
+$refundTone = match ($refundStatus) {
+    'Refunded' => 'bg-green-100 text-green-800',
+    'Pending', 'UnderReview' => 'bg-amber-100 text-amber-800',
+    default => 'bg-slate-100 text-slate-600'
+};
+
 $supportMessage = $needsPaymentAssistance
     ? 'Halo admin NovaPS, saya membutuhkan bantuan terkait pembayaran atau pengembalian dana untuk pesanan ' . $bookingCode . '.'
     : 'Halo admin NovaPS, saya membutuhkan bantuan terkait pesanan ' . $bookingCode . '.';
@@ -803,34 +835,100 @@ function detail_timeline_date(?string $value): string
           class="mx-auto mt-8 max-w-xs text-center text-slate-500"
         ><?= detail_escape($view['note']) ?></p>
 
-
         <?php if ($needsPaymentAssistance): ?>
 
-            <div class="mx-auto mt-5 max-w-lg rounded-lg border border-amber-200 bg-amber-50 p-4 text-left">
+            <section class="mx-auto mt-5 max-w-lg space-y-3 rounded-lg border border-slate-200 bg-white p-4 text-left">
 
-                <h3 class="mb-2 font-semibold text-amber-800">
-                    Payment & Refund Assistance
+                <h3 class="font-semibold">
+                    Refund Information
                 </h3>
 
-                <p class="text-sm leading-relaxed text-amber-800">
+                <div class="flex items-center justify-between gap-3">
 
-                    If you have already transferred your payment,
-                    please contact our admin to confirm whether
-                    a refund is required.
+                    <span class="text-sm text-slate-500">
+                        Refund Status
+                    </span>
 
-                    Refunds are processed manually after
-                    the payment has been confirmed.
+                    <span class="rounded-full px-3 py-1 text-xs font-semibold <?= detail_escape($refundTone) ?>">
+
+                        <?= detail_escape($refundLabel) ?>
+
+                    </span>
+
+                </div>
+
+                <?php if ($refundAmount !== null): ?>
+
+                    <div class="flex items-center justify-between gap-3">
+
+                        <span class="text-sm text-slate-500">
+                            Refund Amount
+                        </span>
+
+                        <strong>
+                            <?= detail_money($refundAmount) ?>
+                        </strong>
+
+                    </div>
+
+                <?php endif; ?>
+
+                <?php if (
+                    $refundStatus === 'Refunded' &&
+                    !empty($booking['payment']['refunded_at'])
+                ): ?>
+
+                    <div class="flex items-center justify-between gap-3">
+
+                        <span class="text-sm text-slate-500">
+                            Refunded At
+                        </span>
+
+                        <span class="text-sm">
+
+                            <?= detail_escape(
+                                (new DateTimeImmutable(
+                                    $booking['payment']['refunded_at']
+                                ))
+                                    ->setTimezone(
+                                        new DateTimeZone('Asia/Jakarta')
+                                    )
+                                    ->format('d M Y, H:i') . ' WIB'
+                            ) ?>
+
+                        </span>
+
+                    </div>
+
+                <?php endif; ?>
+
+                <p class="text-sm leading-relaxed text-slate-600">
+
+                    <?= detail_escape($refundMessage) ?>
 
                 </p>
 
-                <p class="mt-2 text-xs text-amber-700">
+                <?php if (!empty($booking['payment']['refund_note'])): ?>
 
-                    Order cancellation does not automatically
-                    return your payment.
+                    <div class="rounded-md bg-slate-50 p-3">
 
-                </p>
+                        <p class="mb-1 text-xs font-semibold text-slate-500">
+                            Admin Note
+                        </p>
 
-            </div>
+                        <p class="wrap-anywhere text-sm text-slate-700">
+
+                            <?= detail_escape(
+                                $booking['payment']['refund_note']
+                            ) ?>
+
+                        </p>
+
+                    </div>
+
+                <?php endif; ?>
+
+            </section>
 
         <?php endif; ?>
 

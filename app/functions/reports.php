@@ -14,6 +14,7 @@ function get_business_report(
 
     $receipts = 0.0;
     $extensions = 0;
+    $refunds = 0.0;
 
     $payments = [
         'QRIS' => 0.0,
@@ -43,9 +44,11 @@ function get_business_report(
 
     $revenue = [];
     $labels = [];
+    $refundSeries = [];
 
     while ($cursor < $end) {
         $revenue[$cursor->format($keyFormat)] = 0.0;
+        $refundSeries[$cursor->format($keyFormat)] = 0.0;
         $labels[] = $cursor->format($labelFormat);
 
         $cursor = $cursor->modify($step);
@@ -217,6 +220,80 @@ function get_business_report(
     }
 
     /* ========================================
+    Manual Refund Cash Flow
+    ======================================== */
+
+    $stmt = $pdo->prepare(
+        "WITH bounds AS (
+            SELECT
+                CAST(:start AS TIMESTAMPTZ) AS start_at,
+                CAST(:end AS TIMESTAMPTZ) AS end_at
+        ),
+        refund_events AS (
+            SELECT
+                p.refund_received_at AS event_at,
+                p.refund_amount AS amount,
+                'Receipt' AS event_type
+            FROM payment p
+            CROSS JOIN bounds x
+            WHERE p.refund_status IN ('Pending', 'Refunded')
+            AND p.refund_received_at >= x.start_at
+            AND p.refund_received_at < x.end_at
+
+            UNION ALL
+
+            SELECT
+                p.refunded_at AS event_at,
+                p.refund_amount AS amount,
+                'Refund' AS event_type
+            FROM payment p
+            CROSS JOIN bounds x
+            WHERE p.refund_status = 'Refunded'
+            AND p.refunded_at >= x.start_at
+            AND p.refunded_at < x.end_at
+        )
+
+        SELECT
+            (event_at AT TIME ZONE 'Asia/Jakarta')::DATE
+                AS event_date,
+            event_type,
+            SUM(amount) AS amount
+        FROM refund_events
+        GROUP BY event_date, event_type
+        ORDER BY event_date"
+    );
+
+    $stmt->execute($params);
+
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+
+        $amount = (float) $row['amount'];
+
+        if ($row['event_type'] === 'Receipt') {
+
+            $addReceipt(
+                $row['event_date'],
+                'QRIS',
+                $amount
+            );
+
+        } else {
+
+            $key = (
+                new DateTimeImmutable(
+                    $row['event_date'],
+                    $timezone
+                )
+            )->format($keyFormat);
+
+            if (isset($refundSeries[$key])) {
+                $refunds += $amount;
+                $refundSeries[$key] += $amount;
+            }
+        }
+    }
+
+    /* ========================================
        Query 3: Total Bookings
        ======================================== */
 
@@ -262,6 +339,8 @@ function get_business_report(
     return [
         'summary' => [
             'receipts' => $receipts,
+            'refunds' => $refunds,
+            'net_receipts' => $receipts - $refunds,
             'bookings' => $bookings,
             'units_rented' => array_sum($consoles),
             'extensions' => $extensions,
@@ -270,6 +349,15 @@ function get_business_report(
         'revenue' => [
             'labels' => $labels,
             'values' => array_values($revenue),
+            'refunds' => array_values($refundSeries),
+            'net_values' => array_values(
+                array_map(
+                    static fn($receipt, $refund) =>
+                        $receipt - $refund,
+                    $revenue,
+                    $refundSeries
+                )
+            ),
         ],
 
         'consoles' => [

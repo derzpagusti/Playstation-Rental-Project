@@ -25,7 +25,7 @@ if ($bookingId === false || $bookingId === null) {
 }
 
 // Admin wajib menyatakan bahwa kedua pemeriksaan telah dilakukan.
-if (($Input['payment_confirmed'] ?? null ) !== true) {
+if (($input['payment_confirmed'] ?? null ) !== true) {
     json_error('VERIFICATION_REQUIRED', 'Admin wajib mengonfirmasi pembayaran', 422);
 }
 

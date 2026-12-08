@@ -89,6 +89,12 @@ try {
             p.payment_method,
             p.payment_status,
             p.payment_proof_url,
+            p.refund_status,
+            p.refund_amount,
+            p.refund_received_at,
+            p.refunded_at,
+            p.refunded_by,
+            p.refund_note,
             to_char(
                 p.payment_expires_at,
                 'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM'
@@ -303,6 +309,15 @@ try {
         &&  (($booking['payment_method'] === 'QRIS' && $booking['payment_status'] === 'AwaitingVerification') || 
             ($booking['payment_method'] === 'Cash' && $booking['payment_status'] === 'Pending')) && $allBooked;
 
+    $canManageRefund =
+        $booking['fulfillment_status'] === 'Cancelled'
+        && $booking['payment_method'] === 'QRIS'
+        && in_array(
+            $booking['payment_status'],
+            ['Rejected', 'Expired', 'Cancelled'],
+            true
+        );
+
     // 6. Kirim detail booking ke dashboard admin.
     json_response([
         'success' => true,
@@ -349,7 +364,23 @@ try {
                 'verified_at' => $booking['payment_verified_at'],
                 'paid_at' => $booking['paid_at'],
 
-                'verified_by' => $booking['verified_by']
+                'verified_by' => $booking['verified_by'],
+
+                'refund_status' => $booking['refund_status'],
+
+                'refund_amount' => $booking['refund_amount'] !== null
+                    ? (float) $booking['refund_amount']
+                    : null,
+
+                'refund_received_at' => $booking['refund_received_at'],
+
+                'refunded_at' => $booking['refunded_at'],
+
+                'refunded_by' => $booking['refunded_by'] !== null
+                    ? (int) $booking['refunded_by']
+                    : null,
+
+                'refund_note' => $booking['refund_note'],
             ],
 
             'verification' => [
@@ -360,7 +391,8 @@ try {
                 'can_verify' => $canVerify,
                 'can_ship' => $canShip,
                 'can_deliver' => $canDeliver,
-                'can_reject' => $canReject
+                'can_reject' => $canReject,
+                'can_manage_refund' => $canManageRefund,
             ],
 
             'verified_by' => $booking['verified_by'],

@@ -247,7 +247,12 @@ function expire_unpaid_bookings(PDO $pdo): void
     $pdo->exec(
         "WITH expired AS (
             UPDATE payment
-            SET payment_status = 'Expired'
+            SET payment_status = 'Expired',
+                refund_status = CASE
+                    WHEN payment_method = 'QRIS'
+                        THEN 'UnderReview'
+                    ELSE 'NotRequired'
+                END
             WHERE payment_status = 'Pending'
               AND payment_expires_at IS NOT NULL
               AND payment_expires_at <= statement_timestamp()

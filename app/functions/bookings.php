@@ -78,6 +78,10 @@ function get_customer_booking(PDO $pdo, int $customerId, string $bookingCode): ?
             p.payment_method,
             p.payment_status,
             p.payment_verified_at,
+            p.refund_status,
+            p.refund_amount,
+            p.refunded_at,
+            p.refund_note,
             (p.payment_proof_url IS NOT NULL AND p.payment_proof_url <> '') AS proof_uploaded,
             to_char(
                 p.payment_expires_at,
@@ -179,7 +183,13 @@ function get_customer_booking(PDO $pdo, int $customerId, string $bookingCode): ?
         'verified_at' => $first['payment_verified_at'],
         'proof_uploaded' => in_array($first['proof_uploaded'], [true, 1, '1', 't', 'true'], true),
         'expires_at' => $first['expires_at'],
-        'seconds_left' => $first['seconds_left'] !== null ? (int) $first['seconds_left'] : null
+        'seconds_left' => $first['seconds_left'] !== null ? (int) $first['seconds_left'] : null,
+        'refund_status' => $first['refund_status'],
+        'refund_amount' => $first['refund_amount'] !== null
+            ? (float) $first['refund_amount']
+            : null,
+        'refunded_at' => $first['refunded_at'],
+        'refund_note' => $first['refund_note'],
       ],
       'items' => $items,
       'total_cost' => $grandTotal

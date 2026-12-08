@@ -143,20 +143,38 @@
             data: {
                 labels: revenue.labels,
 
-                datasets: [{
-                    label: "Revenue",
+            datasets: [
+                {
+                    label: "Gross Receipts",
                     data: revenue.values,
-
                     borderColor: colors.indigo,
                     backgroundColor: "rgba(99,102,241,.10)",
-
                     borderWidth: 2,
                     pointRadius: 3,
-                    pointHoverRadius: 5,
-
-                    fill: true,
+                    fill: false,
                     tension: 0.3
-                }]
+                },
+                {
+                    label: "Refunds",
+                    data: revenue.refunds,
+                    borderColor: "#dc2626",
+                    backgroundColor: "#dc2626",
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    fill: false,
+                    tension: 0.3
+                },
+                {
+                    label: "Net Cash Receipts",
+                    data: revenue.net_values,
+                    borderColor: "#16a34a",
+                    backgroundColor: "rgba(22,163,74,.08)",
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    fill: false,
+                    tension: 0.3
+                }
+            ]
             },
 
             options: {
@@ -170,13 +188,16 @@
 
                 plugins: {
                     legend: {
-                        display: false
+                        display: true,
+                        position: "bottom",
+                        labels: {
+                            usePointStyle: true
+                        }
                     },
 
                     tooltip: {
                         callbacks: {
-                            label: (context) =>
-                                rupiah.format(context.parsed.y)
+                        label: (context) => `${context.dataset.label}: ${rupiah.format(context.parsed.y)}`
                         }
                     }
                 },
@@ -429,19 +450,28 @@
 
             ["Summary", "Value"],
 
-            ["Total Receipts", report.summary.receipts],
+            ["Gross Receipts", report.summary.receipts],
+            ["Completed Refunds", report.summary.refunds],
+            ["Net Cash Receipts", report.summary.net_receipts],
             ["Total Bookings", report.summary.bookings],
             ["Units Rented", report.summary.units_rented],
             ["Approved Extensions", report.summary.extensions],
 
             [],
 
-            ["Revenue Overview", "Amount (IDR)"],
+            [
+                "Date",
+                "Gross Receipts (IDR)",
+                "Refunds (IDR)",
+                "Net Cash Receipts (IDR)"
+            ],
 
             ...report.revenue.labels.map(
                 (label, index) => [
                     label,
-                    report.revenue.values[index]
+                    report.revenue.values[index],
+                    report.revenue.refunds[index],
+                    report.revenue.net_values[index]
                 ]
             ),
 
@@ -458,7 +488,7 @@
 
             [],
 
-            ["Payment Method", "Amount (IDR)"],
+            ["Payment Method", "Gross Receipts (IDR)"],
 
             ...report.payments.labels.map(
                 (label, index) => [
