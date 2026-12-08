@@ -21,6 +21,16 @@ CREATE TABLE payment (
     refunded_by             INT REFERENCES users(user_id) ON DELETE SET NULL,
     refund_note             VARCHAR(255),
 
+    CONSTRAINT chk_refund_status
+    CHECK (
+        refund_status IN (
+            'NotRequired',
+            'UnderReview',
+            'Pending',
+            'Refunded'
+        )
+    ),
+
     CONSTRAINT chk_refund_consistency
     CHECK (
         (

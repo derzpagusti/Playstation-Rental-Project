@@ -70,7 +70,7 @@ try {
             address,
             identity_doc_type,
             identity_doc_url,
-            identity_doc_verified
+            identity_status
          FROM users
          WHERE role = 'customer'
            AND " . (
@@ -113,7 +113,6 @@ try {
 
     // 8. Data tambahan frontend
     $profileComplete = !empty($user['phone']) && !empty($user['address']);
-    $identityVerified = filter_var($user['identity_doc_verified'], FILTER_VALIDATE_BOOLEAN);
 
     // 9. Respons sukses tanpa password_hash
     json_response([
@@ -126,7 +125,7 @@ try {
             'email' => $user['email'],
             'address' => $user['address'],
             'profile_complete' => $profileComplete,
-            'identity_doc_verified' => $identityVerified
+            'identity_status' => $user['identity_status']
         ]
     ]);
 } catch (PDOException $e) {

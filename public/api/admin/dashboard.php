@@ -118,10 +118,9 @@ try {
 
     $identityQuery = $pdo->query(
         "SELECT COUNT(*)
-         FROM users
-         WHERE role = 'customer'
-           AND identity_doc_url IS NOT NULL
-           AND identity_doc_verified = FALSE"
+            FROM users
+            WHERE role = 'customer'
+            AND identity_status = 'Pending'"
     );
     $unverifiedIdentityDocs = (int) $identityQuery->fetchColumn();
 

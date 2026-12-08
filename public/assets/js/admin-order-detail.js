@@ -849,9 +849,21 @@ function renderRefundAction(booking) {
 
     note.rows = 3;
     note.maxLength = 255;
-    note.placeholder = "Enter refund or review notes...";
+    note.placeholder =
+        "Enter a refund update for the customer...";
 
-    makeField("Admin Note", note);
+    makeField("Note to Customer", note);
+
+    const noteHint = document.createElement("p");
+
+    noteHint.className =
+        "text-xs text-slate-500";
+
+    noteHint.textContent =
+        "This note will be visible to the customer. " +
+        "Do not include sensitive banking information.";
+
+    panel.appendChild(noteHint);
 
     const buttons = document.createElement("div");
 

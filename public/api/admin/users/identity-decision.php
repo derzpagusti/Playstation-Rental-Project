@@ -166,7 +166,6 @@ try {
         $update = $pdo->prepare(
             "UPDATE users
              SET identity_status = 'Verified',
-                 identity_doc_verified = TRUE,
                  identity_reject_reason = NULL,
                  identity_verified_at = NOW(),
                  identity_verified_by = :admin_id
@@ -187,7 +186,6 @@ try {
         $update = $pdo->prepare(
             "UPDATE users
              SET identity_status = 'Rejected',
-                 identity_doc_verified = FALSE,
                  identity_reject_reason = :reason,
                  identity_verified_at = NULL,
                  identity_verified_by = NULL

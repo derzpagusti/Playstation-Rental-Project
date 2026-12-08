@@ -95,7 +95,6 @@ try {
             u.phone,
             u.address,
             u.identity_doc_type,
-            u.identity_doc_verified,
             u.identity_status,
             u.identity_reject_reason,
             u.identity_verified_at,
@@ -141,9 +140,6 @@ try {
             'phone' => $row['phone'],
             'address' => $row['address'],
             'identity_doc_type' => $row['identity_doc_type'],
-            'identity_doc_verified' => $truthy(
-                $row['identity_doc_verified']
-            ),
             'identity_status' => $row['identity_status'],
             'identity_reject_reason' => $row['identity_reject_reason'],
             'identity_verified_at' => $row['identity_verified_at'],

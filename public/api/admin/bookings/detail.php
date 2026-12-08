@@ -346,7 +346,6 @@ try {
                 'identity_doc_type' => $booking['identity_doc_type'],
                 'identity_doc_uploaded' => $identityUploaded,
                 'identity_status' => $identityStatus,
-                'identity_doc_verified' => $identityVerified
             ],
 
             'payment' => [

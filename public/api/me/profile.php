@@ -243,8 +243,6 @@ try {
         // Simpan path baru hanya setelah upload berhasil.
         $objectPath = $uploadedObjectPath;
 
-    } elseif ($docType !== '' && $docType !== $old['identity_doc_type']) {
-        $verified = false;
     }
 
     $newDocType = $docType !== ''
@@ -299,25 +297,39 @@ try {
 
     $update->bindValue(':name', $name);
     $update->bindValue(':phone', $phone);
+
     $update->bindValue(
         ':email',
         $email === '' ? null : $email
     );
+
     $update->bindValue(':address', $address);
-    $update->bindValue(
-        ':doc_type',
-        $docType !== ''
-            ? $docType
-            : ($old['identity_doc_type'] ?: null)
-    );
+    $update->bindValue(':doc_type', $newDocType);
     $update->bindValue(':doc_url', $objectPath);
+
     $update->bindValue(
-        ':verified',
-        $verified,
-        $verified === null
-            ? PDO::PARAM_NULL
-            : PDO::PARAM_BOOL
+        ':identity_status',
+        $newIdentityStatus
     );
+
+    $update->bindValue(
+        ':reset_reason',
+        $resetIdentityReview,
+        PDO::PARAM_BOOL
+    );
+
+    $update->bindValue(
+        ':reset_time',
+        $resetIdentityReview,
+        PDO::PARAM_BOOL
+    );
+
+    $update->bindValue(
+        ':reset_staff',
+        $resetIdentityReview,
+        PDO::PARAM_BOOL
+    );
+
     $update->bindValue(
         ':id',
         $customerId,
