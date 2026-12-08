@@ -2,6 +2,7 @@
 
 require __DIR__ . '/../../../app/includes/bootstrap.php';
 require_once __DIR__ . '/../../../app/functions/bookings.php';
+require_once __DIR__ . '/../../../app/functions/delivery.php';
 
 // 1. Memastikan metode harus POST dan baca JSON body
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -63,32 +64,27 @@ $longitude = $input['delivery_longitude'] ?? null;
 $hasLatitude = $latitude !== null;
 $hasLongitude = $longitude !== null;
 
-//Koordinat tidak boleh hanya salah satu
-if ($hasLatitude !== $hasLongitude) {
-    json_error('VALIDATION_ERROR', 'Latitude dan longitude harus dikirim bersamaan', 422);
+if ($latitude === null || $longitude === null) {
+    json_error(
+        'DELIVERY_LOCATION_REQUIRED',
+        'Pilih titik lokasi pengiriman pada peta',
+        422
+    );
 }
 
-$hasCoordinates = $hasLatitude && $hasLongitude;
-
-// Koordinat WAJIB ada (mode peta selalu)
-if (!$hasCoordinates) {
-    json_error('DELIVERY_LOCATION_REQUIRED', 'Pilih titik lokasi pengiriman pada peta', 422);
+if (!delivery_coordinates_valid(
+    $latitude,
+    $longitude
+)) {
+    json_error(
+        'VALIDATION_ERROR',
+        'Koordinat lokasi pengiriman tidak valid',
+        422
+    );
 }
 
-if ($hasCoordinates) {
-    if (
-        (!is_int($latitude) && !is_float($latitude)) ||
-        (!is_int($longitude) && !is_float($longitude)) ||
-        !is_finite((float) $latitude) ||
-        !is_finite((float) $longitude) ||
-        $latitude < -90 ||
-        $latitude > 90 ||
-        $longitude < -180 ||
-        $longitude > 180
-    ) {
-        json_error('VALIDATION_ERROR', 'Koordinat lokasi pengiriman tidak valid', 422);
-    }
-}
+$hasCoordinates = true;
+
 // c. Validasi start_time (Wajib, format YYYY-MM-DDTHH:MM:SS, maksimal 5 menit di masa lalu)
 $timeZone = new DateTimeZone('Asia/Jakarta');
 
@@ -192,6 +188,53 @@ usort($validatedItems, fn(array $a, array $b): int => $a['device_id'] <=> $b['de
 $startTimedb = $startDt->format('Y-m-d H:i:sP');
 $maxActiveBookings = (int) (env('BOOKING_MAX_ACTIVE', 2) ?: 2);
 
+
+/* ========================================
+   Delivery Quote Validation
+   ======================================== */
+
+$shippingCost = 0;
+
+$deliveryDistanceMeters = null;
+
+$deliveryDurationSeconds = null;
+
+if (shipping_enabled()) {
+
+    $expectedShippingCost =
+        $input['expected_shipping_cost'] ?? null;
+
+    if (!is_int($expectedShippingCost) || $expectedShippingCost < 0) {
+        json_error('SHIPPING_QUOTE_REQUIRED', 'Please calculate the shipping cost before checkout.', 422);
+    }
+
+    try {
+        $deliveryQuote = get_delivery_quote(
+            (float) $latitude,
+            (float) $longitude
+        );
+
+    } catch (Throwable $e) {
+        error_log('Checkout Delivery Quote Error: ' . $e->getMessage());
+        json_error('DELIVERY_QUOTE_UNAVAILABLE', 'Unable to calculate shipping cost.', 503);
+    }
+
+    $shippingCost = $deliveryQuote['shipping_cost'];
+
+    $deliveryDistanceMeters = $deliveryQuote['distance_meters'];
+
+    $deliveryDurationSeconds = $deliveryQuote['duration_seconds'];
+
+    if ($expectedShippingCost !== $shippingCost) {
+        json_response([
+            'success' => false,
+            'code' => 'SHIPPING_COST_CHANGED',
+            'message' => 'Shipping cost has changed. Please review your order total.',
+            'data' => $deliveryQuote
+        ], 409);
+    }
+}
+
 // 3. Transaksi Database
 try {
     expire_unpaid_bookings($pdo);
@@ -266,16 +309,38 @@ try {
     }
 
 
-    $profileAddress = trim((string) ($user['address'] ?? ''));
+    $profileAddress = trim(
+        (string) ($user['address'] ?? '')
+    );
 
-    // Mode peta selalu wajib - koordinat adalah tujuan utama, landmark sebagai patokan
     $landmark = $hasCustomLandmark
         ? $deliveryLandmark
         : '';
 
-    $addressSnapshot = $landmark !== ''
-        ? 'Lokasi pin - Patokan: ' . $landmark
-        : 'Titik pengiriman dipilih melalui peta';
+    $addressSnapshot = $hasCustomAddress
+        ? $deliveryAddress
+        : $profileAddress;
+
+    if ($addressSnapshot === '') {
+
+        if (shipping_enabled()) {
+            $pdo->rollBack();
+
+            json_error(
+                'DELIVERY_ADDRESS_REQUIRED',
+                'Please complete your delivery address.',
+                422
+            );
+        }
+
+        $addressSnapshot =
+            'Titik pengiriman dipilih melalui peta';
+    }
+
+    if ($landmark !== '') {
+        $addressSnapshot .=
+            ' - Patokan: ' . $landmark;
+    }
 
     // Koordinat selalu disimpan karena mode peta wajib
     $saveCoordinates = $hasCoordinates;
@@ -337,21 +402,28 @@ try {
 
     $stmtBooking = $pdo->prepare(
         "INSERT INTO booking (
-        customer_id,
-        scheduled_at,
-        address_snapshot,
-        delivery_latitude,
-        delivery_longitude,
-        additional_notes
-    )VALUES (
-        :customer_id,
-        :scheduled_at,
-        :address_snapshot,
-        :delivery_latitude,
-        :delivery_longitude,
-        :additional_notes
-    )
-    RETURNING booking_id, booking_code"
+            customer_id,
+            scheduled_at,
+            address_snapshot,
+            delivery_latitude,
+            delivery_longitude,
+            delivery_distance_meters,
+            delivery_duration_seconds,
+            shipping_cost,
+            additional_notes
+        )
+        VALUES (
+            :customer_id,
+            :scheduled_at,
+            :address_snapshot,
+            :delivery_latitude,
+            :delivery_longitude,
+            :delivery_distance_meters,
+            :delivery_duration_seconds,
+            :shipping_cost,
+            :additional_notes
+        )
+        RETURNING booking_id, booking_code"
     );
 
     $stmtBooking->execute([
@@ -360,6 +432,9 @@ try {
         'address_snapshot' => $addressSnapshot,
         'delivery_latitude' => $saveCoordinates ? (string) $latitude : null,
         'delivery_longitude' => $saveCoordinates ? (string) $longitude : null,
+        'delivery_distance_meters' => $deliveryDistanceMeters,
+        'delivery_duration_seconds' => $deliveryDurationSeconds,
+        'shipping_cost' => $shippingCost,
         'additional_notes' => $additionalNotes !== '' ? $additionalNotes : null
     ]);
 
@@ -512,6 +587,10 @@ try {
 
     }
 
+    $rentalSubtotal = $grandTotal;
+
+    $grandTotal = $rentalSubtotal + $shippingCost;
+
     // Menyelesaikan transaksi
     $pdo->commit();
 
@@ -528,7 +607,11 @@ try {
             'scheduled_at' => $scheduledAt?->format('Y-m-d\TH:i:sP'),
             'start_time' => $startDt->format('Y-m-d\TH:i:sP'),
             'payment_method' => $paymentMethod,
-            'total_cost'     => $grandTotal,
+            'rental_subtotal' => $rentalSubtotal,
+            'shipping_cost' => $shippingCost,
+            'delivery_distance_meters' => $deliveryDistanceMeters,
+            'delivery_duration_seconds' => $deliveryDurationSeconds,
+            'total_cost' => $grandTotal,
             'items'          => $responseItems,
             'payment' => [
                 'status' => $payment['payment_status'],

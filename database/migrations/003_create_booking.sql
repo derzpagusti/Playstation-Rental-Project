@@ -21,9 +21,26 @@ CREATE TABLE booking (
     cancel_reason           VARCHAR(255),
     cancelled_at            TIMESTAMPTZ,
     address_snapshot        TEXT NOT NULL,
-    delivery_latitude       NUMERIC(10, 7),
-    delivery_longitude      NUMERIC(10, 7),
-    additional_notes        VARCHAR(300)
+    delivery_latitude         NUMERIC(10, 7),
+    delivery_longitude        NUMERIC(10, 7),
+    delivery_distance_meters  INTEGER,
+    delivery_duration_seconds INTEGER,
+    additional_notes          VARCHAR(300),
+
+    CONSTRAINT chk_delivery_distance
+        CHECK (delivery_distance_meters >= 0),
+
+    CONSTRAINT chk_delivery_duration
+        CHECK (delivery_duration_seconds >= 0),
+
+    CONSTRAINT chk_shipping_cost
+        CHECK (shipping_cost >= 0),
+
+    CONSTRAINT chk_delivery_route_consistency
+        CHECK (
+            (delivery_distance_meters IS NULL) =
+            (delivery_duration_seconds IS NULL)
+        )
 );
 
 CREATE INDEX idx_booking_customer ON booking(customer_id);
