@@ -368,36 +368,42 @@
     });
 
     function resizeReportCharts(printing = false) {
-
         if (typeof Chart === "undefined") {
             return;
         }
 
-        const canvasIds = [
-            "revenue-chart",
-            "console-chart",
-            "payment-chart"
-        ];
+        const printSizes = {
+            "revenue-chart": {
+                width: 676,
+                height: 220
+            },
 
-        for (const id of canvasIds) {
+            "console-chart": {
+                width: 318,
+                height: 190
+            },
+
+            "payment-chart": {
+                width: 318,
+                height: 190
+            }
+        };
+
+        for (const [id, size] of Object.entries(printSizes)) {
             const canvas = $(id);
 
-            if (!canvas) {
-                continue;
-            }
+            if (!canvas) continue;
 
             const chart = Chart.getChart(canvas);
 
-            if (!chart) {
-                continue;
-            }
+            if (!chart) continue;
+
+            chart.stop();
 
             if (printing) {
-                const container = canvas.parentElement;
-
                 chart.resize(
-                    container.clientWidth,
-                    container.clientHeight
+                    size.width,
+                    size.height
                 );
             } else {
                 chart.resize();

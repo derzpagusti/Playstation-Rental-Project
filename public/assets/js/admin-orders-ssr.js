@@ -96,18 +96,50 @@
   }
 
   function makeStatusCell(order) {
-    const cell = makeCell("");
-    const status = statusText(order);
+      const cell = makeCell("");
+      const status = statusText(order);
 
-    const badge = document.createElement("span");
+      const container = document.createElement("div");
 
-    badge.className = "order-status-badge";
-    badge.dataset.status = status;
-    badge.textContent = status;
+      container.className =
+          "flex flex-col items-start gap-1";
 
-    cell.appendChild(badge);
+      const badge = document.createElement("span");
 
-    return cell;
+      badge.className = "order-status-badge";
+      badge.dataset.status = status;
+      badge.textContent = status;
+
+      container.appendChild(badge);
+
+      const refundLabels = {
+          UnderReview: "Refund Under Review",
+          Pending: "Pending Refund",
+          Refunded: "Refunded"
+      };
+
+      const refundLabel =
+          refundLabels[order.refund_status];
+
+      if (refundLabel) {
+          const refundBadge =
+              document.createElement("span");
+
+          refundBadge.className =
+              "order-status-badge";
+
+          refundBadge.dataset.status =
+              refundLabel;
+
+          refundBadge.textContent =
+              refundLabel;
+
+          container.appendChild(refundBadge);
+      }
+
+      cell.appendChild(container);
+
+      return cell;
   }
 
   function makeStackCell(values) {

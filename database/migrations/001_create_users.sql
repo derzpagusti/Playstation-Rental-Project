@@ -11,7 +11,6 @@ CREATE TABLE users
     recovery_pin_hash           VARCHAR(255),
     identity_doc_type           VARCHAR(20) CHECK (identity_doc_type IN ('Kartu Pelajar', 'KTP', 'SIM', 'KTM')),
     identity_doc_url            VARCHAR(255),
-    identity_doc_verified       BOOLEAN      NOT NULL DEFAULT FALSE,
     identity_status             VARCHAR(20) NOT NULL DEFAULT 'Missing',
     identity_reject_reason      VARCHAR(255),
     identity_verified_at        TIMESTAMPTZ,

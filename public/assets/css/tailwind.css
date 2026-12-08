@@ -5746,6 +5746,18 @@
     background-color: var(--color-slate-200);
     color: var(--color-slate-600);
   }
+  .order-status-badge[data-status="Refund Under Review"] {
+    background-color: var(--color-slate-100);
+    color: var(--color-slate-600);
+  }
+  .order-status-badge[data-status="Pending Refund"] {
+    background-color: var(--color-amber-100);
+    color: var(--color-amber-800);
+  }
+  .order-status-badge[data-status="Refunded"] {
+    background-color: var(--color-green-100);
+    color: var(--color-green-700);
+  }
 }
 .admin-delivery-map {
   z-index: 0;
@@ -6880,7 +6892,10 @@ body:has(.units-schedule-detail-modal[open]) {
 @media print {
   .reports-page {
     page: novaps-report;
+    width: 100%;
+    min-width: 0;
     min-height: 0;
+    margin: 0;
     background: white;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -6890,11 +6905,13 @@ body:has(.units-schedule-detail-modal[open]) {
   }
   .reports-page .admin-shell {
     display: block;
+    width: 100%;
     min-height: 0;
     background: white;
   }
   .reports-page .admin-shell > main {
     width: 100%;
+    min-width: 0;
     padding: 0;
   }
   .reports-page .report-summary {
@@ -6902,16 +6919,19 @@ body:has(.units-schedule-detail-modal[open]) {
     gap: 8px;
   }
   .reports-page .report-summary > article {
-    padding: 12px;
+    min-width: 0;
+    padding: 10px;
     break-inside: avoid;
   }
   .reports-page .report-summary h2 {
-    font-size: 11px;
+    font-size: 10px;
   }
   .reports-page .report-summary article p {
-    font-size: 16px;
+    font-size: 15px;
   }
   .reports-page .report-panel {
+    min-width: 0;
+    max-width: 100%;
     padding: 12px;
     box-shadow: none;
     break-inside: avoid;
@@ -6919,12 +6939,28 @@ body:has(.units-schedule-detail-modal[open]) {
   .reports-page .report-secondary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+    break-inside: avoid;
   }
   .reports-page .report-revenue-canvas {
-    height: 190px;
+    width: 100%;
+    height: 220px;
+    margin-top: 12px;
   }
   .reports-page .report-small-canvas {
-    height: 170px;
+    width: 100%;
+    height: 190px;
+    margin-top: 12px;
+  }
+  .reports-page .report-revenue-canvas > canvas, .reports-page .report-small-canvas > canvas {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+  }
+  .reports-page footer {
+    clear: both;
+    break-inside: avoid;
   }
 }
 @layer base {

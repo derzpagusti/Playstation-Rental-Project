@@ -1044,6 +1044,8 @@ function renderRefundAction(booking) {
     rejectBox.hidden = true;
     rejectReason.value = "";
     rejectError.textContent = "";
+
+    confirmReject.disabled = false;
     confirmReject.textContent = "Confirm Reject";
     confirmReject.onclick = null;
 

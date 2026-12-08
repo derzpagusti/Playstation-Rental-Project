@@ -385,6 +385,98 @@
   .order-status-badge[data-status="Canceled"] {
     @apply bg-slate-200 text-slate-600;
   }
+
+  .order-status-badge[data-status="Refund Under Review"] {
+    @apply bg-slate-100 text-slate-600;
+  }
+
+  .order-status-badge[data-status="Pending Refund"] {
+    @apply bg-amber-100 text-amber-800;
+  }
+
+  .order-status-badge[data-status="Refunded"] {
+    @apply bg-green-100 text-green-700;
+  }
+}
+
+/* ========================================
+   Business Reports - Responsive Layout
+   ======================================== */
+
+.reports-page,
+.reports-page .admin-shell,
+.reports-page .admin-shell > main,
+.reports-page .report-panel,
+.reports-page .report-secondary-grid {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reports-page .report-revenue-canvas,
+.reports-page .report-small-canvas {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reports-page .report-revenue-canvas > canvas,
+.reports-page .report-small-canvas > canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+@media screen and (max-width: 1023px) {
+  .reports-page .admin-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reports-page .admin-sidebar {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .reports-page .admin-shell > main {
+    padding: 12px;
+  }
+
+  .reports-page .report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .reports-page .report-summary > article {
+    padding: 12px;
+  }
+
+  .reports-page .report-panel {
+    padding: 12px;
+  }
+
+  .reports-page .report-revenue-canvas {
+    height: 260px;
+  }
+
+  .reports-page .report-small-canvas {
+    height: 230px;
+  }
+
+  .reports-page .admin-topbar {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .reports-page .admin-brand {
+    font-size: 18px;
+  }
+
+  .reports-page .admin-account-button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
 }
 
 /* ========================================

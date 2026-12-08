@@ -31,13 +31,13 @@ function get_unpaid_booking(PDO $pdo, int $customerId): ?array
         JOIN payment p
             ON p.booking_id = b.booking_id
         WHERE b.customer_id = :customer_id
-          AND b.fulfillment_status = 'Pending'
-          AND p.payment_status = 'Pending'
-          AND (
-              p.payment_expires_at IS NULL
-              OR p.payment_expires_at > statement_timestamp()
-          )
-        ORDER BY b.booking_id DESC
+        AND b.fulfillment_status = 'Pending'
+        AND p.payment_status = 'Pending'
+        AND p.payment_method = 'QRIS'
+        AND p.payment_expires_at > statement_timestamp()
+        ORDER BY
+            p.payment_expires_at ASC,
+            b.booking_id ASC
         LIMIT 1"
     );
 

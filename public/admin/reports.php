@@ -403,8 +403,8 @@ function report_rupiah(float $amount): string
             <?php endif; ?>
 
             <?php if ($report !== null): ?>
-                <p class="mb-5 text-sm text-slate-500">
-                    Receipts are based on confirmed payments, approved extensions and paid late fees.
+                <p class="mb-5 text-sm text-slate-500 print:hidden">
+                    Receipts include confirmed payments, approved extensions, paid late fees and verified payments awaiting refund.
                 </p>
 
                 <div class="hidden print:block">
@@ -558,7 +558,7 @@ function report_rupiah(float $amount): string
                         : 'Monthly receipts and completed refunds' ?>
                 </p>
 
-                <div class="report-revenue-canvas relative mt-5 h-72 w-full">
+                <div class="report-revenue-canvas relative mt-5 h-72 w-full min-w-0">
                     <canvas id="revenue-chart"
                             role="img"
                             aria-label="Gross receipts, completed refunds and net cash receipts over the selected period">
@@ -568,7 +568,7 @@ function report_rupiah(float $amount): string
             </section>
 
             <!-- Secondary Charts -->
-            <div class="report-secondary-grid mt-5 grid gap-5 xl:grid-cols-2">
+            <div class="report-secondary-grid mt-5 grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
 
                 <!-- Console Popularity -->
                 <section class="report-panel min-w-0 rounded-xl border
@@ -582,7 +582,7 @@ function report_rupiah(float $amount): string
                         Number of rentals by console category.
                     </p>
 
-                    <div class="report-small-canvas relative mt-5 h-64 w-full">
+                    <div class="report-small-canvas relative mt-5 h-64 w-full min-w-0">
                         <canvas id="console-chart"
                                 role="img"
                                 aria-label="PS3 and PS4 rental comparison">

@@ -229,6 +229,7 @@ try {
 
                     p.payment_method,
                     p.payment_status,
+                    p.refund_status,
 
                     to_char(
                         p.payment_expires_at,
@@ -373,6 +374,7 @@ try {
 
             'payment_method' => $row['payment_method'],
             'payment_status' => $row['payment_status'],
+            'refund_status' => $row['refund_status'],
             'payment_expires_at' => $row['payment_expires_at'],
 
             'seconds_left' => $row['seconds_left'] !== null
