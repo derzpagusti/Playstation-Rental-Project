@@ -61,9 +61,6 @@ if ($hasCustomLandmark) {
 $latitude = $input['delivery_latitude'] ?? null;
 $longitude = $input['delivery_longitude'] ?? null;
 
-$hasLatitude = $latitude !== null;
-$hasLongitude = $longitude !== null;
-
 if ($latitude === null || $longitude === null) {
     json_error(
         'DELIVERY_LOCATION_REQUIRED',

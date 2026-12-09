@@ -34,6 +34,21 @@
 
   const customer = initialData.customer;
 
+  const shippingEnabled =
+    initialData.shipping_enabled === true;
+
+  const summaryShippingCost =
+      document.getElementById(
+          "summary-shipping-cost"
+      );
+
+  const summaryTotalHint =
+      document.getElementById(
+          "summary-total-hint"
+      );
+
+  let deliveryQuote = null;
+
   function showMessage(message) {
     formError.textContent = message;
     formError.style.whiteSpace = "pre-line";
@@ -67,7 +82,15 @@
     const result = await response.json();
 
     if (!response.ok || result.success !== true) {
-      throw new Error(result.message || "Checkout gagal.");
+        const error = new Error(
+            result.message || "Checkout gagal."
+        );
+
+        error.code = result.code || null;
+
+        error.data = result.data || null;
+
+        throw error;
     }
 
     return result.data;
@@ -960,11 +983,45 @@ function handleScheduleChange() {
           );
       }
 
-      const total = getTotal();
+      const rentalSubtotal = getTotal();
 
-      summarySubtotal.textContent = money(total);
+      summarySubtotal.textContent =
+          money(rentalSubtotal);
 
-      summaryTotal.textContent = money(total);
+      if (!shippingEnabled) {
+          summaryShippingCost.textContent =
+              "Not applied";
+
+          summaryTotal.textContent =
+              money(rentalSubtotal);
+
+          summaryTotalHint.textContent =
+              "Shipping estimates are not charged yet.";
+
+      } else if (hasValidDeliveryQuote()) {
+          const shippingCost =
+              deliveryQuote.shipping_cost;
+
+          summaryShippingCost.textContent =
+              money(shippingCost);
+
+          summaryTotal.textContent =
+              money(
+                  rentalSubtotal + shippingCost
+              );
+
+          summaryTotalHint.textContent =
+              "Rental and shipping costs included.";
+
+      } else {
+          summaryShippingCost.textContent =
+              "Pending";
+
+          summaryTotal.textContent = "—";
+
+          summaryTotalHint.textContent =
+              "Select a delivery location to calculate the total.";
+      }
 
       renderPaymentInstructions();
   }
@@ -993,6 +1050,47 @@ function handleScheduleChange() {
       lng >= -180 &&
       lng <= 180
     );
+  }
+
+  function hasValidDeliveryQuote() {
+      if (
+          !hasDeliveryPin() ||
+          !deliveryQuote
+      ) {
+          return false;
+      }
+
+      return (
+          Number.isInteger(
+              deliveryQuote.shipping_cost
+          ) &&
+
+          deliveryQuote.shipping_cost >= 0 &&
+
+          Number(
+              deliveryQuote.delivery_latitude
+          ) === Number(deliveryLatitude.value) &&
+
+          Number(
+              deliveryQuote.delivery_longitude
+          ) === Number(deliveryLongitude.value)
+      );
+  }
+
+
+  function isDeliveryReady() {
+      if (!hasDeliveryPin()) {
+          return false;
+      }
+
+      if (!shippingEnabled) {
+          return true;
+      }
+
+      return (
+          deliveryAddress.value.trim() !== "" &&
+          hasValidDeliveryQuote()
+      );
   }
 
   function updateDeliveryStatus() {
@@ -1062,7 +1160,7 @@ function setCheckoutRequirement(id, ready) {
 
       const identityReady = isIdentityReady();
 
-      const deliveryReady = hasDeliveryPin();
+      const deliveryReady = isDeliveryReady();
 
       const method = getPaymentMethod();
 
@@ -1140,8 +1238,21 @@ function setCheckoutRequirement(id, ready) {
 
       } else if (!deliveryReady) {
 
-          hint.textContent =
-              "Select your delivery destination on the map.";
+        if (!hasDeliveryPin()) {
+
+          hint.textContent = "Select your delivery destination on the map.";
+
+        } else if (deliveryAddress.value.trim() === "") {
+
+          hint.textContent = "Complete your delivery address.";
+
+        } else {
+
+          hint.textContent = "Wait for the shipping estimate or retry the calculation.";
+
+        }
+      hint.textContent =
+          "Select your delivery destination on the map.";
 
       } else if (!paymentReady) {
 
@@ -1172,6 +1283,18 @@ function setCheckoutRequirement(id, ready) {
 
   deliveryLatitude.addEventListener("change", refresh);
   deliveryLongitude.addEventListener("change", refresh);
+
+  document.addEventListener(
+      "novaps:delivery-quote",
+      event => {
+          deliveryQuote =
+              event.detail?.quote ?? null;
+
+          renderSummary();
+
+          refreshCheckout();
+      }
+  );
 
   form.querySelectorAll('input[name="payment_method"]').forEach(input => {
     input.addEventListener("change", () => {
@@ -1333,7 +1456,7 @@ function setCheckoutRequirement(id, ready) {
     if (
       !isScheduleReady() ||
       !rentalStartTime ||
-      !hasDeliveryPin() ||
+      !isDeliveryReady() ||
       !["QRIS", "Cash"].includes(paymentMethod) ||
       (isPreOrder() && paymentMethod !== "QRIS") ||
       snapshot.length === 0
@@ -1358,6 +1481,11 @@ function setCheckoutRequirement(id, ready) {
 
       delivery_longitude:
         Number(deliveryLongitude.value),
+
+      expected_shipping_cost:
+        shippingEnabled
+            ? deliveryQuote.shipping_cost
+            : 0,
 
       additional_notes:
         $("notes").value.trim()
@@ -1407,9 +1535,31 @@ function setCheckoutRequirement(id, ready) {
     } catch (error) {
       console.error("Checkout error:", error);
 
-      showMessage(error.message);
+        if (
+            error.code === "SHIPPING_COST_CHANGED"
+        ) {
+            deliveryQuote = null;
 
-      submitting = false;
+            showMessage(
+                "Shipping cost has changed. " +
+                "Please select your delivery location again " +
+                "and review the updated total."
+            );
+
+            const retryButton =
+                document.getElementById(
+                    "retry-delivery-quote"
+                );
+
+            if (retryButton) {
+                retryButton.hidden = false;
+            }
+
+        } else {
+            showMessage(error.message);
+        }
+
+        submitting = false;
 
       renderCart();
       refresh();

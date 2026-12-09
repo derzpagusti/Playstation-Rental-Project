@@ -1,10 +1,9 @@
 
 /*
  * NovaPS - Delivery Location Map
- * Leaflet 1.9.4 + OpenStreetMap
- *
- * Coordinates are saved only during checkout.
- * No reverse geocoding is performed.
+ * Leaflet + OpenStreetMap
+ * Haversine shipping calculation.
+ * Geoapify reverse geocoding.
  */
 
 (() => {
@@ -31,6 +30,33 @@
     const coordinatesElement =
         document.getElementById("delivery-coordinates");
 
+    const addressInput =
+    document.getElementById("address");
+
+    const addressHint =
+        document.getElementById("delivery-address-hint");
+
+    const quoteState =
+        document.getElementById("delivery-quote-state");
+
+    const distanceElement =
+        document.getElementById("delivery-distance");
+
+    const durationElement =
+        document.getElementById("delivery-duration");
+
+    const shippingElement =
+        document.getElementById("delivery-shipping-cost");
+
+    const rateElement =
+        document.getElementById("delivery-rate");
+
+    const estimateHint =
+        document.getElementById("delivery-estimate-hint");
+
+    const retryQuoteButton =
+        document.getElementById("retry-delivery-quote");
+
     if (!mapElement) return;
 
     const fields = [
@@ -39,7 +65,17 @@
         latitudeInput,
         longitudeInput,
         statusElement,
-        coordinatesElement
+        coordinatesElement,
+
+        addressInput,
+        addressHint,
+        quoteState,
+        distanceElement,
+        durationElement,
+        shippingElement,
+        rateElement,
+        estimateHint,
+        retryQuoteButton
     ];
 
     if (
@@ -90,11 +126,35 @@
         }
     ).addTo(map);
 
+    map.attributionControl.addAttribution(
+        '<a href="https://www.geoapify.com/" ' +
+        'target="_blank" rel="noopener noreferrer">' +
+        'Geoapify</a>'
+    );
+
     let marker = null;
 
     // Prevent outdated geolocation results
     // from replacing a manually selected pin.
     let locationRequest = 0;
+
+    let deliveryRequest = 0;
+
+    let addressRevision = 0;
+
+    let lookupTimer = null;
+
+    let quoteController = null;
+    let addressController = null;
+
+    let storeMarker = null;
+    let distanceLine = null;
+
+    const rupiah = new Intl.NumberFormat("id-ID");
+
+    addressInput.addEventListener("input", () => {
+        addressRevision++;
+    });
 
 
     /* =========================================
@@ -159,6 +219,406 @@
     }
 
 
+/* ========================================
+   Delivery Quote & Address Lookup
+   ======================================== */
+
+    async function requestDelivery(
+        endpoint,
+        coordinates,
+        signal
+    ) {
+        const response = await fetch(
+            `/api/delivery/${endpoint}.php`,
+            {
+                method: "POST",
+
+                credentials: "same-origin",
+
+                cache: "no-store",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(coordinates),
+
+                signal
+            }
+        );
+
+        const result = await response.json();
+
+        if (
+            !response.ok ||
+            result.success !== true
+        ) {
+            throw new Error(
+                result.message ||
+                "Unable to load delivery information."
+            );
+        }
+
+        return result.data;
+    }
+
+
+    function publishQuote(quote) {
+        document.dispatchEvent(
+            new CustomEvent(
+                "novaps:delivery-quote",
+                {
+                    detail: {
+                        quote
+                    }
+                }
+            )
+        );
+    }
+
+
+    function removeDistanceLine() {
+        if (distanceLine) {
+            map.removeLayer(distanceLine);
+
+            distanceLine = null;
+        }
+    }
+
+
+    function cancelDeliveryRequests() {
+        deliveryRequest++;
+
+        clearTimeout(lookupTimer);
+
+        lookupTimer = null;
+
+        quoteController?.abort();
+        addressController?.abort();
+
+        quoteController = null;
+        addressController = null;
+    }
+
+
+    function resetDeliveryQuote(
+        message = "Select a location"
+    ) {
+        removeDistanceLine();
+
+        distanceElement.textContent = "—";
+        durationElement.textContent = "—";
+
+        shippingElement.textContent = "—";
+
+        rateElement.textContent =
+            "Select your destination";
+
+        estimateHint.textContent =
+            "Distance is measured in a straight line. " +
+            "Travel time is approximate.";
+
+        quoteState.textContent = message;
+
+        retryQuoteButton.hidden = true;
+
+        publishQuote(null);
+    }
+
+
+    function renderDeliveryQuote(quote) {
+        distanceElement.textContent =
+            `${Number(quote.distance_km).toLocaleString(
+                "id-ID",
+                {
+                    maximumFractionDigits: 3
+                }
+            )} km`;
+
+        durationElement.textContent =
+            `~${quote.travel_minutes} min`;
+
+        shippingElement.textContent =
+            `Rp${rupiah.format(
+                quote.shipping_cost
+            )}`;
+
+        rateElement.textContent =
+            `Rp${rupiah.format(
+                quote.rate_per_km
+            )}/km`;
+
+        estimateHint.textContent =
+            "Straight-line distance. " +
+            "Travel time is an estimate, not a road-based ETA.";
+
+        quoteState.textContent =
+            "Estimate ready";
+
+        retryQuoteButton.hidden = true;
+
+        const storePosition = [
+            quote.store_latitude,
+            quote.store_longitude
+        ];
+
+        const customerPosition = [
+            quote.delivery_latitude,
+            quote.delivery_longitude
+        ];
+
+        if (!storeMarker) {
+            storeMarker = L.circleMarker(
+                storePosition,
+                {
+                    radius: 8,
+
+                    color: "#ffffff",
+
+                    weight: 2,
+
+                    fillColor: "#4f46e5",
+
+                    fillOpacity: 1,
+
+                    interactive: true
+                }
+            ).addTo(map);
+
+            storeMarker.bindTooltip("NovaPS");
+
+        } else {
+            storeMarker.setLatLng(storePosition);
+        }
+
+        removeDistanceLine();
+
+        distanceLine = L.polyline(
+            [
+                storePosition,
+                customerPosition
+            ],
+            {
+                color: "#6366f1",
+                weight: 3,
+                dashArray: "7 6",
+                opacity: 0.85,
+                interactive: false
+            }
+        ).addTo(map);
+
+        publishQuote(quote);
+    }
+
+
+    async function loadDeliveryQuote(
+        coordinates,
+        requestId
+    ) {
+        quoteController = new AbortController();
+
+        const controller = quoteController;
+
+        const timeout = setTimeout(
+            () => controller.abort(),
+            10000
+        );
+
+        try {
+            const quote = await requestDelivery(
+                "quote",
+                coordinates,
+                controller.signal
+            );
+
+            if (
+                requestId !== deliveryRequest
+            ) {
+                return;
+            }
+
+            renderDeliveryQuote(quote);
+
+        } catch (error) {
+            if (
+                requestId !== deliveryRequest
+            ) {
+                return;
+            }
+
+            resetDeliveryQuote(
+                "Estimate unavailable"
+            );
+
+            retryQuoteButton.hidden = false;
+
+        } finally {
+            clearTimeout(timeout);
+
+            if (quoteController === controller) {
+                quoteController = null;
+            }
+        }
+    }
+
+
+    async function loadDeliveryAddress(
+        coordinates,
+        requestId,
+        revision
+    ) {
+        addressController = new AbortController();
+
+        const controller = addressController;
+
+        const timeout = setTimeout(
+            () => controller.abort(),
+            12000
+        );
+
+        try {
+            const result = await requestDelivery(
+                "reverse-geocode",
+                coordinates,
+                controller.signal
+            );
+
+            if (
+                requestId !== deliveryRequest
+            ) {
+                return;
+            }
+
+            if (revision !== addressRevision) {
+                addressHint.textContent =
+                    "Your manually edited address has been kept.";
+
+                return;
+            }
+
+            if (
+                typeof result.address !== "string" ||
+                result.address.trim() === ""
+            ) {
+                addressHint.textContent =
+                    "Address not found. Please enter it manually.";
+
+                return;
+            }
+
+            addressInput.value =
+                result.address;
+
+            addressInput.dispatchEvent(
+                new Event(
+                    "input",
+                    {
+                        bubbles: true
+                    }
+                )
+            );
+
+            addressHint.textContent =
+                "Address detected from your selected location. " +
+                "You can edit it for better accuracy.";
+
+        } catch (error) {
+            if (
+                requestId !== deliveryRequest
+            ) {
+                return;
+            }
+
+            addressHint.textContent =
+                "Unable to detect the address. " +
+                "Please enter or confirm it manually.";
+
+        } finally {
+            clearTimeout(timeout);
+
+            if (
+                addressController === controller
+            ) {
+                addressController = null;
+            }
+        }
+    }
+
+
+    function scheduleDeliveryLookup() {
+        cancelDeliveryRequests();
+
+        resetDeliveryQuote(
+            "Calculating..."
+        );
+
+        const coordinates = {
+            delivery_latitude:
+                Number(latitudeInput.value),
+
+            delivery_longitude:
+                Number(longitudeInput.value)
+        };
+
+        const requestId = deliveryRequest;
+
+        const revision = addressRevision;
+
+        addressHint.textContent =
+            "Detecting your delivery address...";
+
+        lookupTimer = setTimeout(() => {
+
+            // Calculate shipping independently.
+            loadDeliveryQuote(
+                coordinates,
+                requestId
+            );
+
+            // Address lookup is optional.
+            loadDeliveryAddress(
+                coordinates,
+                requestId,
+                revision
+            );
+
+        }, 400);
+    }
+
+
+    retryQuoteButton.addEventListener(
+        "click",
+        () => {
+            if (
+                latitudeInput.value === "" ||
+                longitudeInput.value === ""
+            ) {
+                return;
+            }
+
+            quoteController?.abort();
+
+            resetDeliveryQuote(
+                "Calculating..."
+            );
+
+            // Retry only the shipping calculation.
+            // Do not request Geoapify again.
+
+            loadDeliveryQuote(
+                {
+                    delivery_latitude:
+                        Number(latitudeInput.value),
+
+                    delivery_longitude:
+                        Number(longitudeInput.value)
+                },
+                deliveryRequest
+            );
+        }
+    );
+
+
     /* =========================================
        Set Delivery Pin
        ========================================= */
@@ -195,6 +655,17 @@
 
             marker.on("dragstart", () => {
                 cancelLocationRequest();
+
+                cancelDeliveryRequests();
+
+                resetDeliveryQuote(
+                    "Selecting location..."
+                );
+
+                latitudeInput.value = "";
+                longitudeInput.value = "";
+
+                notifyLocationChange();
             });
 
             marker.on("dragend", () => {
@@ -229,6 +700,8 @@
         if (zoom) {
             map.setView(position, 17);
         }
+
+        scheduleDeliveryLookup();
 
         notifyLocationChange();
 
@@ -368,6 +841,14 @@
     clearButton.addEventListener("click", () => {
         cancelLocationRequest();
 
+        cancelDeliveryRequests();
+
+        resetDeliveryQuote();
+
+        addressHint.textContent =
+            "Select a new location on the map " +
+            "and confirm your delivery address.";
+
         if (marker) {
             map.removeLayer(marker);
 
@@ -385,6 +866,7 @@
 
         notifyLocationChange();
     });
+    
 
 
     /* =========================================
