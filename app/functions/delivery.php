@@ -55,6 +55,22 @@ function delivery_config(): array
         FILTER_VALIDATE_FLOAT
     );
 
+    $distanceFactor = filter_var(
+        env('DELIVERY_DISTANCE_FACTOR', 1.3),
+        FILTER_VALIDATE_FLOAT
+    );
+
+    $roundingStep = filter_var(
+    env('SHIPPING_ROUNDING_STEP', 500),
+    FILTER_VALIDATE_INT,
+        [
+            'options' => [
+                'min_range' => 1,
+                'max_range' => 10000
+            ]
+        ]
+    );
+
     $preparationMinutes = filter_var(
         env('DELIVERY_PREPARATION_MINUTES', 15),
         FILTER_VALIDATE_INT,
@@ -76,6 +92,11 @@ function delivery_config(): array
         !is_finite($averageSpeed) ||
         $averageSpeed < 1 ||
         $averageSpeed > 150 ||
+        $distanceFactor === false ||
+        !is_finite($distanceFactor) ||
+        $distanceFactor < 1.0 ||
+        $distanceFactor > 3.0 ||
+        $roundingStep === false ||
         $preparationMinutes === false
     ) {
         throw new RuntimeException(
@@ -88,6 +109,8 @@ function delivery_config(): array
         'store_longitude' => (float) $longitude,
         'rate_per_km' => $rate,
         'average_speed_kmh' => $averageSpeed,
+        'distance_factor' => $distanceFactor,
+        'rounding_step' => $roundingStep,
         'preparation_minutes' => $preparationMinutes
     ];
 }
@@ -144,26 +167,35 @@ function haversine_distance_meters(
 /* ========================================
    Shipping Cost Calculation
    ======================================== */
-
 function calculate_shipping_cost(
     float $distanceMeters,
-    int $ratePerKm
+    int $ratePerKm,
+    int $roundingStep = 500
 ): int {
     if (
         !is_finite($distanceMeters) ||
         $distanceMeters < 0 ||
-        $ratePerKm < 1
+        $ratePerKm < 1 ||
+        $roundingStep < 1
     ) {
         throw new InvalidArgumentException(
             'Invalid shipping calculation parameters'
         );
     }
 
-    $cost = round(
-        ($distanceMeters / 1000) * $ratePerKm
-    );
+    // Calculate proportional shipping cost.
+    $rawCost =
+        ($distanceMeters / 1000) * $ratePerKm;
 
-    if ($cost > 2147483647) {
+    // Round up to the configured monetary increment.
+    $cost =
+        ceil($rawCost / $roundingStep) *
+        $roundingStep;
+
+    if (
+        !is_finite($cost) ||
+        $cost > 2147483647
+    ) {
         throw new RuntimeException(
             'Shipping cost exceeds supported value'
         );
@@ -171,7 +203,6 @@ function calculate_shipping_cost(
 
     return (int) $cost;
 }
-
 
 /* ========================================
    Estimated Travel Duration
@@ -230,20 +261,29 @@ function get_delivery_quote(
 
     $config = delivery_config();
 
-    $distance = haversine_distance_meters(
+    // Original straight-line distance.
+    $straightLineDistance = haversine_distance_meters(
         $config['store_latitude'],
         $config['store_longitude'],
         $latitude,
         $longitude
     );
 
+    // Apply distance correction factor.
+    $estimatedDistance =
+        $straightLineDistance *
+        $config['distance_factor'];
+
+    // Calculate shipping using corrected distance.
     $shippingCost = calculate_shipping_cost(
-        $distance,
-        $config['rate_per_km']
+        $estimatedDistance,
+        $config['rate_per_km'],
+        $config['rounding_step']
     );
 
+    // Estimate travel duration using corrected distance.
     $durationSeconds = estimate_delivery_duration(
-        $distance,
+        $estimatedDistance,
         $config['average_speed_kmh']
     );
 
@@ -254,17 +294,41 @@ function get_delivery_quote(
     return [
         'delivery_latitude' => $latitude,
         'delivery_longitude' => $longitude,
+
         'store_latitude' => $config['store_latitude'],
         'store_longitude' => $config['store_longitude'],
-        'distance_method' => 'haversine',
-        'distance_meters' => (int) round($distance),
-        'distance_km' => round($distance / 1000, 3),
+
+        'distance_method' => 'haversine_corrected',
+
+        'distance_factor' => $config['distance_factor'],
+
+        'straight_line_distance_meters' =>
+            (int) round($straightLineDistance),
+
+        'straight_line_distance_km' =>
+            round($straightLineDistance / 1000, 3),
+
+        'distance_meters' =>
+            (int) round($estimatedDistance),
+
+        'distance_km' =>
+            round($estimatedDistance / 1000, 3),
+
         'duration_seconds' => $durationSeconds,
+
         'travel_minutes' => $travelMinutes,
+
         'average_speed_kmh' => $config['average_speed_kmh'],
+
         'preparation_minutes' => $config['preparation_minutes'],
-        'estimated_arrival_minutes' => $travelMinutes + $config['preparation_minutes'],
+
+        'estimated_arrival_minutes' =>
+            $travelMinutes + $config['preparation_minutes'],
+
         'rate_per_km' => $config['rate_per_km'],
+        
+        'rounding_step' => $config['rounding_step'],
+
         'shipping_cost' => $shippingCost
     ];
 }

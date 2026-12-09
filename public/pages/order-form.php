@@ -1164,7 +1164,7 @@ foreach ($devices as $device) {
                             <div class="rounded-lg bg-slate-50 p-3">
 
                                 <p class="text-xs text-slate-500">
-                                    Straight-line Distance
+                                    Estimated Distance
                                 </p>
 
                                 <strong
@@ -1224,7 +1224,7 @@ foreach ($devices as $device) {
                             id="delivery-estimate-hint"
                             class="mt-3 text-xs leading-relaxed text-slate-500"
                         >
-                            Distance is measured in a straight line.
+                            Delivery distance is estimated using a correction factor.
                             Travel time is approximate and excludes traffic conditions.
                         </p>
 

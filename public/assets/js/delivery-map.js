@@ -315,7 +315,7 @@
             "Select your destination";
 
         estimateHint.textContent =
-            "Distance is measured in a straight line. " +
+            "Delivery distance is estimated using a correction factor. " +
             "Travel time is approximate.";
 
         quoteState.textContent = message;
@@ -344,13 +344,25 @@
             )}`;
 
         rateElement.textContent =
-            `Rp${rupiah.format(
-                quote.rate_per_km
-            )}/km`;
+            `Rp${rupiah.format(quote.rate_per_km)}/km` +
+            ` · Rounded up to Rp${rupiah.format(quote.rounding_step)}`;
+
+        const straightLineDistance = Number(
+            quote.straight_line_distance_km
+        ).toLocaleString("id-ID", {
+            maximumFractionDigits: 3
+        });
+
+        const distanceFactor = Number(
+            quote.distance_factor
+        ).toLocaleString("id-ID", {
+            maximumFractionDigits: 2
+        });
 
         estimateHint.textContent =
-            "Straight-line distance. " +
-            "Travel time is an estimate, not a road-based ETA.";
+            `Straight-line distance: ${straightLineDistance} km. ` +
+            `Correction factor: ${distanceFactor}×. ` +
+            "Travel time is approximate and does not account for traffic.";
 
         quoteState.textContent =
             "Estimate ready";
