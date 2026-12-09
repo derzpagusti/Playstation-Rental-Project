@@ -268,3 +268,121 @@ function get_delivery_quote(
         'shipping_cost' => $shippingCost
     ];
 }
+
+/* ========================================
+   Geoapify Reverse Geocoding
+   ======================================== */
+
+function reverse_geocode_delivery(
+    float $latitude,
+    float $longitude
+): ?string {
+    if (!delivery_coordinates_valid(
+        $latitude,
+        $longitude
+    )) {
+        throw new InvalidArgumentException(
+            'Invalid delivery coordinates'
+        );
+    }
+
+    $apiKey = trim(
+        (string) env('GEOAPIFY_API_KEY', '')
+    );
+
+    if ($apiKey === '') {
+        throw new RuntimeException(
+            'Geoapify API key is not configured'
+        );
+    }
+
+    if (!function_exists('curl_init')) {
+        throw new RuntimeException(
+            'PHP cURL extension is required'
+        );
+    }
+
+    $query = http_build_query([
+        'lat' => $latitude,
+        'lon' => $longitude,
+        'lang' => 'id',
+        'limit' => 1,
+        'format' => 'json',
+        'apiKey' => $apiKey
+    ], '', '&', PHP_QUERY_RFC3986);
+
+    $url =
+        'https://api.geoapify.com/v1/geocode/reverse?' .
+        $query;
+
+    $curl = curl_init($url);
+
+    if ($curl === false) {
+        throw new RuntimeException(
+            'Unable to initialize geocoding request'
+        );
+    }
+
+    try {
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 8,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+
+            CURLOPT_HTTPHEADER => [
+                'Accept: application/json'
+            ]
+        ]);
+
+        $response = curl_exec($curl);
+
+        $statusCode = (int) curl_getinfo(
+            $curl,
+            CURLINFO_HTTP_CODE
+        );
+
+        if ($response === false) {
+            throw new RuntimeException(
+                'Geocoding connection failed: ' .
+                curl_errno($curl)
+            );
+        }
+
+        if (
+            $statusCode < 200 ||
+            $statusCode >= 300
+        ) {
+            throw new RuntimeException(
+                'Geoapify HTTP status: ' .
+                $statusCode
+            );
+        }
+
+        $data = json_decode(
+            $response,
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $address =
+            $data['results'][0]['formatted']
+            ?? null;
+
+        if (!is_string($address)) {
+            return null;
+        }
+
+        $address = trim($address);
+
+        return $address !== ''
+            ? mb_substr($address, 0, 1000)
+            : null;
+
+    } finally {
+        curl_close($curl);
+    }
+}
