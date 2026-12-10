@@ -262,20 +262,52 @@ try {
     json_error('SERVER_ERROR', 'Registrasi gagal diproses', 500);
 }
 
-/* ---------- Success response ---------- */
 
-// Tidak otomatis login.
-// Customer tetap masuk lewat auth/login.php.
+/* ---------- Automatic Login ---------- */
+
+$autoLogin = false;
+
+try {
+
+    renew_auth_session();
+
+    $_SESSION['auth'] = [
+        'user_id' => $userId,
+        'full_name' => $user['full_name'],
+        'role' => 'customer',
+        'password_fingerprint' =>
+            hash('sha256', $passwordHash)
+    ];
+
+    $autoLogin = session_write_close();
+
+} catch (Throwable $e) {
+
+    unset($_SESSION['auth']);
+
+    error_log(
+        'Registration Auto Login Error: ' .
+        $e->getMessage()
+    );
+}
+
+
+/* ---------- Success Response ---------- */
+
 json_response([
     'success' => true,
     'message' => 'Akun berhasil dibuat',
+
     'data' => [
         'user_id' => $userId,
         'full_name' => $user['full_name'],
+        'role' => 'customer',
         'phone' => $user['phone'],
         'email' => $user['email'],
         'identity_doc_type' => $docType,
         'identity_doc_uploaded' => true,
-        'identity_status' => 'Pending'
+        'identity_status' => 'Pending',
+        'auto_login' => $autoLogin
     ]
 ], 201);
+

@@ -393,18 +393,53 @@ function showPreview(file) {
       button.textContent = "Creating account...";
 
       try {
-        const customer = await registerCustomer();
+          const customer = await registerCustomer();
 
-        console.log(
-          "Customer registered:",
-          customer.user_id
-        );
+          if (customer.auto_login === true) {
 
-        // Registration does not automatically
-        // create a PHP login session.
-        window.location.replace(
-          "/pages/login.php?registered=1"
-        );
+              button.textContent = "Signing in...";
+
+              // Verify the newly created PHP session.
+              try {
+
+                  const profileResponse = await fetch(
+                      `${API_BASE}/me/profile.php`,
+                      {
+                          method: "GET",
+                          credentials: "same-origin",
+                          cache: "no-store"
+                      }
+                  );
+
+                  const profileResult =
+                      await profileResponse.json();
+
+                  if (
+                      profileResponse.ok &&
+                      profileResult.success === true
+                  ) {
+                      window.location.replace(
+                          "/index.php"
+                      );
+
+                      return;
+                  }
+
+              } catch (sessionError) {
+
+                  console.error(
+                      "Auto login verification failed:",
+                      sessionError
+                  );
+              }
+          }
+
+          // Registration succeeded, but automatic
+          // login failed. Allow manual login.
+
+          window.location.replace(
+              "/pages/login.php?registered=1"
+          );
 
       } catch (error) {
         console.error(
