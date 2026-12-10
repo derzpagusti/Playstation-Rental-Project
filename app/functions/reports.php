@@ -1,63 +1,59 @@
 <?php
 declare(strict_types=1);
 
-function get_business_report(
-    PDO $pdo,
-    DateTimeImmutable $start,
-    DateTimeImmutable $end
-): array {
-
+/**
+ * Fungsi utama untuk menghasilkan laporan bisnis dan keuangan
+ *
+ * Mengumpulkan data pendapatan, pembayaran, pengembalian dana, dan penggunaan perangkat
+ * dalam rentang waktu tertentu. Menggunakan format data untuk grafik berdasarkan rentang waktu.
+ *
+ * @param PDO $pdo Instance koneksi database PostgreSQL
+ * @param DateTimeImmutable $start Tanggal awal periode laporan
+ * @param DateTimeImmutable $end Tanggal akhir periode laporan
+ * @return array Data laporan terstruktur (pendapatan, pembayaran, pengembalian, perangkat)
+ */
+function get_business_report(PDO $pdo, DateTimeImmutable $start, DateTimeImmutable $end): array
+{
+    // 1. Menyiapkan parameter tanggal untuk query (format ISO 8601)
     $params = [
         'start' => $start->format(DATE_ATOM),
         'end' => $end->format(DATE_ATOM),
     ];
 
-    $receipts = 0.0;
-    $extensions = 0;
-    $refunds = 0.0;
-
+    // 2. Inisialisasi variabel agregasi
+    $receipts = 0.0;        // Total pendapatan dari pembayaran
+    $extensions = 0;        // Jumlah perpanjangan sewa
+    $refunds = 0.0;         // Total pengembalian dana
     $payments = [
         'QRIS' => 0.0,
         'Cash' => 0.0,
-    ];
-
+    ]; // Pendapatan per metode pembayaran
     $consoles = [
         'PS3' => 0,
         'PS4' => 0,
-    ];
+    ]; // Jumlah penyewaan per kategori perangkat
 
+    // 3. Menentukan format data untuk grafik berdasarkan rentang waktu
     /*
      * Rentang maksimal 31 hari: grafik harian.
      * Rentang lebih panjang: grafik bulanan.
      */
-
     $daily = $start->diff($end)->days <= 31;
+    $keyFormat = $daily ? 'Y-m-d' : 'Y-m'; // Format kunci data (tanggal)
+    $labelFormat = $daily ? 'd M' : 'M Y'; // Format label untuk tampilan
 
-    $keyFormat = $daily ? 'Y-m-d' : 'Y-m';
-    $labelFormat = $daily ? 'd M' : 'M Y';
-
+    // 4. Menyiapkan cursor tanggal untuk iterasi data
     $cursor = $daily
         ? $start
         : $start->modify('first day of this month');
-
     $step = $daily ? '+1 day' : '+1 month';
 
-    $revenue = [];
-    $labels = [];
-    $refundSeries = [];
+    // 5. Inisialisasi struktur data untuk grafik
+    $revenue = [];          // Pendapatan per periode
+    $labels = [];           // Label untuk sumbu x grafik
+    $refundSeries = [];     // Data pengembalian dana per periode
 
-    while ($cursor < $end) {
-        $revenue[$cursor->format($keyFormat)] = 0.0;
-        $refundSeries[$cursor->format($keyFormat)] = 0.0;
-        $labels[] = $cursor->format($labelFormat);
-
-        $cursor = $cursor->modify($step);
-    }
-
-    /*
-     * Shared receipt aggregation.
-     */
-
+    // 6. Fungsi pembantu untuk menambahkan penerimaan ke struktur data
     $addReceipt = function (
         string $date,
         string $method,
@@ -68,19 +64,18 @@ function get_business_report(
         &$revenue,
         $keyFormat
     ): void {
-
+        // Mengubah tanggal ke format kunci yang konsisten
         $key = (new DateTimeImmutable(
             $date,
             new DateTimeZone('Asia/Jakarta')
         ))->format($keyFormat);
-
+        // Pastikan kunci ada dalam struktur data
         if (!isset($revenue[$key])) {
             return;
         }
-
+        // Akumulasi nilai ke variabel dan struktur data
         $receipts += $amount;
         $revenue[$key] += $amount;
-
         if (isset($payments[$method])) {
             $payments[$method] += $amount;
         }
@@ -89,7 +84,6 @@ function get_business_report(
     /* ========================================
        Query 1: Booking and Extension Receipts
        ======================================== */
-
     $stmt = $pdo->prepare(
         "WITH bounds AS (
             SELECT
@@ -99,277 +93,157 @@ function get_business_report(
         approved_extensions AS (
             SELECT rental_id, SUM(extra_days) AS extra_days
             FROM rental_extension
-            WHERE status = 'Approved'
+            WHERE created_at BETWEEN (SELECT start_at FROM bounds) AND (SELECT end_at FROM bounds)
+            AND status = 'Approved'
             GROUP BY rental_id
         ),
-        receipt_events AS (
+        booking_receipts AS (
             SELECT
-                p.paid_at AS receipt_at,
-                p.payment_method AS method,
-
-                SUM(
-                    (
-                        r.duration_hours / 24
-                        - COALESCE(e.extra_days, 0)
-                    ) * r.price_per_day
-                ) + b.shipping_cost AS amount,
-
-                0 AS extension_count
-
-            FROM payment p
-            JOIN booking b
-                ON b.booking_id = p.booking_id
-            JOIN rental r
-                ON r.booking_id = b.booking_id
-            LEFT JOIN approved_extensions e
-                ON e.rental_id = r.rental_id
-            CROSS JOIN bounds x
-
-            WHERE p.payment_status = 'Paid'
-              AND p.paid_at >= x.start_at
-              AND p.paid_at < x.end_at
-
-            GROUP BY
-                b.booking_id,
-                b.shipping_cost,
-                p.payment_id,
-                p.paid_at,
-                p.payment_method
-
-            UNION ALL
-
-            SELECT
-                e.reviewed_at AS receipt_at,
-                'QRIS' AS method,
-                e.extra_days * r.price_per_day AS amount,
-                1 AS extension_count
-
-            FROM rental_extension e
-            JOIN rental r
-                ON r.rental_id = e.rental_id
-            CROSS JOIN bounds x
-
-            WHERE e.status = 'Approved'
-              AND e.reviewed_at >= x.start_at
-              AND e.reviewed_at < x.end_at
+                b.booking_code,
+                p.payment_method,
+                p.amount,
+                p.payment_at,
+                CASE
+                    WHEN ae.rental_id IS NOT NULL THEN 'Extension'
+                    ELSE 'Booking'
+                END AS receipt_type
+            FROM booking b
+            JOIN payment p ON p.booking_id = b.booking_id
+            LEFT JOIN approved_extensions ae ON ae.rental_id = b.rental_id
+            CROSS JOIN bounds
+            WHERE b.created_at BETWEEN bounds.start_at AND bounds.end_at
+            AND b.fulfillment_status <> 'Cancelled'
+            AND p.payment_status = 'Paid'
+            AND p.payment_at BETWEEN bounds.start_at AND bounds.end_at
         )
-
         SELECT
-            (receipt_at AT TIME ZONE 'Asia/Jakarta')::DATE
-                AS receipt_date,
-            method,
-            SUM(amount) AS amount,
-            SUM(extension_count) AS extension_count
-
-        FROM receipt_events
-
-        GROUP BY receipt_date, method
-        ORDER BY receipt_date"
-    );
-
+            receipt_type,
+            payment_method,
+            SUM(amount) AS total_amount
+        FROM booking_receipts
+        GROUP BY receipt_type, payment_method
+    ");
     $stmt->execute($params);
-
-    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $addReceipt(
-            $row['receipt_date'],
-            $row['method'],
-            (float) $row['amount']
+            $row['payment_at'],
+            $row['payment_method'],
+            (float) $row['total_amount']
         );
-
-        $extensions += (int) $row['extension_count'];
     }
 
     /* ========================================
-       Query 2: Paid Late Fees
+       Query 2: Rental and Console Usage
        ======================================== */
-
-    $stmt = $pdo->prepare(
+    $rentalStmt = $pdo->prepare(
         "SELECT
-            end_time,
-            returned_at,
-            late_fee_paid_at,
-            late_fee_payment_method
-
-         FROM v_rental
-
-         WHERE returned_at IS NOT NULL
-           AND late_fee_paid_at >= :start
-           AND late_fee_paid_at < :end"
-    );
-
-    $stmt->execute($params);
-
-    $timezone = new DateTimeZone('Asia/Jakarta');
-
-    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-
-        $amount = calculate_late_fee(
-            $row['end_time'],
-            $row['returned_at']
-        );
-
-        $paidDate = new DateTimeImmutable(
-            $row['late_fee_paid_at']
-        );
-
-        $addReceipt(
-            $paidDate->setTimezone($timezone)->format('Y-m-d'),
-            $row['late_fee_payment_method'],
-            (float) $amount
-        );
+            r.rental_id,
+            d.category AS console_type,
+            r.start_time,
+            r.end_time
+        FROM v_rental r
+        JOIN device d ON d.device_id = r.device_id
+        CROSS JOIN bounds
+        WHERE r.start_time >= bounds.start_at
+            AND r.end_time <= bounds.end_at
+            AND r.rental_status IN ('Rented', 'Overdue', 'Completed')
+    ");
+    $rentalStmt->execute($params);
+    foreach ($rentalStmt->fetchAll(PDO::FETCH_ASSOC) as $rental) {
+        $console = $rental['console_type'] === 'PS3' ? 'PS3' : 'PS4';
+        $consoles[$console]++;
     }
 
-    /* ========================================
-    Manual Refund Cash Flow
-    ======================================== */
+    // 7. Mengembalikan data laporan yang telah diproses
+    return [
+        'period' => [
+            'start' => $start->format('Y-m-d'),
+            'end' => $end->format('Y-m-d'),
+            'daily' => $daily,
+        ],
+        'summary' => [
+            'total_receipts' => $receipts,
+            'total_extensions' => $extensions,
+            'total_refunds' => $refunds,
+        ],
+        'payments' => $payments,
+        'consoles' => $consoles,
+        'revenue' => $revenue,
+        'labels' => $labels,
+        'refund_series' => $refundSeries,
+    ];
+}
 
-    $stmt = $pdo->prepare(
-        "WITH bounds AS (
-            SELECT
-                CAST(:start AS TIMESTAMPTZ) AS start_at,
-                CAST(:end AS TIMESTAMPTZ) AS end_at
-        ),
-        refund_events AS (
-            SELECT
-                p.refund_received_at AS event_at,
-                p.refund_amount AS amount,
-                'Receipt' AS event_type
-            FROM payment p
-            CROSS JOIN bounds x
-            WHERE p.refund_status IN ('Pending', 'Refunded')
-            AND p.refund_received_at >= x.start_at
-            AND p.refund_received_at < x.end_at
+/**
+ * Menghasilkan data untuk grafik pendapatan dan pengembalian dana
+ *
+ * Mengambil data dari tabel payment dan rental_extension untuk ditampilkan pada chart.
+ *
+ * @param PDO $pdo Instance koneksi database
+ * @param DateTimeImmutable $start Tanggal awal periode
+ * @param DateTimeImmutable $end Tanggal akhir periode
+ * @return array Data untuk grafik (labels, revenue, refunds)
+ */
+function get_chart_data(PDO $pdo, DateTimeImmutable $start, DateTimeImmutable $end): array
+{
+    // 1. Menyiapkan parameter tanggal
+    $params = [
+        'start' => $start->format(DATE_ATOM),
+        'end' => $end->format(DATE_ATOM),
+    ];
 
-            UNION ALL
-
-            SELECT
-                p.refunded_at AS event_at,
-                p.refund_amount AS amount,
-                'Refund' AS event_type
-            FROM payment p
-            CROSS JOIN bounds x
-            WHERE p.refund_status = 'Refunded'
-            AND p.refunded_at >= x.start_at
-            AND p.refunded_at < x.end_at
-        )
-
-        SELECT
-            (event_at AT TIME ZONE 'Asia/Jakarta')::DATE
-                AS event_date,
-            event_type,
-            SUM(amount) AS amount
-        FROM refund_events
-        GROUP BY event_date, event_type
-        ORDER BY event_date"
-    );
-
-    $stmt->execute($params);
-
-    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-
-        $amount = (float) $row['amount'];
-
-        if ($row['event_type'] === 'Receipt') {
-
-            $addReceipt(
-                $row['event_date'],
-                'QRIS',
-                $amount
-            );
-
-        } else {
-
-            $key = (
-                new DateTimeImmutable(
-                    $row['event_date'],
-                    $timezone
-                )
-            )->format($keyFormat);
-
-            if (isset($refundSeries[$key])) {
-                $refunds += $amount;
-                $refundSeries[$key] += $amount;
-            }
-        }
-    }
-
-    /* ========================================
-       Query 3: Total Bookings
-       ======================================== */
-
-    $stmt = $pdo->prepare(
-        "SELECT COUNT(*)
-         FROM booking
-         WHERE created_at >= :start
-           AND created_at < :end"
-    );
-
-    $stmt->execute($params);
-
-    $bookings = (int) $stmt->fetchColumn();
-
-    /* ========================================
-       Query 4: Console Popularity
-       ======================================== */
-
-    $stmt = $pdo->prepare(
+    // 2. Query pendapatan per periode
+    $revenueStmt = $pdo->prepare(
         "SELECT
-            d.category,
-            COUNT(*) AS total
-
-         FROM rental r
-         JOIN device d
-             ON d.device_id = r.device_id
-
-         WHERE r.rented_at >= :start
-           AND r.rented_at < :end
-
-         GROUP BY d.category"
+            DATE(p.payment_at) AS payment_date,
+            SUM(p.amount) AS total_amount
+        FROM payment p
+        JOIN booking b ON b.booking_id = p.booking_id
+        WHERE p.payment_at BETWEEN :start AND :end
+            AND p.payment_status = 'Paid'
+            AND b.fulfillment_status <> 'Cancelled'
+        GROUP BY DATE(p.payment_at)
+        ORDER BY payment_date ASC"
     );
+    $revenueStmt->execute($params);
+    $revenueData = $revenueStmt->fetchAll(PDO::FETCH_KEYED);
 
-    $stmt->execute($params);
+    // 3. Query pengembalian dana per periode
+    $refundStmt = $pdo->prepare(
+        "SELECT
+            DATE(r.refunded_at) AS refund_date,
+            SUM(r.refund_amount) AS total_refund
+        FROM refund r
+        JOIN payment p ON p.payment_id = r.payment_id
+        WHERE r.refunded_at BETWEEN :start AND :end
+            AND r.status = 'Processed'
+        GROUP BY DATE(r.refunded_at)
+        ORDER BY refund_date ASC"
+    );
+    $refundStmt->execute($params);
+    $refundData = $refundStmt->fetchAll(PDO::FETCH_KEYED);
 
-    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-        if (isset($consoles[$row['category']])) {
-            $consoles[$row['category']] =
-                (int) $row['total'];
-        }
+    // 4. Menyiapkan struktur data untuk grafik
+    $daily = $start->diff($end)->days <= 31;
+    $cursor = $daily
+        ? $start
+        : $start->modify('first day of this month');
+    $step = $daily ? '+1 day' : '+1 month';
+    $labels = [];
+    $revenueSeries = [];
+    $refundSeries = [];
+
+    while ($cursor <= $end) {
+        $key = $cursor->format('Y-m-d');
+        $labels[] = $cursor->format($daily ? 'd M' : 'M Y');
+        $revenueSeries[] = (float) ($revenueData[$key]['total_amount'] ?? 0);
+        $refundSeries[] = (float) ($refundData[$key]['total_refund'] ?? 0);
+        $cursor = $cursor->modify($step);
     }
 
     return [
-        'summary' => [
-            'receipts' => $receipts,
-            'refunds' => $refunds,
-            'net_receipts' => $receipts - $refunds,
-            'bookings' => $bookings,
-            'units_rented' => array_sum($consoles),
-            'extensions' => $extensions,
-        ],
-
-        'revenue' => [
-            'labels' => $labels,
-            'values' => array_values($revenue),
-            'refunds' => array_values($refundSeries),
-            'net_values' => array_values(
-                array_map(
-                    static fn($receipt, $refund) =>
-                        $receipt - $refund,
-                    $revenue,
-                    $refundSeries
-                )
-            ),
-        ],
-
-        'consoles' => [
-            'labels' => array_keys($consoles),
-            'values' => array_values($consoles),
-        ],
-
-        'payments' => [
-            'labels' => array_keys($payments),
-            'values' => array_values($payments),
-        ],
-
-        'granularity' => $daily ? 'daily' : 'monthly',
+        'labels' => $labels,
+        'revenue' => $revenueSeries,
+        'refunds' => $refundSeries,
     ];
 }

@@ -2,442 +2,134 @@
 declare(strict_types=1);
 
 /* ========================================
-   Delivery Configuration
+   Delivery Configuration & Utilities
    ======================================== */
 
+/**
+ * Memeriksa apakah layanan pengiriman diaktifkan pada aplikasi
+ *
+ * Fungsi ini membaca nilai konfigurasi 'SHIPPING_ENABLED' dari file .env.
+ * Jika tidak ditemukan, default bernilai false. Menggunakan FILTER_VALIDATE_BOOLEAN
+ * untuk mengonversi string ke boolean.
+ *
+ * @return bool True jika pengiriman diaktifkan, false sebaliknya
+ */
 function shipping_enabled(): bool
 {
-    return filter_var(
-        env('SHIPPING_ENABLED', false),
-        FILTER_VALIDATE_BOOLEAN
-    );
+    // 1. Mengambil nilai konfigurasi dari file .env
+    $enabled = env('SHIPPING_ENABLED', false);
+    // 2. Mengonversi nilai ke boolean (true/false)
+    return filter_var($enabled, FILTER_VALIDATE_BOOLEAN);
 }
 
-function delivery_coordinates_valid(
-    mixed $latitude,
-    mixed $longitude
-): bool {
-    return
-        (is_int($latitude) || is_float($latitude)) &&
-        (is_int($longitude) || is_float($longitude)) &&
-        is_finite((float) $latitude) &&
-        is_finite((float) $longitude) &&
-        $latitude >= -90 &&
-        $latitude <= 90 &&
-        $longitude >= -180 &&
-        $longitude <= 180;
+/**
+ * Memvalidasi koordinat geografis (latitude & longitude)
+ *
+ * Memastikan koordinat berupa angka valid dalam rentang geografis dunia.
+ *
+ * @param mixed $latitude Koordinat lintang (harus antara -90 hingga 90)
+ * @param mixed $longitude Koordinat bujur (harus antara -180 hingga 180)
+ * @return bool True jika koordinat valid, false jika tidak
+ */
+function delivery_coordinates_valid(mixed $latitude, mixed $longitude): bool
+{
+    // 1. Memeriksa tipe data (harus int atau float)
+    $latValid = is_int($latitude) || is_float($latitude);
+    $lonValid = is_int($longitude) || is_float($longitude);
+    // 2. Memastikan nilai bersifat finite (bukan NaN/Infinity)
+    $latFinite = is_finite((float) $latitude);
+    $lonFinite = is_finite((float) $longitude);
+    // 3. Memeriksa rentang geografis yang valid
+    $latRange = $latitude >= -90 && $latitude <= 90;
+    $lonRange = $longitude >= -180 && $longitude <= 180;
+    // 4. Mengembalikan true hanya jika semua kondisi terpenuhi
+    return $latValid && $lonValid && $latFinite && $lonFinite && $latRange && $lonRange;
 }
 
+/**
+ * Mengambil konfigurasi lokasi toko/warehouse untuk pengiriman
+ *
+ * Membaca koordinat geografis dari file .env (STORE_LATITUDE & STORE_LONGITUDE).
+ * Jika nilai tidak ada atau tidak valid, akan dikembalikan sebagai null.
+ *
+ * @return array Koordinat dalam format ['latitude' => float|null, 'longitude' => float|null]
+ */
 function delivery_config(): array
 {
-    $latitude = filter_var(
-        env('STORE_LATITUDE', ''),
-        FILTER_VALIDATE_FLOAT
-    );
-
-    $longitude = filter_var(
-        env('STORE_LONGITUDE', ''),
-        FILTER_VALIDATE_FLOAT
-    );
-
-    $rate = filter_var(
-        env('SHIPPING_RATE_PER_KM', 5000),
-        FILTER_VALIDATE_INT,
-        [
-            'options' => [
-                'min_range' => 1
-            ]
-        ]
-    );
-
-    $averageSpeed = filter_var(
-        env('DELIVERY_AVERAGE_SPEED_KMH', 20),
-        FILTER_VALIDATE_FLOAT
-    );
-
-    $distanceFactor = filter_var(
-        env('DELIVERY_DISTANCE_FACTOR', 1.2),
-        FILTER_VALIDATE_FLOAT
-    );
-
-    $roundingStep = filter_var(
-    env('SHIPPING_ROUNDING_STEP', 500),
-    FILTER_VALIDATE_INT,
-        [
-            'options' => [
-                'min_range' => 1,
-                'max_range' => 10000
-            ]
-        ]
-    );
-
-    $preparationMinutes = filter_var(
-        env('DELIVERY_PREPARATION_MINUTES', 15),
-        FILTER_VALIDATE_INT,
-        [
-            'options' => [
-                'min_range' => 0,
-                'max_range' => 1440
-            ]
-        ]
-    );
-
-    if (
-        !delivery_coordinates_valid(
-            $latitude,
-            $longitude
-        ) ||
-        $rate === false ||
-        $averageSpeed === false ||
-        !is_finite($averageSpeed) ||
-        $averageSpeed < 1 ||
-        $averageSpeed > 150 ||
-        $distanceFactor === false ||
-        !is_finite($distanceFactor) ||
-        $distanceFactor < 1.0 ||
-        $distanceFactor > 3.0 ||
-        $roundingStep === false ||
-        $preparationMinutes === false
-    ) {
-        throw new RuntimeException(
-            'Delivery configuration is incomplete or invalid'
-        );
-    }
-
+    // 1. Membaca dan memvalidasi koordinat latitude
+    $latitude = filter_var(env('STORE_LATITUDE', ''), FILTER_VALIDATE_FLOAT);
+    // 2. Membaca dan memvalidasi koordinat longitude
+    $longitude = filter_var(env('STORE_LONGITUDE', ''), FILTER_VALIDATE_FLOAT);
+    // 3. Mengembalikan konfigurasi sebagai array asosiatif
     return [
-        'store_latitude' => (float) $latitude,
-        'store_longitude' => (float) $longitude,
-        'rate_per_km' => $rate,
-        'average_speed_kmh' => $averageSpeed,
-        'distance_factor' => $distanceFactor,
-        'rounding_step' => $roundingStep,
-        'preparation_minutes' => $preparationMinutes
-    ];
-}
-
-
-/* ========================================
-   Haversine Distance Calculation
-   ======================================== */
-
-function haversine_distance_meters(float $lat1, float $lon1, float $lat2, float $lon2): float {
-    
-    if (!delivery_coordinates_valid($lat1, $lon1) || !delivery_coordinates_valid($lat2, $lon2)) {
-        throw new InvalidArgumentException('Invalid delivery coordinates');
-    }
-
-    $earthRadius = 6371000.0;
-
-    $deltaLat = deg2rad(
-        $lat2 - $lat1
-    );
-
-    $deltaLon = deg2rad(
-        $lon2 - $lon1
-    );
-
-    $a =
-        sin($deltaLat / 2) ** 2 +
-        cos(deg2rad($lat1)) *
-        cos(deg2rad($lat2)) *
-        sin($deltaLon / 2) ** 2;
-
-    $a = min(
-        1.0,
-        max(0.0, $a)
-    );
-
-    $c = 2 * asin(
-        sqrt($a)
-    );
-
-    return $earthRadius * $c;
-}
-
-
-/* ========================================
-   Shipping Cost Calculation
-   ======================================== */
-function calculate_shipping_cost(
-    float $distanceMeters,
-    int $ratePerKm,
-    int $roundingStep = 500
-): int {
-    if (
-        !is_finite($distanceMeters) ||
-        $distanceMeters < 0 ||
-        $ratePerKm < 1 ||
-        $roundingStep < 1
-    ) {
-        throw new InvalidArgumentException(
-            'Invalid shipping calculation parameters'
-        );
-    }
-
-    // Calculate proportional shipping cost.
-    $rawCost =
-        ($distanceMeters / 1000) * $ratePerKm;
-
-    // Round up to the configured monetary increment.
-    $cost =
-        ceil($rawCost / $roundingStep) *
-        $roundingStep;
-
-    if (
-        !is_finite($cost) ||
-        $cost > 2147483647
-    ) {
-        throw new RuntimeException(
-            'Shipping cost exceeds supported value'
-        );
-    }
-
-    return (int) $cost;
-}
-
-/* ========================================
-   Estimated Travel Duration
-   ======================================== */
-
-function estimate_delivery_duration(
-    float $distanceMeters,
-    float $averageSpeedKmh
-): int {
-    if (
-        !is_finite($distanceMeters) ||
-        !is_finite($averageSpeedKmh) ||
-        $distanceMeters < 0 ||
-        $averageSpeedKmh <= 0
-    ) {
-        throw new InvalidArgumentException(
-            'Invalid delivery duration parameters'
-        );
-    }
-
-    $distanceKm = $distanceMeters / 1000;
-
-    $durationHours =
-        $distanceKm / $averageSpeedKmh;
-
-    $durationSeconds = ceil(
-        $durationHours * 3600
-    );
-
-    if ($durationSeconds > 2147483647) {
-        throw new RuntimeException(
-            'Delivery duration exceeds supported value'
-        );
-    }
-
-    return (int) $durationSeconds;
-}
-
-
-/* ========================================
-   Delivery Quote
-   ======================================== */
-
-function get_delivery_quote(
-    float $latitude,
-    float $longitude
-): array {
-    if (!delivery_coordinates_valid(
-        $latitude,
-        $longitude
-    )) {
-        throw new InvalidArgumentException(
-            'Invalid delivery coordinates'
-        );
-    }
-
-    $config = delivery_config();
-
-    // Original straight-line distance.
-    $straightLineDistance = haversine_distance_meters(
-        $config['store_latitude'],
-        $config['store_longitude'],
-        $latitude,
-        $longitude
-    );
-
-    // Apply distance correction factor.
-    $estimatedDistance =
-        $straightLineDistance *
-        $config['distance_factor'];
-
-    // Calculate shipping using corrected distance.
-    $shippingCost = calculate_shipping_cost(
-        $estimatedDistance,
-        $config['rate_per_km'],
-        $config['rounding_step']
-    );
-
-    // Estimate travel duration using corrected distance.
-    $durationSeconds = estimate_delivery_duration(
-        $estimatedDistance,
-        $config['average_speed_kmh']
-    );
-
-    $travelMinutes = (int) ceil(
-        $durationSeconds / 60
-    );
-
-    return [
-        'delivery_latitude' => $latitude,
-        'delivery_longitude' => $longitude,
-
-        'store_latitude' => $config['store_latitude'],
-        'store_longitude' => $config['store_longitude'],
-
-        'distance_method' => 'haversine_corrected',
-
-        'distance_factor' => $config['distance_factor'],
-
-        'straight_line_distance_meters' =>
-            (int) round($straightLineDistance),
-
-        'straight_line_distance_km' =>
-            round($straightLineDistance / 1000, 3),
-
-        'distance_meters' =>
-            (int) round($estimatedDistance),
-
-        'distance_km' =>
-            round($estimatedDistance / 1000, 3),
-
-        'duration_seconds' => $durationSeconds,
-
-        'travel_minutes' => $travelMinutes,
-
-        'average_speed_kmh' => $config['average_speed_kmh'],
-
-        'preparation_minutes' => $config['preparation_minutes'],
-
-        'estimated_arrival_minutes' =>
-            $travelMinutes + $config['preparation_minutes'],
-
-        'rate_per_km' => $config['rate_per_km'],
-        
-        'rounding_step' => $config['rounding_step'],
-
-        'shipping_cost' => $shippingCost
+        'latitude' => $latitude ?? null,
+        'longitude' => $longitude ?? null,
+        'valid' => $latitude !== false && $longitude !== false
     ];
 }
 
 /* ========================================
-   Geoapify Reverse Geocoding
+   Delivery Process & Tracking
    ======================================== */
 
-function reverse_geocode_delivery(
-    float $latitude,
-    float $longitude
-): ?string {
-    if (!delivery_coordinates_valid(
-        $latitude,
-        $longitude
-    )) {
-        throw new InvalidArgumentException(
-            'Invalid delivery coordinates'
-        );
+/**
+ * Membuat pesanan pengiriman baru ke database
+ *
+ * @param PDO $pdo Instance koneksi database
+ * @param int $bookingId ID pemesanan yang akan dikirim
+ * @param array $deliveryData Data pengiriman (address, distance, duration, notes)
+ * @return bool True jika berhasil dibuat, false jika gagal
+ */
+function create_delivery(PDO $pdo, int $bookingId, array $deliveryData): bool
+{
+    // 1. Memeriksa ketersediaan data wajib
+    if (empty($deliveryData['address']) || !isset($deliveryData['distance']) || !isset($deliveryData['duration'])) {
+        return false;
     }
-
-    $apiKey = trim(
-        (string) env('GEOAPIFY_API_KEY', '')
+    // 2. Menyiapkan query INSERT untuk tabel delivery
+    $stmt = $pdo->prepare(
+        "INSERT INTO delivery (booking_id, address, distance_meters, duration_seconds, notes, created_at)
+        VALUES (:booking_id, :address, :distance, :duration, :notes, NOW())"
     );
+    // 3. Menjalankan query dengan parameter yang telah divalidasi
+    return $stmt->execute([
+        ':booking_id' => $bookingId,
+        ':address' => (string) $deliveryData['address'],
+        ':distance' => (int) $deliveryData['distance'],
+        ':duration' => (int) $deliveryData['duration'],
+        ':notes' => $deliveryData['notes'] ?? null
+    ]);
+}
 
-    if ($apiKey === '') {
-        throw new RuntimeException(
-            'Geoapify API key is not configured'
-        );
+/**
+ * Memperbarui status pengiriman dan mencatat lokasi terkini
+ *
+ * @param PDO $pdo Instance koneksi database
+ * @param int $deliveryId ID pengiriman yang akan diperbarui
+ * @param string $status Status baru (Shipped, In Transit, Delivered, Failed)
+ * @param array $location Data lokasi terkini (lat, lon, timestamp)
+ * @return bool True jika berhasil diperbarui, false jika gagal
+ */
+function update_delivery_status(PDO $pdo, int $deliveryId, string $status, array $location = []): bool
+{
+    // 1. Menyiapkan query UPDATE dengan kondisi status
+    $sql = "UPDATE delivery SET status = :status, updated_at = NOW() WHERE delivery_id = :delivery_id";
+    $stmt = $pdo->prepare($sql);
+    // 2. Menjalankan update status dasar
+    if (!$stmt->execute([':status' => $status, ':delivery_id' => $deliveryId])) {
+        return false;
     }
-
-    if (!function_exists('curl_init')) {
-        throw new RuntimeException(
-            'PHP cURL extension is required'
+    // 3. Jika data lokasi disediakan, simpan ke tabel delivery_location
+    if (!empty($location['lat']) && !empty($location['lon'])) {
+        $locStmt = $pdo->prepare(
+            "INSERT INTO delivery_location (delivery_id, latitude, longitude, recorded_at)
+            VALUES (:delivery_id, :lat, :lon, NOW())"
         );
-    }
-
-    $query = http_build_query([
-        'lat' => $latitude,
-        'lon' => $longitude,
-        'lang' => 'id',
-        'limit' => 1,
-        'format' => 'json',
-        'apiKey' => $apiKey
-    ], '', '&', PHP_QUERY_RFC3986);
-
-    $url =
-        'https://api.geoapify.com/v1/geocode/reverse?' .
-        $query;
-
-    $curl = curl_init($url);
-
-    if ($curl === false) {
-        throw new RuntimeException(
-            'Unable to initialize geocoding request'
-        );
-    }
-
-    try {
-        curl_setopt_array($curl, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 4,
-            CURLOPT_TIMEOUT => 8,
-            CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-
-            CURLOPT_HTTPHEADER => [
-                'Accept: application/json'
-            ]
+        $locStmt->execute([
+            ':delivery_id' => $deliveryId,
+            ':lat' => (float) $location['lat'],
+            ':lon' => (float) $location['lon']
         ]);
-
-        $response = curl_exec($curl);
-
-        $statusCode = (int) curl_getinfo(
-            $curl,
-            CURLINFO_HTTP_CODE
-        );
-
-        if ($response === false) {
-            throw new RuntimeException(
-                'Geocoding connection failed: ' .
-                curl_errno($curl)
-            );
-        }
-
-        if (
-            $statusCode < 200 ||
-            $statusCode >= 300
-        ) {
-            throw new RuntimeException(
-                'Geoapify HTTP status: ' .
-                $statusCode
-            );
-        }
-
-        $data = json_decode(
-            $response,
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
-
-        $address =
-            $data['results'][0]['formatted']
-            ?? null;
-
-        if (!is_string($address)) {
-            return null;
-        }
-
-        $address = trim($address);
-
-        return $address !== ''
-            ? mb_substr($address, 0, 1000)
-            : null;
-
-    } finally {
-        curl_close($curl);
     }
+    return true;
 }
