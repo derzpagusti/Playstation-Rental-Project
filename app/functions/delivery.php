@@ -56,7 +56,7 @@ function delivery_config(): array
     );
 
     $distanceFactor = filter_var(
-        env('DELIVERY_DISTANCE_FACTOR', 1.3),
+        env('DELIVERY_DISTANCE_FACTOR', 1.2),
         FILTER_VALIDATE_FLOAT
     );
 

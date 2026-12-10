@@ -286,8 +286,6 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
                     (int) $item['duration_hours'],
                     24
                 ),
-                'shipping_cost' => (int) $booking['shipping_cost'],
-                'rental_subtotal' => (float) $booking['total_cost'] - (int) $booking['shipping_cost'],
                 'total_cost' => (float) $item['total_cost'],
                 'rental_status' => $item['rental_status']
             ];
@@ -360,6 +358,8 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
             'completed_at' => $booking['completed_at'],
             'status' => $uiStatus,
             'rental_statuses' => $rentalStatuses,
+            'shipping_cost' => (int) $booking['shipping_cost'],
+            'rental_subtotal' => (float) $booking['total_cost'] - (int) $booking['shipping_cost'],
             'total_cost' => (float) $booking['total_cost'],
             'payment' => [
                 'expires_at' => $expiresAt?->format(DATE_ATOM),

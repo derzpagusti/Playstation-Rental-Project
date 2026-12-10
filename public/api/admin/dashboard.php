@@ -69,32 +69,60 @@ try {
     // Zona waktu mengikuti koneksi database: Asia/Jakarta.
 
     $revenueQuery = $pdo->query(
-        "SELECT
+        "WITH booking_revenue AS (
+            SELECT
+                b.booking_id,
+                p.paid_at,
+
+                COALESCE(SUM(r.total_cost), 0)
+                    + b.shipping_cost AS amount
+
+            FROM booking b
+            JOIN payment p
+                ON p.booking_id = b.booking_id
+            JOIN v_rental r
+                ON r.booking_id = b.booking_id
+            WHERE p.payment_status = 'Paid'
+            GROUP BY
+                b.booking_id,
+                b.shipping_cost,
+                p.paid_at
+        )
+        SELECT
             COALESCE(
-                SUM(r.total_cost) FILTER (
-                    WHERE p.paid_at >=
-                        date_trunc('day', statement_timestamp())
-                    AND p.paid_at <
-                        date_trunc('day', statement_timestamp())
-                        + INTERVAL '1 day'
+                SUM(amount) FILTER (
+                    WHERE paid_at >=
+                        date_trunc(
+                            'day',
+                            statement_timestamp()
+                        )
+
+                    AND paid_at <
+                        date_trunc(
+                            'day',
+                            statement_timestamp()
+                        ) + INTERVAL '1 day'
                 ),
                 0
             ) AS revenue_today,
-
             COALESCE(
-                SUM(r.total_cost) FILTER (
-                    WHERE p.paid_at >=
-                        date_trunc('month', statement_timestamp())
-                    AND p.paid_at <
-                        date_trunc('month', statement_timestamp())
-                        + INTERVAL '1 month'
+                SUM(amount) FILTER (
+                    WHERE paid_at >=
+                        date_trunc(
+                            'month',
+                            statement_timestamp()
+                        )
+
+                    AND paid_at <
+                        date_trunc(
+                            'month',
+                            statement_timestamp()
+                        ) + INTERVAL '1 month'
                 ),
                 0
             ) AS revenue_this_month
 
-        FROM payment p
-        JOIN v_rental r ON r.booking_id = p.booking_id
-        WHERE p.payment_status = 'Paid'"
+        FROM booking_revenue"
     );
 
     $revenue = $revenueQuery->fetch();

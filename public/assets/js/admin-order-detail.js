@@ -633,6 +633,29 @@ function renderDeliveryAction(booking) {
     }
   
     renderDeliveryMap(booking);
+
+    if (booking.delivery_distance_meters != null) {
+        addDetailRow(
+            modalBody,
+            "Estimasi Jarak",
+            `${(
+                Number(booking.delivery_distance_meters) / 1000
+            ).toFixed(2)} km`
+        );
+    }
+
+    if (booking.delivery_duration_seconds != null) {
+        const travelMinutes = Math.ceil(
+            Number(booking.delivery_duration_seconds) / 60
+        );
+
+        addDetailRow(
+            modalBody,
+            "Estimasi Perjalanan",
+            `~${travelMinutes} menit`
+        );
+    }
+
     addDetailRow(
       modalBody,
       "Pembayaran",
@@ -661,9 +684,21 @@ function renderDeliveryAction(booking) {
     }
     
     addDetailRow(
-      modalBody,
-      "Total",
-      rupiah(booking.total_cost)
+        modalBody,
+        "Subtotal Rental",
+        rupiah(booking.rental_subtotal)
+    );
+
+    addDetailRow(
+        modalBody,
+        "Ongkos Kirim",
+        rupiah(booking.shipping_cost)
+    );
+
+    addDetailRow(
+        modalBody,
+        "Total Pembayaran",
+        rupiah(booking.total_cost)
     );
 
     if (booking.cancel_reason) {

@@ -56,6 +56,9 @@ try {
             b.address_snapshot,
             b.delivery_latitude,
             b.delivery_longitude,
+            b.shipping_cost,
+            b.delivery_distance_meters,
+            b.delivery_duration_seconds,
             b.fulfillment_status,
             b.additional_notes,
             b.cancel_reason,
@@ -327,8 +330,20 @@ try {
             'created_at' => $booking['created_at'],
             'address_snapshot' => $booking['address_snapshot'],
             'additional_notes' => $booking['additional_notes'],
-            'delivery_latitude' => $booking['delivery_latitude'] !== null ? (float) $booking['delivery_latitude'] : null,
-            'delivery_longitude' => $booking['delivery_longitude'] !== null ? (float) $booking['delivery_longitude'] : null,
+            'delivery_latitude' => $booking['delivery_latitude'] !== null 
+                    ? (float) $booking['delivery_latitude'] 
+                    : null,
+            'delivery_longitude' => $booking['delivery_longitude'] !== null 
+                    ? (float) $booking['delivery_longitude'] 
+                    : null,
+            'delivery_distance_meters' =>
+                $booking['delivery_distance_meters'] !== null
+                    ? (int) $booking['delivery_distance_meters']
+                    : null,
+            'delivery_duration_seconds' =>
+                $booking['delivery_duration_seconds'] !== null
+                    ? (int) $booking['delivery_duration_seconds']
+                    : null,
             'fulfillment_status' => $booking['fulfillment_status'],
             'scheduled_at' => $booking['scheduled_at'],
             'shipping_available_at' => $shippingAvailableAt?->format(DATE_ATOM),
@@ -398,9 +413,10 @@ try {
             'staff_id' => $booking['staff_id'] !== null
                 ? (int) $booking['staff_id']
                 : null,
-
             'items_count' => count($items),
-            'total_cost' => $grandTotal,
+            'rental_subtotal' => $grandTotal,
+            'shipping_cost' => (int) $booking['shipping_cost'],
+            'total_cost' => $grandTotal + (int) $booking['shipping_cost'],
             'items' => $items
         ]
     ]);
