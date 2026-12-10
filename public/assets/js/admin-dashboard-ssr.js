@@ -15,6 +15,10 @@
 
   const el = id => document.getElementById(id);
 
+  let revenueChart = null;
+
+  const numberFormatter = new Intl.NumberFormat("id-ID");
+
   async function getJSON(path) {
     const response = await fetch(`${API}/${path}`, {
       credentials: "same-origin",
@@ -40,45 +44,326 @@
     if (target) target.textContent = String(value);
   }
 
-  function renderSummary(data) {
-    const fulfillment = data.fulfillment_counts || {};
-    const counts = data.counts || {};
+  function renderMetrics(attribute, values, formatter) {
+      document
+          .querySelectorAll(`[${attribute}]`)
+          .forEach(element => {
+              const key = element.getAttribute(attribute);
 
-    // Nilai yang benar-benar tersedia dari dashboard API.
-    const cards = {
-      pending: data.pending_payment_verifications ?? 0,
-      shipped: fulfillment.Shipped ?? 0,
-      completed: fulfillment.Complete ?? 0,
-      canceled: fulfillment.Cancelled ?? 0,
-      rejected: fulfillment.Rejected ?? 0
-    };
+              const value = values[key];
 
-    document.querySelectorAll("[data-count]").forEach(card => {
-      const key = card.dataset.count;
-      const value = card.querySelector("[data-value]");
-      if (!value) return;
-
-      // Tidak menebak angka yang tidak disediakan API.
-      value.textContent = key in cards ? cards[key] : "—";
-    });
-
-    // Gunakan nama metrik sesuai definisi database.
-    setText('[data-metric="units-total"]', "—");
-    setText('[data-metric="units-month"]', "—");
-    setText('[data-metric="revenue-total"]', "—");
-    setText(
-      '[data-metric="revenue-month"]',
-      rupiah(data.revenue_this_month)
-    );
-
-    setText(
-      "#in-progress",
-      "—"
-    );
-
-    // Angka rental aktif tersedia jika diperlukan nanti.
-    console.debug("Rental summary:", counts);
+              element.textContent =
+                  value === null ||
+                  value === undefined ||
+                  !Number.isFinite(Number(value))
+                      ? "—"
+                      : formatter(Number(value), key);
+          });
   }
+
+
+  function renderSummary(data) {
+
+      const orders = data.orders || {};
+
+      const operations = data.operations || {};
+
+      const financial = data.financial || {};
+
+
+      /* Order Management */
+
+      renderMetrics(
+          "data-order-metric",
+          orders,
+          value => numberFormatter.format(value)
+      );
+
+
+      /* Rental Operations */
+
+      renderMetrics(
+          "data-operation-metric",
+          operations,
+          value => numberFormatter.format(value)
+      );
+
+
+      /* Monthly Financial Overview */
+
+      renderMetrics(
+          "data-financial-metric",
+          financial,
+          (value, key) => {
+
+              if (key === "units_rented") {
+                  return numberFormatter.format(value);
+              }
+
+              return rupiah(value);
+          }
+      );
+
+
+      /* Financial Period */
+
+      setText(
+          "#dashboard-financial-period",
+          financial.period?.label || "Current month"
+      );
+
+
+      /* Delayed Delivery Alert */
+
+      const delayedAlert =
+          el("dashboard-delayed-alert");
+
+      if (delayedAlert) {
+          delayedAlert.hidden =
+              Number(orders.delayed_delivery || 0) === 0;
+      }
+
+
+      /* Financial Chart */
+
+      renderFinancialChart(
+          financial.chart
+      );
+  }
+
+
+function renderFinancialChart(data) {
+
+        const canvas =
+            el("dashboard-revenue-chart");
+
+        const container =
+            el("dashboard-chart-container");
+
+        const errorMessage =
+            el("dashboard-chart-error");
+
+        if (!canvas) return;
+
+        const validData =
+            data &&
+            Array.isArray(data.labels) &&
+            Array.isArray(data.gross_receipts) &&
+            Array.isArray(data.refunds) &&
+            Array.isArray(data.net_receipts) &&
+            data.gross_receipts.length === data.labels.length &&
+            data.refunds.length === data.labels.length &&
+            data.net_receipts.length === data.labels.length;
+
+        if (
+            typeof window.Chart !== "function" ||
+            !validData
+        ) {
+            revenueChart?.destroy();
+
+            revenueChart = null;
+
+            if (errorMessage) {
+                errorMessage.hidden = false;
+            }
+
+            if (container) {
+                container.hidden = true;
+            }
+
+            return;
+        }
+
+        try {
+            if (errorMessage) {
+                errorMessage.hidden = true;
+            }
+
+            if (container) {
+                container.hidden = false;
+            }
+
+            const datasets = [
+
+                {
+                    label: "Gross Receipts",
+
+                    data: data.gross_receipts,
+
+                    borderColor: "#4f46e5",
+
+                    backgroundColor:
+                        "rgba(79, 70, 229, 0.08)",
+
+                    borderWidth: 2.5,
+
+                    pointRadius: 2,
+
+                    pointHoverRadius: 5,
+
+                    tension: 0.25,
+
+                    fill: true
+                },
+
+                {
+                    label: "Refunds",
+
+                    data: data.refunds,
+
+                    borderColor: "#dc2626",
+
+                    borderWidth: 2,
+
+                    pointRadius: 2,
+
+                    pointHoverRadius: 5,
+
+                    tension: 0.25,
+
+                    fill: false
+                },
+
+                {
+                    label: "Net Receipts",
+
+                    data: data.net_receipts,
+
+                    borderColor: "#059669",
+
+                    borderWidth: 2,
+
+                    borderDash: [5, 4],
+
+                    pointRadius: 2,
+
+                    pointHoverRadius: 5,
+
+                    tension: 0.25,
+
+                    fill: false
+                }
+            ];
+
+
+            // Reuse the existing chart when refreshing.
+
+            if (revenueChart) {
+
+                revenueChart.data.labels =
+                    data.labels;
+
+                revenueChart.data.datasets =
+                    datasets;
+
+                revenueChart.update("none");
+
+                return;
+            }
+
+
+            revenueChart = new window.Chart(
+                canvas,
+                {
+                    type: "line",
+
+                    data: {
+                        labels: data.labels,
+                        datasets
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        maintainAspectRatio: false,
+
+                        animation: false,
+
+                        interaction: {
+                            mode: "index",
+                            intersect: false
+                        },
+
+                        plugins: {
+
+                            legend: {
+                                position: "bottom",
+
+                                labels: {
+                                    usePointStyle: true,
+                                    boxWidth: 8,
+                                    padding: 16
+                                }
+                            },
+
+                            tooltip: {
+                                callbacks: {
+                                    label(context) {
+                                        return (
+                                            context.dataset.label +
+                                            ": " +
+                                            rupiah(context.parsed.y)
+                                        );
+                                    }
+                                }
+                            }
+                        },
+
+                        scales: {
+
+                            x: {
+
+                                grid: {
+                                    display: false
+                                },
+
+                                ticks: {
+                                    maxTicksLimit: 10,
+                                    maxRotation: 0
+                                }
+                            },
+
+                            y: {
+
+                                beginAtZero: true,
+
+                                ticks: {
+                                    callback(value) {
+                                        return rupiah(value);
+                                    }
+                                },
+
+                                grid: {
+                                    color:
+                                        "rgba(148, 163, 184, 0.18)"
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+
+        } catch (error) {
+
+            console.error(
+                "Dashboard chart failed:",
+                error
+            );
+
+            revenueChart?.destroy();
+
+            revenueChart = null;
+
+            if (errorMessage) {
+                errorMessage.hidden = false;
+            }
+
+            if (container) {
+                container.hidden = true;
+            }
+        }
+    }
 
   function td(value) {
     const cell = document.createElement("td");
@@ -101,151 +386,304 @@
     });
   }
 
-  function bookingStatus(booking) {
-    if (booking.fulfillment_status === "Shipped") {
-      return "Shipped";
-    }
+  function actionLabel(type) {
+      const labels = {
+          verify_payment: "Verify Payment",
+          confirm_cash: "Confirm Cash",
+          ship_order: "Ship Order",
+          confirm_delivery: "Confirm Delivery",
+          review_refund: "Review Refund",
+          process_refund: "Process Refund"
+      };
 
-    if (booking.payment_status === "AwaitingVerification") {
-      return "Awaiting Verification";
-    }
+      return labels[type] || "Review Order";
+  }
 
-    if (
-      booking.payment_method === "Cash" &&
-      booking.payment_status === "Pending"
-    ) {
-      return "Cash - Pending";
-    }
+  function actionColor(type) {
+      switch (type) {
 
-    return booking.fulfillment_status;
+          case "verify_payment":
+          case "confirm_cash":
+              return "bg-indigo-50 text-indigo-700";
+
+          case "ship_order":
+              return "bg-blue-50 text-blue-700";
+
+          case "confirm_delivery":
+              return "bg-cyan-50 text-cyan-700";
+
+          case "review_refund":
+          case "process_refund":
+              return "bg-amber-50 text-amber-700";
+
+          default:
+              return "bg-slate-100 text-slate-700";
+      }
+  }
+
+  function createActionCell(booking) {
+
+      const cell = td("");
+
+      const label = document.createElement("span");
+
+      label.className =
+          "inline-flex rounded-md px-2.5 py-1 " +
+          "text-xs font-semibold " +
+          actionColor(booking.action_type);
+
+      label.textContent =
+          actionLabel(booking.action_type);
+
+      cell.appendChild(label);
+
+      if (booking.is_delayed === true) {
+
+          const warning =
+              document.createElement("p");
+
+          warning.className =
+              "mt-1 text-xs font-semibold text-red-600";
+
+          warning.textContent =
+              "Delayed Delivery";
+
+          cell.appendChild(warning);
+      }
+
+      return cell;
   }
 
   const orderDetail = window.NovaOrderDetail;
   const modal = el("orderModal");
 
-  function renderQueue(bookings) {
-    const head = el("queue-head");
-    const body = el("queue-body");
 
-    head.replaceChildren();
-    body.replaceChildren();
+  function renderQueue(bookings, total = bookings.length) {
 
-    const columns = [
-      "Customer Name",
-      "Booking Code",
-      "Total Unit",
-      "Total",
-      "Date",
-      "Status",
-      ""
-    ];
+      const head = el("queue-head");
 
-    const headerRow = document.createElement("tr");
+      const body = el("queue-body");
 
-    for (const label of columns) {
-      const th = document.createElement("th");
-      th.className =
-        "border-b border-slate-300 px-2 py-3 text-left text-sm";
-      th.textContent = label;
-      headerRow.appendChild(th);
-    }
+      const empty = el("queue-empty");
 
-    head.appendChild(headerRow);
+      if (!head || !body) return;
 
-    const queue = bookings
-      .filter(booking =>
-        booking.fulfillment_status === "Shipped" ||
-        (
-          booking.fulfillment_status === "Pending" &&
-          (
-            booking.payment_status === "AwaitingVerification" ||
-            (
-              booking.payment_method === "Cash" &&
-              booking.payment_status === "Pending"
-            )
-          )
-        )
-      )
-      .sort((a, b) =>
-        new Date(a.created_at) - new Date(b.created_at)
+      head.replaceChildren();
+
+      body.replaceChildren();
+
+
+      /* Queue Summary */
+
+      setText(
+          "#dashboard-queue-count",
+          numberFormatter.format(total)
       );
 
-    for (const booking of queue) {
-      const tr = document.createElement("tr");
+      setText(
+          "#dashboard-queue-info",
+          total > bookings.length
+              ? `Showing ${bookings.length} of ${total} orders requiring attention. Open Manage Orders to review the remaining orders.`
+              : ""
+      );
 
-      tr.appendChild(td(booking.full_name));
-      tr.appendChild(td(booking.booking_code));
-      tr.appendChild(td(booking.items_count));
-      tr.appendChild(td(rupiah(booking.total_cost)));
-      tr.appendChild(td(dateText(booking.created_at)));
-      tr.appendChild(td(bookingStatus(booking)));
 
-      const action = td("");
-      const button = document.createElement("button");
+      /* Table Header */
 
-      button.type = "button";
-      button.className =
-        "btn btn-indigo px-3 py-1 text-sm";
-      button.textContent = "Detail";
+      const columns = [
+          "Customer Name",
+          "Booking Code",
+          "Total Unit",
+          "Total",
+          "Delivery Schedule",
+          "Required Action",
+          ""
+      ];
 
-      button.addEventListener("click", async () => {
-        try {
-          await orderDetail.open(booking.booking_id);
-        } catch (error) {
-          await Popup.error(error.message, "Failed to Open Booking");
-        }
-      });
+      const headerRow =
+          document.createElement("tr");
 
-      action.appendChild(button);
-      tr.appendChild(action);
-      body.appendChild(tr);
-    }
+      for (const label of columns) {
 
-    el("queue-empty").hidden = queue.length > 0;
+          const th =
+              document.createElement("th");
+
+          th.className =
+              "border-b border-slate-300 px-2 py-3 " +
+              "text-left text-sm";
+
+          th.textContent = label;
+
+          headerRow.appendChild(th);
+      }
+
+      head.appendChild(headerRow);
+
+
+      /* Queue Rows */
+
+      for (const booking of bookings) {
+
+          const tr =
+              document.createElement("tr");
+
+          tr.className =
+              "transition-colors hover:bg-slate-50";
+
+          tr.appendChild(
+              td(booking.full_name)
+          );
+
+          tr.appendChild(
+              td(booking.booking_code)
+          );
+
+          tr.appendChild(
+              td(booking.items_count)
+          );
+
+          tr.appendChild(
+              td(rupiah(booking.total_cost))
+          );
+
+          tr.appendChild(
+              td(
+                  booking.scheduled_at
+                      ? dateText(booking.scheduled_at)
+                      : "Rent Now — ASAP"
+              )
+          );
+
+          tr.appendChild(
+              createActionCell(booking)
+          );
+
+
+          /* Open Existing Order Detail Modal */
+
+          const action = td("");
+
+          const button =
+              document.createElement("button");
+
+          button.type = "button";
+
+          button.className =
+              "btn btn-indigo px-3 py-1 text-sm";
+
+          button.textContent = "Detail";
+
+          button.addEventListener(
+              "click",
+              async () => {
+                  try {
+
+                      await orderDetail.open(
+                          booking.booking_id
+                      );
+
+                  } catch (error) {
+
+                      await Popup.error(
+                          error.message,
+                          "Failed to Open Booking"
+                      );
+                  }
+              }
+          );
+
+          action.appendChild(button);
+
+          tr.appendChild(action);
+
+          body.appendChild(tr);
+      }
+
+
+      /* Empty State */
+
+      if (empty) {
+
+          empty.textContent =
+              "No orders require attention right now.";
+
+          empty.hidden =
+              bookings.length > 0;
+      }
   }
 
   async function fetchDashboardData() {
-    try {
-      const [summary, list] = await Promise.all([
-        getJSON("dashboard.php"),
-        getJSON("bookings/list.php?per_page=100")
-      ]);
 
-      renderSummary(summary.data);
-      renderQueue(list.data);
+      const result = await getJSON(
+          "dashboard.php"
+      );
 
-      //Buka detail dari halaman manage orders. Parameter hanya menentukan booking mana yang diminta. API tetap memeriksa hak admin
-      const url = new URL(window.location.href);
-      const requestBookingId = url.searchParams.get("booking_id");
+      const data = result.data;
 
-      if (requestBookingId && /^[1-9]\d*$/.test(requestBookingId)) {
-        //Hapus parameter agar refresh tidak selalu membuka modal
-        url.searchParams.delete("booking_id");
-        history.replaceState(null, "", url);
-
-        try {
-          await orderDetail.open(requestBookingId);
-        } catch (error) {
-          console.error("Gagal membuka detail bookings:", error);
-          await Popup.error(error.message, "Failed to Open Booking");
-        }
+      if (
+          !data ||
+          !Array.isArray(data.action_queue)
+      ) {
+          throw new Error(
+              "Invalid dashboard response."
+          );
       }
 
-      // List API dibatasi 100 booking per halaman.
-      // Jika mencapai batas, paginasi perlu ditambahkan.
-      if (list.meta?.total > list.data.length) {
-        console.warn(
-          "Antrean dashboard hanya memuat 100 booking terbaru."
-        );
+
+      /* Render Dashboard */
+
+      renderSummary(data);
+
+      renderQueue(
+          data.action_queue,
+          Number(
+              data.action_queue_total ??
+              data.action_queue.length
+          )
+      );
+
+
+      /* Open Booking Detail From Manage Orders */
+
+      const url = new URL(
+          window.location.href
+      );
+
+      const requestBookingId =
+          url.searchParams.get("booking_id");
+
+      if (
+          requestBookingId &&
+          /^[1-9]\d*$/.test(requestBookingId)
+      ) {
+
+          url.searchParams.delete("booking_id");
+
+          history.replaceState(
+              null,
+              "",
+              url
+          );
+
+          try {
+
+              await orderDetail.open(
+                  requestBookingId
+              );
+
+          } catch (error) {
+
+              console.error(
+                  "Failed to open booking:",
+                  error
+              );
+
+              await Popup.error(
+                  error.message,
+                  "Failed to Open Booking"
+              );
+          }
       }
-    } catch (error) {
-      console.error("Dashboard load failed:", error);
-      const empty = el("queue-empty");
-      if (empty) {
-        empty.hidden = false;
-        empty.textContent = "Gagal memuat data dashboard.";
-      }
-    }
   }
 
   const refreshButton = el("refresh-dashboard");
@@ -260,38 +698,93 @@
     }
   }
 
+
   function loadDashboard() {
-    if (activeRefresh) {
-      refreshAgain = true;
-      return activeRefresh;
-    }
 
-    activeRefresh = (async () => {
-      if (refreshButton) refreshButton.disabled = true;
+      if (activeRefresh) {
 
-      try {
-        do {
-          refreshAgain = false;
-          setRefreshStatus("Memperbarui...");
+          refreshAgain = true;
 
-          await fetchDashboardData();
-        } while (refreshAgain);
-
-        setRefreshStatus(
-          "Diperbarui " +
-          new Date().toLocaleTimeString("id-ID", {
-            timeZone: "Asia/Jakarta",
-            hour: "2-digit",
-            minute: "2-digit"
-          })
-        );
-      } finally {
-        if (refreshButton) refreshButton.disabled = false;
-        activeRefresh = null;
+          return activeRefresh;
       }
-    })();
 
-    return activeRefresh;
+      activeRefresh = (async () => {
+
+          if (refreshButton) {
+              refreshButton.disabled = true;
+          }
+
+          try {
+
+              do {
+
+                  refreshAgain = false;
+
+                  setRefreshStatus(
+                      "Memperbarui..."
+                  );
+
+                  await fetchDashboardData();
+
+              } while (refreshAgain);
+
+
+              setRefreshStatus(
+                  "Diperbarui " +
+                  new Date().toLocaleTimeString(
+                      "id-ID",
+                      {
+                          timeZone: "Asia/Jakarta",
+                          hour: "2-digit",
+                          minute: "2-digit"
+                      }
+                  )
+              );
+
+          } catch (error) {
+
+              console.error(
+                  "Dashboard load failed:",
+                  error
+              );
+
+              setRefreshStatus(
+                  "Gagal memperbarui data"
+              );
+
+              const empty =
+                  el("queue-empty");
+
+              const body =
+                  el("queue-body");
+
+              // Keep previously loaded data visible.
+              // Only show the empty error state
+              // when no rows are available.
+
+              if (
+                  empty &&
+                  !body?.children.length
+              ) {
+                  empty.hidden = false;
+
+                  empty.textContent =
+                      "Unable to load dashboard data. " +
+                      "Please try refreshing.";
+              }
+
+          } finally {
+
+              if (refreshButton) {
+                  refreshButton.disabled = false;
+              }
+
+              activeRefresh = null;
+          }
+
+      })();
+
+      return activeRefresh;
   }
 
   // Refresh manual tanpa reload halaman.
