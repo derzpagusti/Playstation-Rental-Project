@@ -120,19 +120,10 @@ function delivery_config(): array
    Haversine Distance Calculation
    ======================================== */
 
-function haversine_distance_meters(
-    float $lat1,
-    float $lon1,
-    float $lat2,
-    float $lon2
-): float {
-    if (
-        !delivery_coordinates_valid($lat1, $lon1) ||
-        !delivery_coordinates_valid($lat2, $lon2)
-    ) {
-        throw new InvalidArgumentException(
-            'Invalid delivery coordinates'
-        );
+function haversine_distance_meters(float $lat1, float $lon1, float $lat2, float $lon2): float {
+    
+    if (!delivery_coordinates_valid($lat1, $lon1) || !delivery_coordinates_valid($lat2, $lon2)) {
+        throw new InvalidArgumentException('Invalid delivery coordinates');
     }
 
     $earthRadius = 6371000.0;

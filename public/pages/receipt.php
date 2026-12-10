@@ -182,11 +182,57 @@ $statusNote = match ($status) {
 
     <div class="receipt-divider"></div>
 
+    <div class="receipt-row">
+        <span>Rental Subtotal</span>
+
+        <span>
+            <?= receiptMoney(
+                (float) $booking['rental_subtotal']
+            ) ?>
+        </span>
+    </div>
+
+    <div class="receipt-row">
+        <span>Shipping Cost</span>
+
+        <span>
+            <?= receiptMoney(
+                (float) $booking['shipping_cost']
+            ) ?>
+        </span>
+    </div>
+
+    <?php if ($booking['delivery_distance_meters'] !== null): ?>
+
+        <div class="receipt-row text-slate-500">
+
+            <span>Est. Distance</span>
+
+            <span>
+                <?= number_format(
+                    $booking['delivery_distance_meters'] / 1000,
+                    2,
+                    '.',
+                    ''
+                ) ?> km
+            </span>
+
+        </div>
+
+    <?php endif; ?>
+
+    <div class="receipt-divider"></div>
+
     <div class="receipt-row text-lg font-bold">
+
         <span>TOTAL</span>
+
         <strong>
-            <?= receiptMoney((float) $booking['total_cost']) ?>
+            <?= receiptMoney(
+                (float) $booking['total_cost']
+            ) ?>
         </strong>
+
     </div>
 
     <div class="receipt-divider"></div>

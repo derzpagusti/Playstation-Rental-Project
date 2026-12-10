@@ -823,9 +823,51 @@ function detail_timeline_date(?string $value): string
 
             <div class="my-1.5 border-t border-slate-300"></div>
 
+            <div class="flex justify-between gap-4 py-0.5">
+                <span>Rental Subtotal</span>
+
+                <span>
+                    <?= detail_money($booking['rental_subtotal']) ?>
+                </span>
+            </div>
+
+            <div class="flex justify-between gap-4 py-0.5">
+                <span>Shipping Cost</span>
+
+                <span>
+                    <?= detail_money($booking['shipping_cost']) ?>
+                </span>
+            </div>
+
+            <?php if ($booking['delivery_distance_meters'] !== null): ?>
+
+                <div class="flex justify-between gap-4 py-1 text-sm text-slate-500">
+
+                    <span>Estimated Delivery Distance</span>
+
+                    <span>
+                        <?= number_format(
+                            $booking['delivery_distance_meters'] / 1000,
+                            2,
+                            '.',
+                            ''
+                        ) ?> km
+                    </span>
+
+                </div>
+
+            <?php endif; ?>
+
+            <div class="my-1.5 border-t border-slate-300"></div>
+
             <div class="flex justify-between gap-4 pt-1.5 font-display font-bold">
-                <span>Total</span>
-                <span><?= detail_money($booking['total_cost']) ?></span>
+
+                <span>Total Payment</span>
+
+                <span>
+                    <?= detail_money($booking['total_cost']) ?>
+                </span>
+
             </div>
 
         </div>

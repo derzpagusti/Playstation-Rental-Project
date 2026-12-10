@@ -48,6 +48,9 @@ try {
         "SELECT
             b.booking_code,
             b.fulfillment_status,
+            b.shipping_cost,
+            b.delivery_distance_meters,
+            b.delivery_duration_seconds,
             to_char(
                 b.scheduled_at,
                 'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM'
@@ -246,8 +249,18 @@ try {
                         ? (int) $first['seconds_left']
                         : null
             ],
-
-            'total_cost' => $grandTotal,
+            'rental_subtotal' => $grandTotal,
+            'shipping_cost' => (int) $first['shipping_cost'],
+            'delivery_distance_meters' =>
+                $first['delivery_distance_meters'] !== null
+                    ? (int) $first['delivery_distance_meters']
+                    : null,
+            'delivery_duration_seconds' =>
+                $first['delivery_duration_seconds'] !== null
+                    ? (int) $first['delivery_duration_seconds']
+                    : null,
+            'total_cost' =>
+                $grandTotal + (int) $first['shipping_cost'],
             'items' => $items
         ]
     ]);

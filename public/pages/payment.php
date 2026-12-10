@@ -248,8 +248,26 @@ function payment_money(float $amount): string
 
                 <div class="my-1.5 border-t border-slate-300"></div>
 
+                  <div class="flex justify-between gap-4 py-0.5 text-base">
+                      <span>Rental Subtotal</span>
+
+                      <span>
+                          <?= payment_money($booking['rental_subtotal']) ?>
+                      </span>
+                  </div>
+
+                  <div class="flex justify-between gap-4 py-0.5 text-base">
+                      <span>Shipping Cost</span>
+
+                      <span>
+                          <?= payment_money($booking['shipping_cost']) ?>
+                      </span>
+                  </div>
+
+                <div class="my-1.5 border-t border-slate-300"></div>
+
                 <div class="flex justify-between gap-4 pt-1.5 font-display font-bold text-black">
-                    <span>Total</span>
+                    <span>Total Payment</span>
                     <span>
                         <?= payment_money($booking['total_cost']) ?>
                     </span>

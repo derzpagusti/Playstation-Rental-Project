@@ -26,7 +26,7 @@ function get_unpaid_booking(PDO $pdo, int $customerId): ?array
                 SELECT COALESCE(SUM(r.total_cost), 0)
                 FROM v_rental r
                 WHERE r.booking_id = b.booking_id
-            ) AS total_cost
+            ) + b.shipping_cost AS total_cost
         FROM booking b
         JOIN payment p
             ON p.booking_id = b.booking_id
@@ -74,6 +74,9 @@ function get_customer_booking(PDO $pdo, int $customerId, string $bookingCode): ?
             b.cancel_reason,
             b.cancelled_at,
             b.address_snapshot,
+            b.shipping_cost,
+            b.delivery_distance_meters,
+            b.delivery_duration_seconds,
             u.full_name,
             p.payment_method,
             p.payment_status,
@@ -191,8 +194,19 @@ function get_customer_booking(PDO $pdo, int $customerId, string $bookingCode): ?
         'refunded_at' => $first['refunded_at'],
         'refund_note' => $first['refund_note'],
       ],
-      'items' => $items,
-      'total_cost' => $grandTotal
+        'items' => $items,
+        'rental_subtotal' => $grandTotal,
+        'shipping_cost' => (int) $first['shipping_cost'],
+        'delivery_distance_meters' =>
+            $first['delivery_distance_meters'] !== null
+                ? (int) $first['delivery_distance_meters']
+                : null,
+        'delivery_duration_seconds' =>
+            $first['delivery_duration_seconds'] !== null
+                ? (int) $first['delivery_duration_seconds']
+                : null,
+        'total_cost' =>
+            $grandTotal + (int) $first['shipping_cost']
     ];
 }
 
@@ -215,13 +229,14 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
             p.payment_status,
             p.payment_expires_at,
             p.payment_proof_url,
+            b.shipping_cost,
             COALESCE(
                 (
                     SELECT SUM(r.total_cost)
                     FROM v_rental r
                     WHERE r.booking_id = b.booking_id
                 ), 0
-            ) AS total_cost
+            ) + b.shipping_cost AS total_cost
          FROM booking b
          JOIN payment p ON p.booking_id = b.booking_id
          WHERE b.customer_id = :customer_id
@@ -271,6 +286,8 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
                     (int) $item['duration_hours'],
                     24
                 ),
+                'shipping_cost' => (int) $booking['shipping_cost'],
+                'rental_subtotal' => (float) $booking['total_cost'] - (int) $booking['shipping_cost'],
                 'total_cost' => (float) $item['total_cost'],
                 'rental_status' => $item['rental_status']
             ];
