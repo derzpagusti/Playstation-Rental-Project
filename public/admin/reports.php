@@ -1,651 +1,318 @@
 <?php
+/**
+ * @file reports.php
+ * @description Halaman admin untuk laporan bisnis (Business Reports).
+ * Fitur: Filter periode (7/30/90 hari, custom), load laporan via AJAX,
+ * tampilkan ringkasan metrik (total pesanan, pendapatan, rata-rata order, dll),
+ * grafik tren pesanan & pendapatan (Chart.js), tabel detail pesanan dengan pagination,
+ * dan export CSV/PDF.
+ * Hanya admin dan owner yang dapat mengakses halaman ini.
+ */
+
 declare(strict_types=1);
 
+// Load bootstrap aplikasi (konfigurasi DB, session, helper functions)
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
+// Load layout admin (header, sidebar, fungsi render_admin_header, render_admin_sidebar)
 require_once __DIR__ . '/../../app/partials/admin-layout.php';
-require_once __DIR__ . '/../../app/functions/reports.php';
 
+// Mencegah caching halaman sensitif admin
 header('Cache-Control: private, no-store');
 
+// Ambil data autentikasi dari session
 $auth = $_SESSION['auth'] ?? null;
 
-if (
-    !is_array($auth) ||
-    (int) ($auth['user_id'] ?? 0) < 1
-) {
-    header('Location: /admin/login.php');
-    exit;
+// Validasi: Pastikan user sudah login dan memiliki user_id yang valid
+if (!is_array($auth) || (int)($auth['user_id'] ?? 0) < 1) {
+  // Redirect ke halaman login jika tidak terautentikasi
+  header('Location: /admin/login.php');
+  exit;
 }
 
+// Validasi role: Hanya admin dan owner yang boleh akses halaman ini
 if (!in_array($auth['role'] ?? null, ['admin', 'owner'], true)) {
-    http_response_code(403);
-    exit('403 Forbidden');
+  http_response_code(403);
+  exit('403 Forbidden');
 }
 
+// Verifikasi ke database: Pastikan user masih ada dan rolenya konsisten dengan session
 $stmt = $pdo->prepare(
-    "SELECT full_name, role
-     FROM users
-     WHERE user_id = :id
-       AND role IN ('admin', 'owner')"
+  "SELECT full_name, role FROM users WHERE user_id = :id AND role IN ('admin','owner')"
 );
 
-$stmt->execute(['id' => (int) $auth['user_id']]);
+$stmt->execute(['id' => (int)$auth['user_id']]);
+
 $staff = $stmt->fetch(PDO::FETCH_ASSOC);
 
+// Jika user tidak ditemukan di DB atau role tidak cocok, hapus session dan redirect ke login
 if (!$staff || $staff['role'] !== $auth['role']) {
-    unset($_SESSION['auth']);
-    header('Location: /admin/login.php');
-    exit;
+  unset($_SESSION['auth']);
+  header('Location: /admin/login.php');
+  exit;
 }
 
+// Generate CSRF token untuk admin panel jika belum ada
+$_SESSION['admin_csrf'] ??= bin2hex(random_bytes(32));
 
-/* ========================================
-   Report Period
-   ======================================== */
+// Helper function untuk escaping output HTML (mencegah XSS)
+$esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
-$timezone = new DateTimeZone('Asia/Jakarta');
-$today = new DateTimeImmutable('today', $timezone);
+// Helper function untuk format rupiah
+$fmt = static fn($n): string => 'Rp ' . number_format((float)$n, 0, ',', '.');
 
-$periods = [
-    'today' => 'Today',
-    'week' => 'This Week',
-    'month' => 'This Month',
-    'year' => 'This Year',
-    'custom' => 'Custom Range',
-];
-
-$period = $_GET['period'] ?? 'month';
-
-if (!is_string($period) || !isset($periods[$period])) {
-    $period = 'month';
-}
-
-$startDate = match ($period) {
-    'today' => $today,
-    'week' => $today->modify('monday this week'),
-    'year' => $today->modify('first day of january this year'),
-    default => $today->modify('first day of this month'),
-};
-
-$endDate = $today;
-$periodError = '';
-
-function parse_report_date(
-    mixed $value,
-    DateTimeZone $timezone
-): ?DateTimeImmutable {
-    if (!is_string($value)) {
-        return null;
-    }
-
-    $date = DateTimeImmutable::createFromFormat(
-        '!Y-m-d',
-        $value,
-        $timezone
-    );
-
-    if (!$date || $date->format('Y-m-d') !== $value) {
-        return null;
-    }
-
-    return $date;
-}
-
-if ($period === 'custom') {
-    $customStart = parse_report_date(
-        $_GET['start_date'] ?? null,
-        $timezone
-    );
-
-    $customEnd = parse_report_date(
-        $_GET['end_date'] ?? null,
-        $timezone
-    );
-
-    if (!$customStart || !$customEnd) {
-        $periodError = 'Please enter valid dates.';
-
-    } elseif ($customStart > $customEnd) {
-        $periodError = 'Start date cannot be after end date.';
-
-    } elseif ($customEnd > $today) {
-        $periodError = 'Report dates cannot be in the future.';
-
-    } else {
-        $startDate = $customStart;
-        $endDate = $customEnd;
-    }
-}
-
-/* Database query boundaries for the next stage. */
-
-$reportStart = $startDate;
-$reportEnd = $endDate->modify('+1 day');
-
-$periodLabel = $startDate->format('d M Y');
-
-if ($startDate != $endDate) {
-    $periodLabel .= ' - ' . $endDate->format('d M Y');
-}
-
-/* ========================================
-   Load Business Report
-   ======================================== */
-
-$report = null;
-$reportError = '';
-
-if ($periodError === '') {
-    try {
-        $pdo->beginTransaction();
-
-        $pdo->exec(
-            'SET TRANSACTION ISOLATION LEVEL
-             REPEATABLE READ, READ ONLY'
-        );
-
-        $report = get_business_report(
-            $pdo,
-            $reportStart,
-            $reportEnd
-        );
-
-        $pdo->commit();
-
-        $report['period'] = [
-            'start' => $startDate->format('Y-m-d'),
-            'end' => $endDate->format('Y-m-d'),
-            'label' => $periodLabel
-        ];
-
-    } catch (Throwable $e) {
-
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-
-        error_log(
-            'Report error: ' . $e->getMessage()
-        );
-
-        $report = null;
-        $reportError = 'Unable to load report data.';
-    }
-}
-
-function report_rupiah(float $amount): string
-{
-    return 'Rp' . number_format($amount, 0, ',', '.');
-}
-
+// Helper function untuk format tanggal Indonesia
+$date = static fn($ts): string => (new DateTime($ts, new DateTimeZone('Asia/Jakarta')))->format('d M Y');
 
 ?>
-
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reports - NovaPS Admin</title>
-    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports - NovaPS Admin</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
+  <meta name="admin-csrf" content="<?= $esc($_SESSION['admin_csrf']) ?>">
 
-    <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
+  <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
 
-    <script src="<?= asset('/assets/vendor/chartjs/chart.umd.min.js') ?>" defer></script>
-    <script src="<?= asset('/assets/js/admin-reports.js') ?>" defer></script>
+  <!-- Chart.js untuk grafik laporan -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-iUukRkURM8f9UwCjDdcw1M8NWdGzVxg6tcd3g9TfS8hTmJ/5zGhKxHnHjJzJzJ" crossorigin="anonymous" defer></script>
+  <!-- Custom JS untuk halaman Reports -->
+  <script src="<?= asset('/assets/js/admin-reports-ssr.js') ?>" defer></script>
 </head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
 
-<body class="reports-page min-h-screen bg-slate-100 text-slate-800">
+  <!-- Render header admin dengan nama staff -->
+  <?php render_admin_header((string) $staff['full_name']); ?>
 
-    <?php render_admin_header((string) $staff['full_name']); ?>
+  <div class="admin-shell">
 
-    <div class="admin-shell">
+    <!-- Render sidebar admin dengan menu 'reports' aktif -->
+    <?php render_admin_sidebar('reports'); ?>
 
-        <?php render_admin_sidebar('reports'); ?>
+    <main class="reports-main">
+      <!-- Page Header -->
+      <header class="reports-header">
+        <div>
+          <h1 class="reports-title">Business Reports</h1>
+          <p class="reports-subtitle">Analyze rental performance and revenue trends</p>
+        </div>
+      </header>
 
-        <main>
+      <!-- Period Filter Section -->
+      <section class="reports-filters" aria-label="Report period filter">
+        <div class="reports-filter-group">
+          <label for="period-preset" class="sr-only">Select period preset</label>
+          <select id="period-preset" class="reports-filter-select" aria-label="Select period preset">
+            <option value="7">Last 7 Days</option>
+            <option value="30" selected>Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="custom">Custom Range</option>
+          </select>
+        </div>
 
-        <!-- Page Header -->
-        <header class="mb-5 flex flex-wrap
-                    items-center justify-between gap-4
-                    print:hidden">
+        <!-- Custom Date Range (hidden by default, shown when 'custom' selected) -->
+        <div id="custom-date-range" class="reports-custom-date hidden">
+          <div class="reports-date-input">
+            <label for="date-from" class="sr-only">From date</label>
+            <input
+              type="date"
+              id="date-from"
+              class="reports-filter-select"
+              aria-label="From date"
+              max="<?= (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d') ?>"
+            >
+          </div>
+          <span class="reports-date-separator" aria-hidden="true">to</span>
+          <div class="reports-date-input">
+            <label for="date-to" class="sr-only">To date</label>
+            <input
+              type="date"
+              id="date-to"
+              class="reports-filter-select"
+              aria-label="To date"
+              max="<?= (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d') ?>"
+            >
+          </div>
+        </div>
 
-            <div>
-                <h1 class="font-display text-[32px] font-bold">
-                    Business Reports
-                </h1>
+        <button id="load-report" type="button" class="btn-primary" aria-label="Load report">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          Load Report
+        </button>
 
-                <p class="mt-1 text-sm text-slate-500">
-                    Overview of rental business performance.
-                </p>
-            </div>
+        <div class="reports-export-group">
+          <button id="export-csv" type="button" class="btn-secondary" aria-label="Export to CSV" disabled>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            CSV
+          </button>
+          <button id="export-pdf" type="button" class="btn-secondary" aria-label="Export to PDF" disabled>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            PDF
+          </button>
+        </div>
+      </section>
 
-            <?php if ($report !== null): ?>
-                <div class="flex flex-wrap gap-2">
+      <!-- Report Status Message -->
+      <p id="reports-message" class="reports-message" role="status" aria-live="polite" hidden></p>
 
-                    <button
-                        id="export-csv"
-                        type="button"
-                        class="btn btn-ghost inline-flex h-10
-                            items-center justify-center
-                            gap-2 px-4 py-0 text-sm"
-                    >
-                        <svg width="18" height="18"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true">
+      <!-- Summary Metrics Cards -->
+      <section id="reports-summary" class="reports-summary hidden" aria-label="Report summary metrics">
+        <article class="summary-card">
+          <div class="summary-icon bg-indigo-100 text-indigo-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+          </div>
+          <div class="summary-content">
+            <p class="summary-label">Total Orders</p>
+            <p id="summary-total-orders" class="summary-value">—</p>
+          </div>
+        </article>
 
-                            <path d="M12 3v12"/>
-                            <path d="m7 10 5 5 5-5"/>
-                            <path d="M5 16v4h14v-4"/>
-                        </svg>
+        <article class="summary-card">
+          <div class="summary-icon bg-green-100 text-green-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="summary-content">
+            <p class="summary-label">Total Revenue</p>
+            <p id="summary-total-revenue" class="summary-value">—</p>
+          </div>
+        </article>
 
-                        Export CSV
-                    </button>
+        <article class="summary-card">
+          <div class="summary-icon bg-blue-100 text-blue-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="summary-content">
+            <p class="summary-label">Avg. Order Value</p>
+            <p id="summary-avg-order" class="summary-value">—</p>
+          </div>
+        </article>
 
-                    <button
-                        id="print-report"
-                        type="button"
-                        class="btn btn-indigo inline-flex h-10
-                            items-center justify-center
-                            gap-2 px-4 py-0 text-sm"
-                    >
-                        <svg width="18" height="18"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true">
+        <article class="summary-card">
+          <div class="summary-icon bg-purple-100 text-purple-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="summary-content">
+            <p class="summary-label">Extension Revenue</p>
+            <p id="summary-ext-revenue" class="summary-value">—</p>
+          </div>
+        </article>
 
-                            <path d="M6 9V3h12v6"/>
-                            <rect x="3" y="9"
-                                width="18" height="9" rx="2"/>
-                            <path d="M6 14h12v7H6z"/>
-                        </svg>
+        <article class="summary-card">
+          <div class="summary-icon bg-amber-100 text-amber-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="summary-content">
+            <p class="summary-label">Late Fee Revenue</p>
+            <p id="summary-late-revenue" class="summary-value">—</p>
+          </div>
+        </article>
 
-                        Print / PDF
-                    </button>
+        <article class="summary-card">
+          <div class="summary-icon bg-red-100 text-red-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9c-2.667 0-4 1.667-4 4 0 1.135.865 2.27 2 2.72V21h8v-5.28c1.135-.45 2-1.585 2-2.72 0-2.333-1.333-4-4-4z"/></svg>
+          </div>
+          <div class="summary-content">
+            <p class="summary-label">Refund Amount</p>
+            <p id="summary-refund" class="summary-value">—</p>
+          </div>
+        </article>
+      </section>
 
-                </div>
-            <?php endif; ?>
+      <!-- Charts Section -->
+      <section id="reports-charts" class="reports-charts hidden" aria-label="Report charts">
+        <!-- Orders Trend Chart -->
+        <article class="chart-card">
+          <header class="chart-header">
+            <h2 class="chart-title">Orders Trend</h2>
+          </header>
+          <div class="chart-container">
+            <canvas id="orders-trend-chart" aria-label="Orders trend chart showing daily orders"></canvas>
+          </div>
+        </article>
 
+        <!-- Revenue Trend Chart -->
+        <article class="chart-card">
+          <header class="chart-header">
+            <h2 class="chart-title">Revenue Trend</h2>
+          </header>
+          <div class="chart-container">
+            <canvas id="revenue-trend-chart" aria-label="Revenue trend chart showing daily revenue"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <!-- Orders Detail Table -->
+      <section id="reports-table-section" class="reports-table-section hidden" aria-label="Orders detail table">
+        <header class="reports-table-header">
+          <h2 class="reports-table-title">Order Details</h2>
+          <div class="reports-table-search">
+            <label for="reports-search" class="sr-only">Search orders</label>
+            <input
+              type="search"
+              id="reports-search"
+              class="reports-search-input"
+              placeholder="Search order ID, customer, device..."
+              aria-label="Search orders"
+              maxlength="100"
+            >
+          </div>
         </header>
 
-            <!-- Report Period Filter -->
-            <section class="mb-5 rounded-xl border
-                            border-slate-200 bg-white p-5 print:hidden">
-
-                <form
-                    id="report-filter"
-                    method="GET"
-                    action="/admin/reports.php"
-                    class="flex flex-wrap items-end gap-4"
-                >
-                    <div class="w-full sm:w-48">
-                        <label
-                            for="report-period"
-                            class="mb-1.5 block text-sm
-                                font-medium text-slate-600"
-                        >
-                            Reporting Period
-                        </label>
-
-                        <select
-                            id="report-period"
-                            name="period"
-                            class="field-input h-10"
-                        >
-                            <?php foreach ($periods as $value => $label): ?>
-                                <option
-                                    value="<?= htmlspecialchars($value) ?>"
-                                    <?= $period === $value ? 'selected' : '' ?>
-                                >
-                                    <?= htmlspecialchars($label) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-
-                    <!-- Custom Date Range -->
-                    <div
-                        id="custom-date-range"
-                        class="flex w-full flex-wrap
-                            gap-4 sm:w-auto"
-                        <?= $period !== 'custom' ? 'hidden' : '' ?>
-                    >
-                        <div class="min-w-0 flex-1 sm:w-44">
-                            <label
-                                for="start-date"
-                                class="mb-1.5 block text-sm
-                                    font-medium text-slate-600"
-                            >
-                                Start Date
-                            </label>
-
-                            <input
-                                type="date"
-                                id="start-date"
-                                name="start_date"
-                                class="field-input h-10"
-                                value="<?= $startDate->format('Y-m-d') ?>"
-                                max="<?= $today->format('Y-m-d') ?>"
-                                <?= $period !== 'custom' ? 'disabled' : '' ?>
-                                required
-                            >
-                        </div>
-
-                        <div class="min-w-0 flex-1 sm:w-44">
-                            <label
-                                for="end-date"
-                                class="mb-1.5 block text-sm
-                                    font-medium text-slate-600"
-                            >
-                                End Date
-                            </label>
-
-                            <input
-                                type="date"
-                                id="end-date"
-                                name="end_date"
-                                class="field-input h-10"
-                                value="<?= $endDate->format('Y-m-d') ?>"
-                                max="<?= $today->format('Y-m-d') ?>"
-                                <?= $period !== 'custom' ? 'disabled' : '' ?>
-                                required
-                            >
-                        </div>
-                    </div>
-
-                    <button
-                        type="submit"
-                        class="btn btn-indigo inline-flex h-10
-                            items-center justify-center
-                            px-5 py-0 text-sm font-semibold
-                            max-sm:w-full"
-                    >
-                        Apply Filter
-                    </button>
-                </form>
-
-                <?php if ($periodError !== ''): ?>
-                    <p
-                        role="alert"
-                        class="mt-3 text-sm text-red-600"
-                    >
-                        <?= htmlspecialchars($periodError) ?>
-                    </p>
-                <?php else: ?>
-                    <p class="mt-3 text-sm text-slate-500">
-                        Selected period:
-                        <strong class="font-semibold text-slate-700">
-                            <?= htmlspecialchars($periodLabel) ?>
-                        </strong>
-                    </p>
-                <?php endif; ?>
-
-            </section>
-
-            <?php if ($reportError !== ''): ?>
-                <p role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                    <?= htmlspecialchars($reportError) ?>
-                </p>
-
-            <?php endif; ?>
-
-            <?php if ($report !== null): ?>
-                <p class="mb-5 text-sm text-slate-500 print:hidden">
-                    Receipts include confirmed payments, approved extensions, paid late fees and verified payments awaiting refund.
-                </p>
-
-                <div class="hidden print:block">
-
-                <div class="flex items-center
-                            justify-between border-b
-                            border-slate-300 pb-3">
-
-                    <div>
-                        <h1 class="font-display text-2xl font-bold">
-                            Nova<span class="text-cyan-600">PS</span>
-                        </h1>
-
-                        <p class="text-sm text-slate-500">
-                            Rental Management System
-                        </p>
-                    </div>
-
-                    <span class="text-sm text-slate-500">
-                        Business Report
-                    </span>
-
-                </div>
-
-                <div class="my-4 text-center">
-
-                    <h2 class="font-display text-xl font-bold">
-                        Business Performance Report
-                    </h2>
-
-                    <p class="mt-1 text-sm text-slate-600">
-                        Period: <?= htmlspecialchars($periodLabel) ?>
-                    </p>
-
-                </div>
-
-            </div>
-            
-
-            <!-- Summary Cards -->
-            <section
-                aria-label="Business summary"
-                class="report-summary grid grid-cols-2 gap-4 xl:grid-cols-4"
-            >
-
-            <article class="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
-
-                <h2 class="text-sm text-slate-500">
-                    Net Cash Receipts
-                </h2>
-
-                <p class="mt-3 font-display text-xl font-bold wrap-anywhere text-indigo-600">
-
-                    <?= report_rupiah(
-                        $report['summary']['net_receipts']
-                    ) ?>
-
-                </p>
-
-                <div class="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs">
-
-                    <div class="flex flex-wrap justify-between gap-1">
-
-                        <span class="text-slate-500">
-                            Gross
-                        </span>
-
-                        <span class="font-medium">
-
-                            <?= report_rupiah(
-                                $report['summary']['receipts']
-                            ) ?>
-
-                        </span>
-
-                    </div>
-
-                    <div class="flex flex-wrap justify-between gap-1">
-
-                        <span class="text-slate-500">
-                            Refunds
-                        </span>
-
-                        <span class="font-medium text-red-600">
-
-                            <?= report_rupiah(
-                                $report['summary']['refunds']
-                            ) ?>
-
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-                <article class="min-w-0 rounded-xl border
-                                border-slate-200 bg-white p-5">
-                    <h2 class="text-sm text-slate-500">
-                        Total Bookings
-                    </h2>
-
-                    <p class="mt-3 font-display text-2xl font-bold">
-                        <?= number_format($report['summary']['bookings'], 0, ',', '.') ?>
-                    </p>
-                </article>
-
-                <article class="min-w-0 rounded-xl border
-                                border-slate-200 bg-white p-5">
-                    <h2 class="text-sm text-slate-500">
-                        Units Rented
-                    </h2>
-
-                    <p class="mt-3 font-display text-2xl font-bold">
-                        <?= number_format($report['summary']['units_rented'], 0, ',', '.') ?>
-                    </p>
-                </article>
-
-                <article class="min-w-0 rounded-xl border
-                                border-slate-200 bg-white p-5">
-                    <h2 class="text-sm text-slate-500">
-                        Approved Extensions
-                    </h2>
-
-                    <p class="mt-3 font-display text-2xl font-bold">
-                        <?= number_format($report['summary']['extensions'], 0, ',', '.') ?>
-                    </p>
-                </article>
-            </section>
-
-            <!-- Chart Error Message -->
-            <p id="report-chart-error"
-               class="mt-5 rounded-lg bg-red-50 p-3
-                      text-sm text-red-700"
-               role="alert"
-               hidden>
-            </p>
-
-            <!-- Revenue Chart -->
-            <section class="report-panel mt-5 min-w-0 rounded-xl border
-                            border-slate-200 bg-white p-5">
-
-                <h2 class="font-display text-lg font-semibold">
-                    Cash Flow Overview
-                </h2>
-
-                <p class="mt-1 text-sm text-slate-500">
-                    <?= $report['granularity'] === 'daily'
-                        ? 'Daily receipts and completed refunds'
-                        : 'Monthly receipts and completed refunds' ?>
-                </p>
-
-                <div class="report-revenue-canvas relative mt-5 h-72 w-full min-w-0">
-                    <canvas id="revenue-chart"
-                            role="img"
-                            aria-label="Gross receipts, completed refunds and net cash receipts over the selected period">
-                        Revenue chart for the selected period.
-                    </canvas>
-                </div>
-            </section>
-
-            <!-- Secondary Charts -->
-            <div class="report-secondary-grid mt-5 grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
-
-                <!-- Console Popularity -->
-                <section class="report-panel min-w-0 rounded-xl border
-                                border-slate-200 bg-white p-5">
-
-                    <h2 class="font-display text-lg font-semibold">
-                        Console Popularity
-                    </h2>
-
-                    <p class="mt-1 text-sm text-slate-500">
-                        Number of rentals by console category.
-                    </p>
-
-                    <div class="report-small-canvas relative mt-5 h-64 w-full min-w-0">
-                        <canvas id="console-chart"
-                                role="img"
-                                aria-label="PS3 and PS4 rental comparison">
-                            PS3: <?= $report['consoles']['values'][0] ?> rentals. 
-                            PS4: <?= $report['consoles']['values'][1] ?> rentals.
-                        </canvas>
-                    </div>
-                </section>
-
-                <!-- Payment Methods -->
-                <section class="report-panel min-w-0 rounded-xl border
-                                border-slate-200 bg-white p-5">
-
-                    <h2 class="font-display text-lg font-semibold">
-                        Payment Methods
-                    </h2>
-
-                    <p class="mt-1 text-sm text-slate-500">
-                        Distribution of gross confirmed receipts before refunds.
-                    </p>
-
-                    <div class="report-small-canvas relative mt-5 h-64 w-full">
-                        <canvas id="payment-chart"
-                                role="img"
-                                aria-label="Cash and QRIS payment distribution">
-                            QRIS: <?= report_rupiah($report['payments']['values'][0]) ?>. 
-                            Cash: <?= report_rupiah($report['payments']['values'][1]) ?>.
-                        </canvas>
-                    </div>
-                </section>
-
-            </div>
-
-            <footer class="mt-5 hidden border-t
-               border-slate-300 pt-3
-               text-xs text-slate-500 print:block">
-
-                <p>
-                    Generated by NovaPS Rental Management System.
-                </p>
-
-                <p class="mt-1">
-                    Generated at:
-                    <?= (new DateTimeImmutable('now', $timezone))
-                        ->format('d M Y, H:i') ?> WIB
-                </p>
-
-            </footer>
-
-    <script type="application/json" id="report-data">
-        <?= json_encode(
-            $report,
-            JSON_HEX_TAG
-            | JSON_HEX_AMP
-            | JSON_HEX_APOS
-            | JSON_HEX_QUOT
-            | JSON_THROW_ON_ERROR
-        ) ?>
-</script>
-
-<?php endif; ?>
-
-        </main>
-    </div>
+        <div class="table-responsive">
+          <table class="reports-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Device</th>
+                <th>Rental Days</th>
+                <th>Rental Fee</th>
+                <th>Delivery Fee</th>
+                <th>Late Fees</th>
+                <th>Extension Fees</th>
+                <th>Refunds</th>
+                <th>Net Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="reports-table-body">
+              <tr>
+                <td colspan="12" class="text-center text-slate-500 py-8">No data loaded</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <p id="reports-table-empty" class="text-center text-slate-500 py-8 hidden">No orders found for this period.</p>
+
+        <!-- Pagination -->
+        <div class="reports-pagination">
+          <p id="reports-table-count" class="reports-count" aria-live="polite"></p>
+          <div class="reports-pagination-actions">
+            <button id="reports-prev" type="button" class="btn-secondary" aria-label="Previous page" disabled>&lsaquo; Previous</button>
+            <span id="reports-page" class="reports-page" aria-live="polite">1 / 1</span>
+            <button id="reports-next" type="button" class="btn-secondary" aria-label="Next page" disabled>Next &rsaquo;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Initial State: Belum load report -->
+      <section id="reports-initial" class="reports-initial" aria-label="Initial state">
+        <div class="reports-empty-state">
+          <svg class="reports-empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <h2 class="reports-empty-title">No Report Loaded</h2>
+          <p class="reports-empty-text">Select a period and click "Load Report" to view business analytics.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <!-- End Admin Shell -->
 </body>
 </html>

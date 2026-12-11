@@ -1,26 +1,42 @@
 <?php
+/**
+ * @file users.php
+ * @description Halaman admin untuk mengelola data customer/user.
+ * Menyediakan fitur pencarian, filter status verifikasi identitas, pagination,
+ * dan modal detail customer dengan fitur verifikasi/tolak dokumen identitas (KTP/SIM).
+ * Hanya admin dan owner yang dapat mengakses halaman ini.
+ */
+
 declare(strict_types=1);
 
+// Load bootstrap aplikasi (konfigurasi DB, session, helper functions)
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
+// Load layout admin (header, sidebar, fungsi render_admin_header, render_admin_sidebar)
 require_once __DIR__ . '/../../app/partials/admin-layout.php';
 
+// Mencegah caching halaman sensitif admin
 header('Cache-Control: private, no-store');
 
+// Ambil data autentikasi dari session
 $auth = $_SESSION['auth'] ?? null;
 
+// Validasi: Pastikan user sudah login dan memiliki user_id yang valid
 if (
     !is_array($auth) ||
     (int) ($auth['user_id'] ?? 0) < 1
 ) {
+    // Redirect ke halaman login jika tidak terautentikasi
     header('Location: /admin/login.php');
     exit;
 }
 
+// Validasi role: Hanya admin dan owner yang boleh akses halaman ini
 if (!in_array($auth['role'] ?? null, ['admin', 'owner'], true)) {
     http_response_code(403);
     exit('403 Forbidden');
 }
 
+// Verifikasi ke database: Pastikan user masih ada dan rolenya konsisten dengan session
 $stmt = $pdo->prepare(
     "SELECT full_name, role
      FROM users
@@ -31,6 +47,7 @@ $stmt = $pdo->prepare(
 $stmt->execute(['id' => (int) $auth['user_id']]);
 $staff = $stmt->fetch(PDO::FETCH_ASSOC);
 
+// Jika user tidak ditemukan di DB atau role tidak cocok, hapus session dan redirect ke login
 if (!$staff || $staff['role'] !== $auth['role']) {
     unset($_SESSION['auth']);
     header('Location: /admin/login.php');
@@ -50,15 +67,18 @@ if (!$staff || $staff['role'] !== $auth['role']) {
     <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
 
     <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
-    
+
+    <!-- Custom JS untuk halaman Users (CRUD customer, verifikasi identitas) -->
     <script src="<?= asset('/assets/js/admin-users-ssr.js') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-800">
 
+    <!-- Render header admin dengan nama staff -->
     <?php render_admin_header((string) $staff['full_name']); ?>
 
     <div class="admin-shell">
 
+        <!-- Render sidebar admin dengan menu 'users' aktif -->
         <?php render_admin_sidebar('users'); ?>
 
         <main>
@@ -75,6 +95,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
             <section class="users-panel">
                 <div class="users-toolbar">
 
+                    <!-- Search Input: Pencarian customer by nama, email, WhatsApp -->
                     <input
                         id="search-users"
                         class="users-input"
@@ -84,6 +105,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                         placeholder="Search name, email or WhatsApp..."
                     >
 
+                    <!-- Identity Filter: Filter berdasarkan status verifikasi identitas -->
                     <select
                         id="identity-filter"
                         class="field-input max-w-50"
@@ -120,10 +142,12 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                     </table>
                 </div>
 
+                <!-- Empty State: Tampilkan jika tidak ada customer ditemukan -->
                 <p id="users-empty" class="users-muted" hidden>
                     No customers found.
                 </p>
 
+                <!-- Pagination Controls -->
                 <div class="users-pagination">
                     <span id="users-count"
                           class="users-muted"></span>
@@ -149,6 +173,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
         </main>
     </div>
 
+    <!-- Customer Detail Modal: Modal detail customer dengan verifikasi identitas -->
     <div id="userModal"
          class="users-modal"
          role="dialog"
@@ -179,6 +204,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                         Identity Document
                     </h3>
 
+                    <!-- Status Message untuk verifikasi identitas -->
                     <p
                         id="identity-document-message"
                         class="users-muted mb-3"
@@ -186,6 +212,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                         aria-live="polite"
                     ></p>
 
+                    <!-- Preview Gambar Dokumen Identitas (KTP/SIM) -->
                     <img
                         id="identity-preview"
                         class="mx-auto max-h-96 w-full rounded-lg border border-slate-200 bg-slate-50 object-contain"
@@ -193,12 +220,14 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                         hidden
                     >
 
+                    <!-- Identity Review Actions: Tombol Approve/Reject identitas -->
                     <div
                         id="identity-review-actions"
                         class="mt-4 space-y-4"
                         hidden
                     >
 
+                        <!-- Checkbox Konfirmasi: Admin konfirmasi sudah memeriksa dokumen -->
                         <label class="flex cursor-pointer items-start gap-3 text-sm">
 
                             <input
@@ -216,6 +245,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
 
                         <div class="flex flex-wrap justify-end gap-2">
 
+                            <!-- Tombol Tolak Identitas -->
                             <button
                                 id="reject-identity"
                                 type="button"
@@ -225,6 +255,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                                 Reject Identity
                             </button>
 
+                            <!-- Tombol Verifikasi Identitas -->
                             <button
                                 id="approve-identity"
                                 type="button"
@@ -236,6 +267,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
 
                         </div>
 
+                        <!-- Form Alasan Penolakan (muncul saat klik Reject) -->
                         <div
                             id="identity-reject-form"
                             class="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4"
@@ -287,6 +319,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
 
                     </div>
 
+                    <!-- Error Message Container untuk verifikasi identitas -->
                     <p
                         id="identity-review-error"
                         class="mt-3 text-sm text-red-600"
@@ -297,6 +330,7 @@ if (!$staff || $staff['role'] !== $auth['role']) {
                 </section>
 
             <div class="users-toolbar mt-6">
+                <!-- Link ke halaman Orders untuk customer ini -->
                 <a id="user-orders-link"
                    class="users-btn"
                    href="/admin/orders.php">

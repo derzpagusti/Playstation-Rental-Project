@@ -1,24 +1,39 @@
 <?php
+/**
+ * @file units.php
+ * @description Halaman admin untuk mengelola unit/inventaris perangkat PlayStation (PS3, PS4) dan jadwal penyewaan.
+ * Halaman ini menyediakan dua view utama: Inventory (untuk mengelola stok, harga, status perangkat)
+ * dan Schedule (untuk memantau jadwal reservasi menggunakan DayPilot Scheduler).
+ * Hanya admin dan owner yang dapat mengakses halaman ini.
+ */
 
 declare(strict_types=1);
 
+// Load bootstrap aplikasi (konfigurasi DB, session, helper functions)
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
+// Load layout admin (header, sidebar, fungsi render_admin_header, render_admin_sidebar)
 require_once __DIR__ . '/../../app/partials/admin-layout.php';
 
+// Mencegah caching halaman sensitif admin
 header('Cache-Control: private, no-store');
 
+// Ambil data autentikasi dari session
 $auth = $_SESSION['auth'] ?? null;
 
+// Validasi: Pastikan user sudah login dan memiliki user_id yang valid
 if (!is_array($auth) || (int)($auth['user_id'] ?? 0) < 1) {
+  // Redirect ke halaman login jika tidak terautentikasi
   header('Location: /admin/login.php');
   exit;
 }
 
+// Validasi role: Hanya admin dan owner yang boleh akses halaman ini
 if (!in_array($auth['role'] ?? null, ['admin', 'owner'], true)) {
   http_response_code(403);
   exit('403 Forbidden');
 }
 
+// Verifikasi ke database: Pastikan user masih ada dan rolenya konsisten dengan session
 $stmt = $pdo->prepare(
   "SELECT full_name, role FROM users WHERE user_id = :id AND role IN ('admin','owner')"
 );
@@ -27,14 +42,17 @@ $stmt->execute(['id' => (int)$auth['user_id']]);
 
 $staff = $stmt->fetch(PDO::FETCH_ASSOC);
 
+// Jika user tidak ditemukan di DB atau role tidak cocok, hapus session dan redirect ke login
 if (!$staff || $staff['role'] !== $auth['role']) {
   unset($_SESSION['auth']);
   header('Location: /admin/login.php');
   exit;
 }
 
+// Generate CSRF token untuk admin panel jika belum ada (digunakan untuk proteksi form)
 $_SESSION['admin_csrf'] ??= bin2hex(random_bytes(32));
 
+// Helper function untuk escaping output HTML (mencegah XSS)
 $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
 ?>
@@ -51,24 +69,27 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
+    <!-- CSRF token disimpan di meta tag untuk diakses JavaScript -->
     <meta name="admin-csrf" content="<?= $esc($_SESSION['admin_csrf']) ?>">
 
   <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
 
-<!-- Day Pilot Lite -->
+<!-- Day Pilot Lite - Library untuk scheduler/timeline view -->
   <script src="<?= asset('/assets/vendor/daypilot/daypilot-all.min.js') ?>" defer></script>
 
-<!-- Manage Units -->
+<!-- Custom JS untuk halaman Manage Units (inventory & schedule) -->
   <script src="<?= asset('/assets/js/admin-units-ssr.js') ?>" defer></script>
 
 </head>
 
 <body class="min-h-screen bg-slate-100 text-slate-800">
 
+  <!-- Render header admin dengan nama staff -->
   <?php render_admin_header((string) $staff['full_name']); ?>
 
   <div class="admin-shell">
 
+    <!-- Render sidebar admin dengan menu 'units' aktif -->
     <?php render_admin_sidebar('units'); ?>
 
 
@@ -98,7 +119,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
 
           </div>
 
-          <!-- View Navigation -->
+          <!-- View Navigation: Toggle antara Inventory View dan Schedule View -->
            <nav class="units-view-tabs" aria-label="Inventory view">
 
             <button type="button" class="units-view-tab" data-units-view="inventory" aria-pressed="true" aria-controls="inventory-view">Inventory</button>
@@ -110,7 +131,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
         <!-- Inventory View -->
         <div id="inventory-view" class="units-view-content">
 
-          <!-- Inventory Statistics -->
+          <!-- Inventory Statistics: Ringkasan jumlah unit per status -->
           <section
               class="units-grid"
               aria-label="Device summary"
@@ -139,7 +160,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           </section>
 
 
-          <!-- Category Pricing -->
+          <!-- Category Pricing: Kelola harga sewa harian per kategori (PS3, PS4) -->
           <section class="units-panel">
 
               <h2 class="units-heading">
@@ -206,7 +227,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           </section>
 
 
-          <!-- Device Inventory -->
+          <!-- Device Inventory: Tabel daftar perangkat dengan search, filter, pagination -->
           <section class="units-panel">
 
               <div class="units-toolbar">
@@ -249,7 +270,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
 
               </div>
 
-              <!-- Category Filter -->
+              <!-- Category Filter: Tab filter kategori PS3/PS4/All -->
               <div
                   class="units-tabs"
                   role="group"
@@ -283,7 +304,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
               </div>
 
 
-              <!-- Inventory Table -->
+              <!-- Inventory Table: Tabel daftar perangkat -->
               <div class="units-table-wrap">
 
                   <table class="units-table">
@@ -387,7 +408,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
                 </div>
 
 
-                <!-- Schedule Filters -->
+                <!-- Schedule Filters: Filter kategori, tanggal mulai, rentang tampilan -->
                 <div class="units-schedule-filters">
 
                     <div class="units-schedule-field">
@@ -443,9 +464,8 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
                     </div>
 
                 </div>
-                
 
-            <!-- Schedule Navigation -->
+            <!-- Schedule Navigation: Tombol navigasi previous/next/today -->
             <div class="units-schedule-navigation">
 
                 <div class="units-schedule-nav-buttons">
@@ -511,10 +531,11 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
             </div>
 
 
-                <!-- Schedule Legend -->
+                <!-- Schedule Legend: Keterangan warna status pada scheduler -->
                 <div class="units-schedule-legend">
 
                     <?php
+                    // Array legend: [Label tampilan, State internal untuk CSS class]
                     $scheduleLegend = [
                         ['Pending Payment', 'pending'],
                         ['Awaiting Verification', 'verification'],
@@ -546,7 +567,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
                 </div>
 
 
-                <!-- Scheduler Status -->
+                <!-- Scheduler Status: Pesan loading/error -->
                 <p
                     id="schedule-message"
                     class="units-status"
@@ -557,7 +578,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
                 </p>
 
 
-                <!-- DayPilot Scheduler -->
+                <!-- DayPilot Scheduler Container -->
                 <div class="units-scheduler-container">
 
                     <div id="device-scheduler"></div>
@@ -573,7 +594,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
             <!-- End Schedule View -->
             </section>
 
-            <!-- Rental Schedule Detail Modal -->
+            <!-- Rental Schedule Detail Modal: Modal detail jadwal penyewaan -->
             <dialog
                 id="schedule-detail"
                 class="units-schedule-detail-modal"
@@ -632,7 +653,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
   <!-- End Admin Shell -->
 
 
-  <!-- Shared Device Management Modal -->
+  <!-- Shared Device Management Modal: Modal tambah/edit perangkat -->
   <dialog
       id="unitModal"
       class="units-dialog"
@@ -662,7 +683,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           novalidate
       >
 
-          <!-- Selected Device -->
+          <!-- Selected Device: Ringkasan perangkat yang diedit (jika edit) -->
           <div
               id="device-summary"
               class="units-modal-summary"
@@ -679,7 +700,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           </div>
 
 
-          <!-- Category -->
+          <!-- Category: Pilih kategori PlayStation -->
           <div id="category-field">
 
               <label for="f-category">
@@ -697,7 +718,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           </div>
 
 
-          <!-- Quantity -->
+          <!-- Quantity: Jumlah unit yang ditambah (max 50) -->
           <div id="quantity-field">
 
               <label for="f-quantity">
@@ -721,7 +742,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           </div>
 
 
-          <!-- Price Input -->
+          <!-- Price Input: Harga per hari (opsional, muncul saat perlu) -->
           <div id="price-field" hidden>
 
               <label id="price-label" for="f-price">
@@ -741,7 +762,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           </div>
 
 
-          <!-- Device Status -->
+          <!-- Device Status: Status awal perangkat (Available/Maintenance) -->
           <div id="status-field">
 
               <label for="f-status">
@@ -759,7 +780,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           </div>
 
 
-          <!-- Dynamic Modal Information -->
+          <!-- Dynamic Modal Information: Ringkasan harga dan kode inventory -->
           <div class="units-modal-summary">
 
               <strong id="modal-price-summary"></strong>
@@ -772,6 +793,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           </div>
 
 
+          <!-- Error Message Container -->
           <p
               id="unit-error"
               class="units-error"
@@ -779,7 +801,7 @@ $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           ></p>
 
 
-          <!-- Modal Actions -->
+          <!-- Modal Actions: Tombol Cancel dan Save -->
           <div class="units-modal-actions">
 
               <button

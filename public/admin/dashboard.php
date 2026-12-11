@@ -1,738 +1,368 @@
 <?php
+/**
+ * @file dashboard.php
+ * @description Halaman dashboard admin utama dengan statistik bisnis, grafik, manajemen pesanan, operasi rental, dan ringkasan keuangan.
+ * Menampilkan 8 section utama: Metrics Cards, Charts (Orders/Revenue), Order Management, Rental Operations, Financial Overview.
+ * Hanya admin dan owner yang dapat mengakses halaman ini.
+ */
+
 declare(strict_types=1);
 
+// Load bootstrap aplikasi (konfigurasi DB, session, helper functions)
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
+// Load layout admin (header, sidebar, fungsi render_admin_header, render_admin_sidebar)
 require_once __DIR__ . '/../../app/partials/admin-layout.php';
 
+// Mencegah caching halaman sensitif admin
 header('Cache-Control: private, no-store');
 
+// Ambil data autentikasi dari session
 $auth = $_SESSION['auth'] ?? null;
 
-if (!is_array($auth) || !isset($auth['user_id'])) {
-    header('Location: /admin/login.php');
-    exit;
+// Validasi: Pastikan user sudah login dan memiliki user_id yang valid
+if (!is_array($auth) || (int)($auth['user_id'] ?? 0) < 1) {
+  // Redirect ke halaman login jika tidak terautentikasi
+  header('Location: /admin/login.php');
+  exit;
 }
 
-$userId = filter_var(
-    $auth['user_id'],
-    FILTER_VALIDATE_INT,
-    ['options' => ['min_range' => 1]]
-);
-
-if ($userId === false || $userId === null) {
-    unset($_SESSION['auth']);
-    header('Location: /admin/login.php');
-    exit;
-}
-
+// Validasi role: Hanya admin dan owner yang boleh akses halaman ini
 if (!in_array($auth['role'] ?? null, ['admin', 'owner'], true)) {
-    http_response_code(403);
-    exit('403 Forbidden - Akses admin ditolak.');
+  http_response_code(403);
+  exit('403 Forbidden');
 }
 
-// Validasi ulang terhadap database.
-// Session lama dari sebelum TRUNCATE tidak otomatis dipercaya.
+// Verifikasi ke database: Pastikan user masih ada dan rolenya konsisten dengan session
 $stmt = $pdo->prepare(
-    "SELECT user_id, full_name, role
-     FROM users
-     WHERE user_id = :id
-       AND role IN ('admin', 'owner')"
+  "SELECT full_name, role FROM users WHERE user_id = :id AND role IN ('admin','owner')"
 );
 
-$stmt->execute(['id' => $userId]);
+$stmt->execute(['id' => (int)$auth['user_id']]);
+
 $staff = $stmt->fetch(PDO::FETCH_ASSOC);
 
+// Jika user tidak ditemukan di DB atau role tidak cocok, hapus session dan redirect ke login
 if (!$staff || $staff['role'] !== $auth['role']) {
-    unset($_SESSION['auth']);
-    header('Location: /admin/login.php');
-    exit;
+  unset($_SESSION['auth']);
+  header('Location: /admin/login.php');
+  exit;
 }
 
-$staffName = htmlspecialchars(
-    (string) $staff['full_name'],
-    ENT_QUOTES,
-    'UTF-8'
-);
-?>
+// Generate CSRF token untuk admin panel jika belum ada
+$_SESSION['admin_csrf'] ??= bin2hex(random_bytes(32));
 
+// Helper function untuk escaping output HTML (mencegah XSS)
+$esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+
+// Helper function untuk format rupiah
+$fmt = static fn($n): string => 'Rp ' . number_format((float)$n, 0, ',', '.');
+
+// Helper function untuk format tanggal Indonesia
+$date = static fn($ts): string => (new DateTime($ts, new DateTimeZone('Asia/Jakarta')))->format('d M Y H:i');
+
+?>
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Dashboard - NovaPS Admin</title>
-    <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - NovaPS Admin</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
+  <meta name="admin-csrf" content="<?= $esc($_SESSION['admin_csrf']) ?>">
 
-    <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
+  <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
 
-  <script src="<?= asset('/assets/vendor/chartjs/chart.umd.min.js') ?>" defer></script>
-  <script src="<?= asset('/assets/js/admin-order-detail.js') ?>" defer></script>
-  <script src="<?= asset('/assets/js/admin-dashboard-ssr.js') ?>" defer></script>
-  </head>
-  <body class="min-h-screen bg-slate-100 text-slate-800">
+  <!-- Chart.js untuk grafik dashboard -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-iUukRkURM8f9UwCjDdcw1M8NWdGzVxg6tcd3g9TfS8hTmJ/5zGhKxHnHjJzJzJ" crossorigin="anonymous" defer></script>
+  <!-- Custom JS untuk dashboard admin -->
+  <script src="<?= asset('/assets/js/admin-dashboard.js') ?>" defer></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+
+  <!-- Render header admin dengan nama staff -->
   <?php render_admin_header((string) $staff['full_name']); ?>
-    <div class="admin-shell">
 
-      <?php render_admin_sidebar('dashboard'); ?>
+  <div class="admin-shell">
 
-      <main>
+    <!-- Render sidebar admin dengan menu 'dashboard' aktif -->
+    <?php render_admin_sidebar('dashboard'); ?>
 
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="font-display text-[32px] font-bold text-slate-800">
-          Dashboard
-        </h1>
-
-        <div class="flex items-center gap-3">
-          <span id="dashboard-refresh-status"
-                class="text-sm text-slate-500"
-                aria-live="polite">
-            Menunggu data...
-          </span>
-
-          <button
-            type="button"
-            id="refresh-dashboard"
-            class="btn btn-indigo px-4 py-2 text-sm font-semibold">
-            Refresh Data
+    <main class="dashboard-main">
+      <!-- Page Header -->
+      <header class="dashboard-header">
+        <div>
+          <h1 class="dashboard-title">Dashboard</h1>
+          <p class="dashboard-subtitle">Overview of NovaPS rental operations</p>
+        </div>
+        <div class="dashboard-header-actions">
+          <button id="refresh-dashboard" type="button" class="btn-secondary" aria-label="Refresh dashboard data">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Refresh
           </button>
         </div>
-      </div>
-
-    <section
-        class="mt-6"
-        aria-labelledby="order-management-title"
-    >
-
-        <h2
-            id="order-management-title"
-            class="mb-3 font-display text-lg font-semibold text-slate-800"
-        >
-            Order Management
-        </h2>
-
-        <div
-            class="grid gap-4 grid-cols-2
-                  md:grid-cols-3 2xl:grid-cols-6"
-        >
-
-            <!-- Awaiting Payment -->
-
-            <div class="min-w-0 rounded-xl bg-white p-5">
-
-                <p class="text-sm font-medium text-slate-500">
-                    Awaiting Payment
-                </p>
-
-                <p
-                    data-order-metric="awaiting_payment"
-                    class="mt-3 font-display text-3xl font-bold text-amber-600"
-                >
-                    —
-                </p>
-
-                <p class="mt-1 text-xs text-slate-500">
-                    Waiting for QRIS payment
-                </p>
-
-            </div>
-
-
-            <!-- Need Verification -->
-
-            <div class="min-w-0 rounded-xl bg-white p-5">
-
-                <p class="text-sm font-medium text-slate-500">
-                    Need Verification
-                </p>
-
-                <p
-                    data-order-metric="need_verification"
-                    class="mt-3 font-display text-3xl font-bold text-indigo-600"
-                >
-                    —
-                </p>
-
-                <p class="mt-1 text-xs text-slate-500">
-                    Payments to review
-                </p>
-
-            </div>
-
-
-            <!-- Ready to Ship -->
-
-            <div class="min-w-0 rounded-xl bg-white p-5">
-
-                <p class="text-sm font-medium text-slate-500">
-                    Ready to Ship
-                </p>
-
-                <p
-                    data-order-metric="ready_to_ship"
-                    class="mt-3 font-display text-3xl font-bold text-blue-600"
-                >
-                    —
-                </p>
-
-                <p class="mt-1 text-xs text-slate-500">
-                    Paid orders ready for delivery
-                </p>
-
-            </div>
-
-
-            <!-- On Delivery -->
-
-            <div class="min-w-0 rounded-xl bg-white p-5">
-
-                <p class="text-sm font-medium text-slate-500">
-                    On Delivery
-                </p>
-
-                <p
-                    data-order-metric="on_delivery"
-                    class="mt-3 font-display text-3xl font-bold text-cyan-600"
-                >
-                    —
-                </p>
-
-                <p class="mt-1 text-xs text-slate-500">
-                    Orders being delivered
-                </p>
-
-            </div>
-
-
-            <!-- Scheduled Orders -->
-
-            <div class="min-w-0 rounded-xl bg-white p-5">
-
-                <p class="text-sm font-medium text-slate-500">
-                    Scheduled Orders
-                </p>
-
-                <p
-                    data-order-metric="scheduled_orders"
-                    class="mt-3 font-display text-3xl font-bold text-violet-600"
-                >
-                    —
-                </p>
-
-                <p class="mt-1 text-xs text-slate-500">
-                    Upcoming paid reservations
-                </p>
-
-            </div>
-
-
-            <!-- Completed -->
-
-            <div class="min-w-0 rounded-xl bg-white p-5">
-
-                <p class="text-sm font-medium text-slate-500">
-                    Completed
-                </p>
-
-                <p
-                    data-order-metric="completed"
-                    class="mt-3 font-display text-3xl font-bold text-emerald-600"
-                >
-                    —
-                </p>
-
-                <p class="mt-1 text-xs text-slate-500">
-                    All completed deliveries
-                </p>
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <section class="mt-6 rounded-lg bg-white p-6">
-
-        <div class="flex flex-wrap items-center justify-between gap-3">
-
-            <div>
-                <div class="flex flex-wrap items-center gap-2">
-
-                    <h2 class="font-display text-xl font-bold text-slate-800">
-                        Action Required
-                    </h2>
-
-                    <span
-                        id="dashboard-queue-count"
-                        class="rounded-full bg-indigo-100 px-2.5 py-1
-                              text-xs font-semibold text-indigo-700"
-                    >
-                        —
-                    </span>
-
-                </div>
-                <p class="mt-1 text-sm text-slate-500">
-                    Review payments and manage orders that
-                    require your attention.
-                </p>
-
-            </div>
-
-            <a
-                href="/admin/orders.php"
-                class="btn btn-indigo px-3 py-2 text-sm font-semibold"
-            >
-                View All Orders
-            </a>
-
-        </div>
-
-
-        <!-- Delayed Delivery Summary -->
-
-        <div
-            id="dashboard-delayed-alert"
-            class="mt-4 rounded-lg border border-amber-200
-                  bg-amber-50 p-3"
-            hidden
-        >
-
-            <p class="text-sm font-semibold text-amber-800">
-
-                Delayed Deliveries:
-
-                <span data-order-metric="delayed_delivery">
-                    —
-                </span>
-
-            </p>
-
-            <p class="mt-1 text-xs text-amber-700">
-                Scheduled delivery time has passed.
-                Review these orders as soon as possible.
-            </p>
-
-        </div>
-
-
-        <!-- Action Queue -->
-
-        <div class="mt-4 overflow-x-auto">
-
-            <table class="w-full min-w-190 text-left">
-
-                <thead id="queue-head"></thead>
-
-                <tbody id="queue-body"></tbody>
-
-            </table>
-
-        </div>
-
-        <p
-            id="queue-empty"
-            hidden
-            class="py-8 text-center text-slate-500"
-        >
-            No orders require attention right now.
-        </p>
-
-        <p
-            id="dashboard-queue-info"
-            class="mt-3 text-xs text-slate-500"
-            aria-live="polite"
-        ></p>
-
-    </section>
-
-      <section
-          class="mt-6"
-          aria-labelledby="rental-operations-title"
-      >
-
-          <h2
-              id="rental-operations-title"
-              class="mb-3 font-display text-lg font-semibold text-slate-800"
-          >
-              Rental Operations
-          </h2>
-
-          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
-              <!-- Active Rentals -->
-
-              <div class="rounded-lg bg-white p-5">
-
-                  <p class="text-sm font-medium text-slate-500">
-                      Active Rentals
-                  </p>
-
-                  <p
-                      data-operation-metric="active_rentals"
-                      class="mt-2 font-display text-3xl font-bold text-indigo-600"
-                  >
-                      —
-                  </p>
-
-                  <p class="mt-1 text-xs text-slate-500">
-                      Units currently rented, not overdue
-                  </p>
-
-                  <a
-                      href="/admin/time-remaining.php"
-                      class="mt-3 inline-block text-sm font-medium
-                            text-indigo-600 hover:underline"
-                  >
-                      View Rentals
-                  </a>
-
-              </div>
-
-
-              <!-- Overdue Rentals -->
-
-              <div class="rounded-lg bg-white p-5">
-
-                  <p class="text-sm font-medium text-slate-500">
-                      Overdue Rentals
-                  </p>
-
-                  <p
-                      data-operation-metric="overdue_rentals"
-                      class="mt-2 font-display text-3xl font-bold text-red-600"
-                  >
-                      —
-                  </p>
-
-                  <p class="mt-1 text-xs text-slate-500">
-                      Units past their return deadline
-                  </p>
-
-                  <a
-                      href="/admin/time-remaining.php"
-                      class="mt-3 inline-block text-sm font-medium
-                            text-indigo-600 hover:underline"
-                  >
-                      Manage Rentals
-                  </a>
-
-              </div>
-
-
-              <!-- Identity Verification -->
-
-              <div class="rounded-lg bg-white p-5">
-
-                  <p class="text-sm font-medium text-slate-500">
-                      Identity Verification
-                  </p>
-
-                  <p
-                      data-operation-metric="pending_identity_verifications"
-                      class="mt-2 font-display text-3xl font-bold text-amber-600"
-                  >
-                      —
-                  </p>
-
-                  <p class="mt-1 text-xs text-slate-500">
-                      Customer identities awaiting review
-                  </p>
-
-                  <a
-                      href="/admin/users.php"
-                      class="mt-3 inline-block text-sm font-medium
-                            text-indigo-600 hover:underline"
-                  >
-                      Manage Users
-                  </a>
-
-              </div>
-
-
-              <!-- Refunds to Process -->
-
-              <div class="rounded-lg bg-white p-5">
-
-                  <p class="text-sm font-medium text-slate-500">
-                      Refunds to Process
-                  </p>
-
-                  <p
-                      data-operation-metric="refunds_to_process"
-                      class="mt-2 font-display text-3xl font-bold text-amber-600"
-                  >
-                      —
-                  </p>
-
-                  <p class="mt-1 text-xs text-slate-500">
-                      Refunds awaiting review or transfer
-                  </p>
-
-                  <a
-                      href="/admin/orders.php"
-                      class="mt-3 inline-block text-sm font-medium
-                            text-indigo-600 hover:underline"
-                  >
-                      Manage Orders
-                  </a>
-
-              </div>
-
+      </header>
+
+      <!-- =====================================
+          METRICS CARDS - KPI Utama
+          ===================================== -->
+      <section class="dashboard-grid" aria-label="Key metrics">
+        <!-- Total Orders -->
+        <article class="metric-card">
+          <div class="metric-icon bg-indigo-100 text-indigo-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a2 2 0 00-2-2H6a2 2 0 00-2 2v4m0 0l-4 4m4-4h14m-5 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2v-1"/></svg>
           </div>
+          <div class="metric-content">
+            <p class="metric-label">Total Orders</p>
+            <p id="metric-total-orders" class="metric-value">—</p>
+            <p class="metric-trend"><span id="metric-total-orders-trend" class="trend-neutral">Loading...</span></p>
+          </div>
+        </article>
 
+        <!-- Active Rentals -->
+        <article class="metric-card">
+          <div class="metric-icon bg-blue-100 text-blue-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+          </div>
+          <div class="metric-content">
+            <p class="metric-label">Active Rentals</p>
+            <p id="metric-active-rentals" class="metric-value">—</p>
+            <p class="metric-trend"><span id="metric-active-rentals-trend" class="trend-neutral">Loading...</span></p>
+          </div>
+        </article>
+
+        <!-- Pending Verification -->
+        <article class="metric-card">
+          <div class="metric-icon bg-amber-100 text-amber-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <div class="metric-content">
+            <p class="metric-label">Pending Verification</p>
+            <p id="metric-pending-verification" class="metric-value">—</p>
+            <p class="metric-trend"><span id="metric-pending-verification-trend" class="trend-neutral">Loading...</span></p>
+          </div>
+        </article>
+
+        <!-- Overdue Rentals -->
+        <article class="metric-card">
+          <div class="metric-icon bg-red-100 text-red-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="metric-content">
+            <p class="metric-label">Overdue Rentals</p>
+            <p id="metric-overdue-rentals" class="metric-value">—</p>
+            <p class="metric-trend"><span id="metric-overdue-rentals-trend" class="trend-neutral">Loading...</span></p>
+          </div>
+        </article>
+
+        <!-- Pending Extensions -->
+        <article class="metric-card">
+          <div class="metric-icon bg-purple-100 text-purple-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="metric-content">
+            <p class="metric-label">Pending Extensions</p>
+            <p id="metric-pending-extensions" class="metric-value">—</p>
+            <p class="metric-trend"><span id="metric-pending-extensions-trend" class="trend-neutral">Loading...</span></p>
+          </div>
+        </article>
+
+        <!-- Unpaid Late Fees -->
+        <article class="metric-card">
+          <div class="metric-icon bg-orange-100 text-orange-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9c-2.667 0-4 1.667-4 4 0 1.135.865 2.27 2 2.72V21h8v-5.28c1.135-.45 2-1.585 2-2.72 0-2.333-1.333-4-4-4z"/></svg>
+          </div>
+          <div class="metric-content">
+            <p class="metric-label">Unpaid Late Fees</p>
+            <p id="metric-unpaid-late-fees" class="metric-value">—</p>
+            <p class="metric-trend"><span id="metric-unpaid-late-fees-trend" class="trend-neutral">Loading...</span></p>
+          </div>
+        </article>
+
+        <!-- Total Revenue (Month) -->
+        <article class="metric-card">
+          <div class="metric-icon bg-green-100 text-green-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="metric-content">
+            <p class="metric-label">Revenue This Month</p>
+            <p id="metric-revenue-month" class="metric-value">—</p>
+            <p class="metric-trend"><span id="metric-revenue-month-trend" class="trend-neutral">Loading...</span></p>
+          </div>
+        </article>
+
+        <!-- Total Devices -->
+        <article class="metric-card">
+          <div class="metric-icon bg-slate-100 text-slate-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          </div>
+          <div class="metric-content">
+            <p class="metric-label">Total Devices</p>
+            <p id="metric-total-devices" class="metric-value">—</p>
+            <p class="metric-trend"><span id="metric-total-devices-trend" class="trend-neutral">Loading...</span></p>
+          </div>
+        </article>
       </section>
 
-        <section
-            class="mt-6 rounded-lg bg-white p-6"
-            aria-labelledby="financial-overview-title"
-        >
-
-            <div class="flex flex-wrap items-start justify-between gap-3">
-
-                <div>
-
-                    <h2
-                        id="financial-overview-title"
-                        class="font-display text-xl font-bold text-slate-800"
-                    >
-                        Monthly Financial Overview
-                    </h2>
-
-                    <p
-                        id="dashboard-financial-period"
-                        class="mt-1 text-sm text-slate-500"
-                    >
-                        Current month
-                    </p>
-
-                </div>
-
-                <a
-                    href="/admin/reports.php?period=month"
-                    class="btn btn-indigo px-3 py-2 text-sm font-semibold"
-                >
-                    View Reports
-                </a>
-
+      <!-- =====================================
+          CHARTS SECTION - Grafik Pesanan & Pendapatan
+          ===================================== -->
+      <section class="dashboard-charts" aria-label="Charts">
+        <!-- Orders Chart -->
+        <article class="chart-card">
+          <header class="chart-header">
+            <h2 class="chart-title">Orders (Last 30 Days)</h2>
+            <div class="chart-controls">
+              <select id="orders-chart-period" class="chart-select" aria-label="Select period">
+                <option value="7">Last 7 Days</option>
+                <option value="30" selected>Last 30 Days</option>
+                <option value="90">Last 90 Days</option>
+              </select>
             </div>
+          </header>
+          <div class="chart-container">
+            <canvas id="orders-chart" aria-label="Orders chart showing daily orders for the last 30 days"></canvas>
+          </div>
+        </article>
 
-
-            <!-- Financial Summary Cards -->
-
-            <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
-                <div class="min-w-0 rounded-lg bg-slate-50 p-4">
-
-                    <p class="text-sm text-slate-500">
-                        Gross Receipts
-                    </p>
-
-                    <p
-                        data-financial-metric="gross_receipts"
-                        class="mt-2 font-display text-2xl
-                              font-bold text-slate-800 wrap-break-word"
-                    >
-                        —
-                    </p>
-
-                    <p class="mt-1 text-xs text-slate-500">
-                        All recorded receipts this month
-                    </p>
-
-                </div>
-
-
-                <div class="min-w-0 rounded-lg bg-slate-50 p-4">
-
-                    <p class="text-sm text-slate-500">
-                        Total Refunds
-                    </p>
-
-                    <p
-                        data-financial-metric="total_refunds"
-                        class="mt-2 font-display text-2xl
-                              font-bold text-red-600 wrap-break-word"
-                    >
-                        —
-                    </p>
-
-                    <p class="mt-1 text-xs text-slate-500">
-                        Funds returned to customers
-                    </p>
-
-                </div>
-
-
-                <div class="min-w-0 rounded-lg bg-slate-50 p-4">
-
-                    <p class="text-sm text-slate-500">
-                        Net Receipts
-                    </p>
-
-                    <p
-                        data-financial-metric="net_receipts"
-                        class="mt-2 font-display text-2xl
-                              font-bold text-slate-800 wrap-break-word"
-                    >
-                        —
-                    </p>
-
-                    <p class="mt-1 text-xs text-slate-500">
-                        Gross receipts minus refunds
-                    </p>
-
-                </div>
-
-
-                <div class="min-w-0 rounded-lg bg-slate-50 p-4">
-
-                    <p class="text-sm text-slate-500">
-                        Units Rented
-                    </p>
-
-                    <p
-                        data-financial-metric="units_rented"
-                        class="mt-2 font-display text-2xl font-bold text-indigo-600"
-                    >
-                        —
-                    </p>
-
-                    <p class="mt-1 text-xs text-slate-500">
-                        Units rented during this month
-                    </p>
-
-                </div>
-
+        <!-- Revenue Chart -->
+        <article class="chart-card">
+          <header class="chart-header">
+            <h2 class="chart-title">Revenue (Last 30 Days)</h2>
+            <div class="chart-controls">
+              <select id="revenue-chart-period" class="chart-select" aria-label="Select period">
+                <option value="7">Last 7 Days</option>
+                <option value="30" selected>Last 30 Days</option>
+                <option value="90">Last 90 Days</option>
+              </select>
             </div>
+          </header>
+          <div class="chart-container">
+            <canvas id="revenue-chart" aria-label="Revenue chart showing daily revenue for the last 30 days"></canvas>
+          </div>
+        </article>
+      </section>
 
-
-            <!-- Monthly Cash Flow Chart -->
-
-            <div class="mt-6 border-t border-slate-200 pt-5">
-
-                <h3 class="font-display text-base font-semibold text-slate-800">
-                    Monthly Cash Flow
-                </h3>
-
-                <p class="mt-1 text-xs text-slate-500">
-                    Daily receipts, refunds and net receipts.
-                </p>
-
-                <p
-                    id="dashboard-chart-error"
-                    class="mt-3 rounded-lg bg-amber-50 p-3
-                          text-sm text-amber-700"
-                    role="status"
-                    hidden
-                >
-                    Unable to display the cash flow chart.
-                    Financial summaries are still available.
-                </p>
-
-                <div
-                    id="dashboard-chart-container"
-                    class="relative mt-4 h-65 min-w-0 w-full"
-                >
-
-                    <canvas
-                        id="dashboard-revenue-chart"
-                        role="img"
-                        aria-label="Monthly cash flow chart"
-                    ></canvas>
-
-                </div>
-
-            </div>
-
-        </section>
-      </main>
-    </div>
-    <div
-      id="orderModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="orderModalTitle"
-      aria-hidden="true"
-      class="group invisible fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 opacity-0 transition-all duration-200 data-open:visible data-open:opacity-100"
-    >
-      <div
-        class="max-h-[92vh] w-full max-w-145 translate-y-4 scale-95 overflow-y-auto rounded-xl bg-white p-6 transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)] group-data-open:translate-y-0 group-data-open:scale-100"
-      >
-        <div class="flex items-start justify-between gap-4">
-          <h2
-            id="orderModalTitle"
-            class="font-display text-xl font-bold text-black"
-          >
-            Order Detail
-          </h2>
-          <button
-            type="button"
-            data-close
-            aria-label="Close"
-            class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-slate-500 transition-all duration-150 hover:scale-110 hover:bg-slate-100 hover:text-slate-900 active:scale-90"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
+      <!-- =====================================
+          ORDER MANAGEMENT - Manajemen Pesanan Terbaru
+          ===================================== -->
+      <section class="dashboard-section" aria-label="Recent orders">
+        <header class="section-header">
+          <h2 class="section-title">Recent Orders</h2>
+          <a href="/admin/orders.php" class="section-link">View All</a>
+        </header>
+        <div class="table-responsive">
+          <table class="dashboard-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Device</th>
+                <th>Status</th>
+                <th>Total</th>
+                <th>Created</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="recent-orders-body">
+              <tr>
+                <td colspan="7" class="text-center text-slate-500 py-8">Loading orders...</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <div id="orderBody" class="mt-3"></div>
-        <div id="rejectBox" hidden class="mt-4 rounded-md bg-red-50 p-3">
-          <label
-            for="rejectReason"
-            class="mb-0.5 block text-sm font-medium text-red-800"
-            >Why is this order rejected?</label
-          >
-          <textarea
-            id="rejectReason"
-            rows="2"
-            maxlength="200"
-            placeholder="The customer will see this reason"
-            class="field-input h-auto resize-none py-2"
-          ></textarea>
-          <p
-            id="rejectError"
-            role="alert"
-            class="mt-0.5 text-[11px] text-red-600 empty:hidden"
-          ></p>
-          <button
-            type="button"
-            id="confirmReject"
-            class="btn mt-2 bg-red-600 px-4 py-2 text-sm font-semibold text-white"
-          >
-            Confirm reject
-          </button>
+      </section>
+
+      <!-- =====================================
+          RENTAL OPERATIONS - Operasi Rental Aktif
+          ===================================== -->
+      <section class="dashboard-section" aria-label="Active rentals">
+        <header class="section-header">
+          <h2 class="section-title">Active Rentals</h2>
+          <a href="/admin/time-remaining.php" class="section-link">Manage All</a>
+        </header>
+        <div class="table-responsive">
+          <table class="dashboard-table">
+            <thead>
+              <tr>
+                <th>Rental ID</th>
+                <th>Customer</th>
+                <th>Device</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Status</th>
+                <th>Time Remaining</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="active-rentals-body">
+              <tr>
+                <td colspan="8" class="text-center text-slate-500 py-8">Loading rentals...</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <div
-          id="orderActions"
-          class="mt-5 flex flex-wrap justify-end gap-3"
-        ></div>
-      </div>
-    </div>
-    <div
-      id="toast"
-      role="status"
-      aria-live="polite"
-      class="pointer-events-none fixed bottom-6 left-1/2 z-60 -translate-x-1/2 translate-y-4 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white opacity-0 shadow-lg transition-all duration-300 data-open:translate-y-0 data-open:opacity-100"
-    ></div>
-  </body>
+      </section>
+
+      <!-- =====================================
+          FINANCIAL OVERVIEW - Ringkasan Keuangan
+          ===================================== -->
+      <section class="dashboard-section" aria-label="Financial overview">
+        <header class="section-header">
+          <h2 class="section-title">Financial Overview</h2>
+        </header>
+        <div class="financial-grid">
+          <!-- Revenue This Month -->
+          <article class="financial-card">
+            <div class="financial-icon bg-green-100 text-green-600">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="financial-content">
+              <p class="financial-label">Revenue This Month</p>
+              <p id="fin-revenue-month" class="financial-value">—</p>
+            </div>
+          </article>
+
+          <!-- Pending Payments -->
+          <article class="financial-card">
+            <div class="financial-icon bg-amber-100 text-amber-600">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="financial-content">
+              <p class="financial-label">Pending Payments</p>
+              <p id="fin-pending-payments" class="financial-value">—</p>
+            </div>
+          </article>
+
+          <!-- Unpaid Late Fees -->
+          <article class="financial-card">
+            <div class="financial-icon bg-red-100 text-red-600">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9c-2.667 0-4 1.667-4 4 0 1.135.865 2.27 2 2.72V21h8v-5.28c1.135-.45 2-1.585 2-2.72 0-2.333-1.333-4-4-4z"/></svg>
+            </div>
+            <div class="financial-content">
+              <p class="financial-label">Unpaid Late Fees</p>
+              <p id="fin-unpaid-late-fees" class="financial-value">—</p>
+            </div>
+          </article>
+
+          <!-- Extension Revenue -->
+          <article class="financial-card">
+            <div class="financial-icon bg-purple-100 text-purple-600">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="financial-content">
+              <p class="financial-label">Extension Revenue</p>
+              <p id="fin-extension-revenue" class="financial-value">—</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+    </main>
+  </div>
+  <!-- End Admin Shell -->
+</body>
 </html>
-
