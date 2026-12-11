@@ -1,84 +1,58 @@
 <?php
-/**
- * @file forgot-password.php
- * @description Halaman manajemen password dan Recovery PIN untuk aplikasi NovaPS PlayStation Rental.
- *              Mendukung 3 mode: 'reset' (lupa password, butuh recovery PIN), 'change' (ganti password login), 'pin' (kelola recovery PIN).
- *              Menggunakan CSRF token dan validasi client/server-side.
- *
- * Catatan: Kode asli dipertahankan 100%, hanya ditambahkan dokumentasi komentar inline.
- * @author NovaPS Team
- * @version 1.0.0
- */
-
 declare(strict_types=1);
 
-// Load bootstrap aplikasi (konfigurasi DB, session, helper functions, dsb.)
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
 
-// Header cache control: private + no-store agar halaman password tidak di-cache
 header('Cache-Control: private, no-store');
 
-// Cek session auth dari $_SESSION
 $auth = $_SESSION['auth'] ?? null;
 
-// Validasi apakah user login sebagai customer (role customer + user_id > 0)
 $isLoggedIn = is_array($auth)
     && ($auth['role'] ?? null) === 'customer'
     && (int) ($auth['user_id'] ?? 0) > 0;
 
-// Jika ada auth tapi bukan customer valid -> forbidden
 if ($auth !== null && !$isLoggedIn) {
     http_response_code(403);
     exit('Access denied.');
 }
 
-// Deteksi mode dari query parameter ?mode=pin
 $isPinMode = ($_GET['mode'] ?? '') === 'pin';
 
-// Mode PIN hanya bisa diakses jika sudah login
 if ($isPinMode && !$isLoggedIn) {
     header('Location: /pages/login.php');
     exit;
 }
 
-// Tentukan mode operasi: 'pin', 'change' (ganti password saat login), atau 'reset' (lupa password)
 $mode = $isPinMode
     ? 'pin'
     : ($isLoggedIn ? 'change' : 'reset');
 
-// Judul halaman berdasarkan mode
 $title = match ($mode) {
     'pin' => 'Recovery PIN',
     'change' => 'Change Password',
     default => 'Forgot Password'
 };
 
-// Teks tombol submit berdasarkan mode
 $buttonText = match ($mode) {
     'pin' => 'Save Recovery PIN',
     'change' => 'Change Password',
     default => 'Reset Password'
 };
 
-// Subtitle/deskripsi berdasarkan mode
 $subtitle = match ($mode) {
     'pin' => 'Create or update your recovery PIN.',
     'change' => 'Update your account password.',
     default => 'Reset your password using your recovery PIN.'
 };
 
-// URL kembali (back button) berdasarkan status login
 $backUrl = $isLoggedIn
     ? '/pages/account.php'
     : '/pages/login.php';
 
-// Teks back button
 $backText = $isLoggedIn
     ? 'Back to My Account'
     : 'Back to Login';
 
-// Generate/ambil CSRF token untuk form password (disimpan di session)
-// Menggunakan random_bytes(32) -> 32 bytes = 256 bits entropy, di-hex => 64 chars
 $_SESSION['password_csrf'] ??= bin2hex(
     random_bytes(32)
 );
@@ -86,11 +60,9 @@ $_SESSION['password_csrf'] ??= bin2hex(
 $csrf = $_SESSION['password_csrf'];
 $authPage = $isLoggedIn ? 'account' : 'login';
 
-// Array definisi field form dinamis berdasarkan mode
 $fields = [];
 
 if ($mode === 'reset') {
-    // Mode reset: butuh identifier (email/phone) + recovery PIN
     $fields[] = [
         'name' => 'identifier',
         'label' => 'Email or Phone Number',
@@ -99,17 +71,15 @@ if ($mode === 'reset') {
         'maxlength' => 100
     ];
 } else {
-    // Mode change/pin: butuh current password
     $fields[] = [
         'name' => 'current_password',
         'label' => 'Current Password',
         'type' => 'password',
         'autocomplete' => 'current-password',
-        'maxlength' => 72  // bcrypt max length
+        'maxlength' => 72
     ];
 }
 
-// Recovery PIN field: diperlukan untuk mode reset DAN pin
 if ($mode === 'reset' || $mode === 'pin') {
     $fields[] = [
         'name' => 'recovery_pin',
@@ -117,12 +87,11 @@ if ($mode === 'reset' || $mode === 'pin') {
         'type' => 'password',
         'autocomplete' => 'off',
         'maxlength' => 6,
-        'pin' => true  // Flag khusus untuk validasi PIN 6 digit
+        'pin' => true
     ];
 }
 
 if ($mode === 'pin') {
-    // Mode pin: butuh confirm PIN
     $fields[] = [
         'name' => 'confirm_pin',
         'label' => 'Confirm Recovery PIN',
@@ -132,7 +101,6 @@ if ($mode === 'pin') {
         'pin' => true
     ];
 } else {
-    // Mode change/reset: butuh new password + confirm password
     $fields[] = [
         'name' => 'new_password',
         'label' => 'New Password',
@@ -150,11 +118,6 @@ if ($mode === 'pin') {
     ];
 }
 
-/**
- * Helper function: Escape HTML untuk output aman (XSS prevention)
- * @param string $value
- * @return string
- */
 function esc(string $value): string
 {
     return htmlspecialchars(
@@ -206,7 +169,7 @@ function esc(string $value): string
         <form
             id="password-management-form"
             method="post"
-            action="/api/auth/reset-password.php"  // Submit ke API endpoint
+            action="/api/auth/reset-password.php"
         >
 
             <input type="hidden"
@@ -235,13 +198,11 @@ function esc(string $value): string
                         autocomplete="<?= esc($field['autocomplete']) ?>"
 
                         <?php if (!empty($field['pin'])): ?>
-                            <!-- Input PIN: numeric only, exactly 6 digits -->
                             inputmode="numeric"
                             pattern="[0-9]{6}"
                             minlength="6"
                             title="Recovery PIN must contain exactly 6 digits"
                         <?php else: ?>
-                            <!-- Input biasa: maxlength dari definisi field -->
                             maxlength="<?= (int) $field['maxlength'] ?>"
                         <?php endif; ?>
 

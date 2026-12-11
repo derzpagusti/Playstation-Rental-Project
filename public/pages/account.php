@@ -1,37 +1,19 @@
 <?php
-/**
- * @file account.php
- * @description Halaman manajemen profil pelanggan (My Profile) untuk aplikasi NovaPS PlayStation Rental.
- *              Menampilkan informasi pribadi, status verifikasi identitas, dan keamanan akun (password & PIN recovery).
- *              Memungkinkan pelanggan mengedit profil dan mengupload dokumen identitas (KTP, SIM, KTM, Kartu Pelajar).
- *
- * Catatan: Kode asli dipertahankan 100%, hanya ditambahkan dokumentasi komentar inline.
- * @author NovaPS Team
- * @version 1.0.0
- */
-
 declare(strict_types=1);
 
-// Load bootstrap aplikasi (konfigurasi DB, session, helper functions, dsb.)
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
-// Load fungsi customer (get_customer_profile)
 require_once __DIR__ . '/../../app/functions/customers.php';
 
-// Middleware: Memastikan user sudah login sebagai customer, redirect ke login jika belum
 $auth = require_customer_page();
 
-// Header cache control: private + no-store agar halaman profil tidak di-cache browser/proxy
 header('Cache-Control: private, no-store');
 
-// Variabel untuk navbar/active state
 $currentPage = 'account';
 $showOrderButton = true;
 
 try {
-    // Ambil profil customer dari database berdasarkan user_id dari session
     $profile = get_customer_profile($pdo, (int) $auth['user_id']);
 
-    // Jika profil tidak ditemukan (misal user dihapus), hapus session dan redirect ke login
     if ($profile === null) {
         unset($_SESSION['auth']);
         header('Location: /pages/login.php');
@@ -39,7 +21,6 @@ try {
     }
 
 } catch (PDOException $e) {
-    // Log error database dan tampilkan pesan error generic ke user
     error_log('Account Page Error: ' . $e->getMessage());
     http_response_code(500);
     exit('Unable to load your profile. Please try again later.');
@@ -47,8 +28,6 @@ try {
 
 /* ---------- Profile presentation ---------- */
 
-// Mapping status identitas dari database ke state internal untuk UI
-// 'Verified' -> 'verified', 'Pending' -> 'pending', 'Rejected' -> 'rejected', else -> 'missing'
 $identityState = match ($profile['identity_status']) {
     'Verified' => 'verified',
     'Pending' => 'pending',
@@ -56,7 +35,6 @@ $identityState = match ($profile['identity_status']) {
     default => 'missing'
 };
 
-// Label tampilan untuk badge status identitas
 $identityLabel = match ($identityState) {
     'verified' => 'Verified',
     'pending' => 'Pending Verification',
@@ -64,7 +42,6 @@ $identityLabel = match ($identityState) {
     default => 'Not Uploaded'
 };
 
-// Pesan deskriptif untuk setiap state identitas
 $identityMessage = match ($identityState) {
     'verified' => 'Your identity has been verified. You can now place an order.',
     'pending' => 'Your identity is waiting for admin verification. You can place an order once your identity has been verified.',
@@ -72,29 +49,25 @@ $identityMessage = match ($identityState) {
     default => 'Upload your identity document before placing an order.'
 };
 
-// Generate URL WhatsApp admin untuk bantuan verifikasi identitas
 $identitySupportUrl = admin_whatsapp_url(
     'Halo admin NovaPS, saya membutuhkan bantuan terkait verifikasi identitas akun saya.'
 );
 
-// Ekstrak inisial nama untuk avatar (maksimal 2 kata pertama)
 $nameParts = preg_split(
-    '/\s+/u',           // Regex: split by whitespace (Unicode-aware)
-    trim($profile['full_name'] ?? ''),  // Trim nama dan handle null
-    -1,                 // Limit: -1 = no limit
-    PREG_SPLIT_NO_EMPTY // Jangan include empty strings
+    '/\s+/u',
+    trim($profile['full_name'] ?? ''),
+    -1,
+    PREG_SPLIT_NO_EMPTY
 ) ?: [];
 
 $initials = '';
 
-// Ambil huruf pertama dari maksimal 2 kata nama, ubah ke uppercase
 foreach (array_slice($nameParts, 0, 2) as $part) {
     $initials .= mb_strtoupper(
         mb_substr($part, 0, 1)
     );
 }
 
-// Fallback inisial jika nama kosong
 $initials = $initials ?: 'NP';
 
 ?>
@@ -113,7 +86,6 @@ $initials = $initials ?: 'NP';
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>" />
 
-    <!-- Session checker: redirect ke login jika session expired -->
     <script src="/assets/js/shared/session.js" data-require-login="/pages/login.php"></script>
 
     <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
@@ -179,7 +151,7 @@ $initials = $initials ?: 'NP';
         <form
             id="profile-form"
             method="post"
-            enctype="multipart/form-data"  // Diperlukan untuk upload file (idcard)
+            enctype="multipart/form-data"
             novalidate
             class="profile-form"
         >
@@ -235,7 +207,7 @@ $initials = $initials ?: 'NP';
                             name="fullname"
                             autocomplete="name"
                             data-validate="required"
-                            readonly  // Default readonly, di-enable via JS saat klik Edit
+                            readonly
                             placeholder="Not set yet"
                             class="field-input"
                             value="<?= htmlspecialchars(
@@ -409,7 +381,7 @@ $initials = $initials ?: 'NP';
                     <select
                         id="identity_doc_type"
                         name="identity_doc_type"
-                        disabled  // Default disabled, di-enable via JS saat klik Edit Identity
+                        disabled
                         class="field-input mb-3
                             enabled:bg-white enabled:text-slate-800
                             enabled:border-slate-300"
@@ -491,8 +463,8 @@ $initials = $initials ?: 'NP';
                             type="file"
                             id="idcard"
                             name="idcard"
-                            accept="image/jpeg,image/png"  // Hanya JPG/PNG
-                            disabled  // Default disabled
+                            accept="image/jpeg,image/png"
+                            disabled
                             class="absolute inset-0 cursor-pointer opacity-0"
                         />
 
@@ -507,7 +479,6 @@ $initials = $initials ?: 'NP';
                     </p>
 
                     <!-- Identity Status Description -->
-
                     <p
                         id="identity-status"
                         class="profile-identity-status"
@@ -594,7 +565,7 @@ $initials = $initials ?: 'NP';
             <div
                 id="account-actions"
                 class="flex items-center justify-end gap-3"
-                hidden  // Default hidden, ditampilkan saat mode edit
+                hidden
             >
 
                 <button
@@ -750,8 +721,6 @@ $initials = $initials ?: 'NP';
     ></div>
 
     <!-- Initial SSR Profile Data -->
-    <!-- Data profil di-inject sebagai JSON untuk digunakan oleh account.js (client-side) -->
-    <!-- Flag JSON_HEX_* mencegah XSS saat JSON di-embed di HTML -->
 
     <script type="application/json" id="initial-profile">
         <?= json_encode(
