@@ -104,7 +104,8 @@
     font-weight: 400;
     line-height: 1.7;            /* Readability untuk paragraph */
     white-space: pre-line;       /* Preserve \n dari JS */
-    overflow-wrap: anywhere;     *//* Break long words tanpa overflow */
+    overflow-wrap: anywhere;     /* Break long words tanpa overflow */
+}
 
 /* Icons - SVG illustrations (success, error, warning, info, question) */
 .novaps-swal-icon {
