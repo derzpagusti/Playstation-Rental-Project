@@ -1,66 +1,58 @@
 <?php
 /**
- * Konfigurasi Koneksi Database PostgreSQL NovaPS
+ * @file db.php
+ * @description Konfigurasi Koneksi Database PostgreSQL menggunakan PDO
  *
- * Berisi logika untuk memuat konfigurasi database, membuat koneksi PDO,
- * dan menangani kegagalan koneksi dengan respons yang sesuai.
+ * File ini menangani inisialisasi koneksi database, pengaturan zona waktu,
+ * dan manajemen kesalahan koneksi secara terpusat.
+ *
+ * Catatan: Kode asli dipertahankan 100%, hanya ditambahkan dokumentasi komentar inline.
+ * @author NovaPS Team
+ * @version 1.0.0
  */
 
-// Konfigurasi Koneksi Database PostgreSQL NovaPS
-// Memuat file .env, menginisialisasi koneksi PDO PostgreSQL, dan mengatur zona waktu aplikasi.
-
+// 1. Memuat helper environment dan membaca file .env untuk konfigurasi
 require_once __DIR__ . '/env.php';
-// Memuat berkas .env dari direktori root proyek (../.. dari lokasi file ini)
 loadEnv(__DIR__ . '/../../.env');
 
-// Mengatur default zona waktu aplikasi (default: Asia/Jakarta)
-// Ini penting untuk fungsi tanggal/waktu yang konsisten di seluruh aplikasi
+// 2. Mengatur zona waktu aplikasi berdasarkan nilai di .env atau default ke Asia/Jakarta
 $timezone = env('APP_TIMEZONE', 'Asia/Jakarta');
 date_default_timezone_set($timezone);
 
 /**
- * Fungsi penanganan ketika koneksi database mengalami kegagalan/error
+ * Fungsi untuk menangani kegagalan koneksi database
  *
- * Berfungsi sebagai safety net untuk mencegah aplikasi menampilkan error mentah ke pengguna.
- *
- * @param string $detail Rincian pesan kesalahan yang terjadi (dari exception atau validasi)
- * @return void
+ * @param string $detail Pesan kesalahan detail dari PDO
  */
 function db_fail(string $detail): void
 {
-    // 1. Catat pesan kesalahan koneksi ke log error PHP untuk debugging
+    // Log kesalahan ke error log server untuk debugging
     error_log($detail);
 
-    // 2. Jika dipanggil via CLI (skrip terminal/migrasi), tampilkan error ke STDERR lalu hentikan skrip
+    // Jika dijalankan via CLI (misal: migration script), tampilkan error ke STDERR
     if (PHP_SAPI === 'cli') {
         fwrite(STDERR, "Koneksi database gagal: $detail\n");
         exit(1);
     }
 
-    // 3. Jika dipanggil via web browser/API, kirimkan respons JSON dengan HTTP status 500
+    // Jika dijalankan via Web, kirim HTTP 500 dan response JSON
     http_response_code(500);
     header('Content-Type: application/json');
-    $body = [
-        'success' => false,
-        'code' => 'SERVER_ERROR',
-        'message' => 'Database connection failed'
-    ];
+    $body = ['success' => false, 'code' => 'SERVER_ERROR', 'message' => 'Database connection failed'];
 
-    // 4. Jika mode APP_DEBUG aktif, sertakan rincian error pada respons JSON untuk developer
+    // Tampilkan detail error hanya jika APP_DEBUG aktif di .env
     if (env('APP_DEBUG') === 'true') {
         $body['detail'] = $detail;
     }
     exit(json_encode($body));
 }
 
-// Memvalidasi apakah konfigurasi nama database dan username sudah diisi pada file .env
-// Gagal konfigurasi database adalah kesalahan fatal yang mencegah aplikasi berjalan
+// 3. Validasi konfigurasi wajib di .env
 if (env('DB_NAME', '') === '' || env('DB_USER', '') === '') {
     db_fail('DB_NAME atau DB_USER di .env belum diisi');
 }
 
-// Menyusun Data Source Name (DSN) untuk PostgreSQL
-// Format: pgsql:host=HOST;port=PORT;dbname=NAME;sslmode=require
+// 4. Membangun DSN (Data Source Name) untuk PostgreSQL dengan sslmode=require
 $dsn = sprintf(
     'pgsql:host=%s;port=%s;dbname=%s;sslmode=require',
     env('DB_HOST', 'localhost'),
@@ -68,18 +60,18 @@ $dsn = sprintf(
     env('DB_NAME')
 );
 
+// 5. Inisialisasi koneksi PDO
 try {
-    // Membuka koneksi baru PDO ke database PostgreSQL
-    // PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION: Lempar exception jika terjadi error SQL
-    // PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC: Format hasil query dalam bentuk array asosiatif
     $pdo = new PDO($dsn, env('DB_USER'), env('DB_PASSWORD'), [
+        // Lempar exception jika terjadi error SQL
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        // Set fetch mode default ke associative array
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
 
-    // Mengatur zona waktu pada sesi koneksi PostgreSQL agar konsisten dengan PHP
+    // Sinkronisasi zona waktu session database dengan zona waktu aplikasi
     $pdo->exec('SET TIME ZONE ' . $pdo->quote($timezone));
 } catch (PDOException $e) {
-    // Tangkap kesalahan koneksi dan panggil penanganan kegagalan
+    // Tangani error koneksi (misal: password salah, host tidak ditemukan)
     db_fail($e->getMessage());
 }
