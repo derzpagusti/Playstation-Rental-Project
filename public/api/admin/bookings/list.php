@@ -1,20 +1,122 @@
 <?php
+/**
+ * @file list.php
+ * @description Admin Booking List API Endpoint
+ *
+ * Endpoint untuk mengambil daftar booking dengan filtering, search, dan pagination.
+ * Menggabungkan data booking, customer, payment, dan rental items summary.
+ * Digunakan oleh admin-order-list.js untuk tabel order management.
+ *
+ * FEATURES:
+ * - Multi-filter: rental_status, payment_status, fulfillment_status, payment_verified
+ * - Search: booking_code, customer name, phone (dengan escape LIKE wildcards)
+ * - Exclude rejected: filter khusus untuk exclude payment_status = 'Rejected'
+ * - Pagination: page (min 1), per_page (1-100, default 20)
+ * - Auto-maintenance: expire_unpaid_bookings() + mark_overdue() sebelum query
+ * - Items summary: JSON aggregated device info per booking
+ * - Status counts: booked/rented/overdue/returned/cancelled per booking
+ *
+ * SECURITY:
+ * - require_login(['admin', 'owner'])
+ * - Input validation: whitelist enum values, string type checks, length limits
+ * - Prepared statements untuk SQL injection prevention
+ * - Cache-Control: private, no-store
+ *
+ * REQUEST:
+ * GET /api/admin/bookings/list.php?status=Booked&payment_status=Paid&page=1&per_page=20
+ * Query params (all optional):
+ * - status: rental status filter (Booked|Rented|Overdue|Returned|Cancelled)
+ * - payment_status: payment status filter (Pending|AwaitingVerification|Paid|Expired|Rejected|Cancelled)
+ * - exclude_rejected: 'true' untuk exclude payment_status='Rejected'
+ * - fulfillment_status: fulfillment filter (Pending|Confirmed|Shipped|Complete|Cancelled)
+ * - payment_verified: 'true'|'false' untuk filter verified status
+ * - search: string max 50 chars (booking_code, full_name, phone)
+ * - page: int >= 1 (default 1)
+ * - per_page: int 1-100 (default 20)
+ *
+ * SUCCESS RESPONSE (200):
+ * {
+ *   "success": true,
+ *   "data": [
+ *     {
+ *       "booking_id": int,
+ *       "booking_code": "string",
+ *       "full_name": "string",
+ *       "phone": "string",
+ *       "fulfillment_status": "string",
+ *       "created_at": "ISO8601",
+ *       "scheduled_at": "ISO8601|null",
+ *       "shipped_at": "ISO8601|null",
+ *       "completed_at": "ISO8601|null",
+ *       "payment_method": "string",
+ *       "payment_status": "string",
+ *       "refund_status": "string|null",
+ *       "payment_expires_at": "ISO8601|null",
+ *       "seconds_left": int|null,
+ *       "payment_proof_uploaded": bool,
+ *       "payment_verified": bool,
+ *       "items_count": int,
+ *       "items_summary": [
+ *         {"device_id": int, "device_name": "string", "category": "string", "duration_days": float, "rental_status": "string"}
+ *       ],
+ *       "rental_subtotal": float,
+ *       "shipping_cost": int,
+ *       "total_cost": float,
+ *       "status_count": {"Booked": int, "Rented": int, "Overdue": int, "Returned": int, "Cancelled": int}
+ *     }
+ *   ],
+ *   "meta": {"page": int, "per_page": int, "total": int}
+ * }
+ *
+ * ERROR RESPONSES:
+ * - 405: METHOD_NOT_ALLOWED
+ * - 422: VALIDATION_ERROR (invalid enum, type, length)
+ * - 401/403: UNAUTHENTICATED/FORBIDDEN
+ * - 500: SERVER_ERROR
+ *
+ * @author NovaPS Team
+ * @version 1.0.0
+ */
+
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../../../app/includes/bootstrap.php';
 
+// Prevent caching of sensitive order list data
 header('Cache-Control: private, no-store');
 
+/**
+ * VALIDASI HTTP METHOD
+ * ====================
+ * Hanya GET allowed untuk read endpoint.
+ */
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_error('METHOD_NOT_ALLOWED', 'Gunakan metode GET', 405);
 }
 
+/**
+ * AUTENTIKASI & AUTHORIZATION
+ * ===========================
+ * require_login(['admin', 'owner']) validasi session & role.
+ */
 require_login(['admin', 'owner']);
 
+/**
+ * BUILD WHERE CLAUSES DYNAMICALLY
+ * ===============================
+ * Setiap filter menambah kondisi ke array $where dan parameter ke $params.
+ * Digabungkan dengan AND di akhir untuk query count dan list.
+ */
 $where = [];
 $params = [];
 
-// Filter rental status.
+/**
+ * FILTER: RENTAL STATUS
+ * =====================
+ * Filter booking berdasarkan rental status salah satu item-nya.
+ * Menggunakan EXISTS subquery untuk efisiensi (stop at first match).
+ * Allowed values: Booked, Rented, Overdue, Returned, Cancelled
+ */
 if (isset($_GET['status'])) {
     $status = $_GET['status'];
 
@@ -40,7 +142,12 @@ if (isset($_GET['status'])) {
     $params['status'] = $status;
 }
 
-// Filter payment status.
+/**
+ * FILTER: PAYMENT STATUS
+ * ======================
+ * Filter booking berdasarkan payment status.
+ * Allowed values: Pending, AwaitingVerification, Paid, Expired, Rejected, Cancelled
+ */
 if (isset($_GET['payment_status'])) {
     $paymentStatus = $_GET['payment_status'];
 
@@ -61,7 +168,12 @@ if (isset($_GET['payment_status'])) {
     $params['payment_status'] = $paymentStatus;
 }
 
-//Khusus filter cancelled, kecuali booking yang ditolak admin
+/**
+ * FILTER: EXCLUDE REJECTED
+ * ========================
+ * Khusus filter cancelled, kecuali booking yang ditolak admin (payment_status = 'Rejected').
+ * Parameter harus bernilai 'true' string (bukan boolean).
+ */
 if (isset($_GET['exclude_rejected'])) {
     if ($_GET['exclude_rejected'] !== 'true') {
         json_error('VALIDATION_ERROR', 'exclude_rejected harus bernilai true', 422);
@@ -70,7 +182,12 @@ if (isset($_GET['exclude_rejected'])) {
     $where[] = "p.payment_status <> 'Rejected'";
 }
 
-// Filter fulfillment status.
+/**
+ * FILTER: FULFILLMENT STATUS
+ * ==========================
+ * Filter booking berdasarkan fulfillment status.
+ * Allowed values: Pending, Confirmed, Shipped, Complete, Cancelled
+ */
 if (isset($_GET['fulfillment_status'])) {
     $fulfillmentStatus = $_GET['fulfillment_status'];
 
@@ -87,11 +204,16 @@ if (isset($_GET['fulfillment_status'])) {
     }
 
     $where[] = 'b.fulfillment_status = :fulfillment_status';
-
     $params['fulfillment_status'] = $fulfillmentStatus;
 }
 
-// Filter payment verification.
+/**
+ * FILTER: PAYMENT VERIFIED
+ * ========================
+ * Filter booking berdasarkan apakah payment sudah diverifikasi admin.
+ * true: payment_verified_at IS NOT NULL
+ * false: payment_verified_at IS NULL
+ */
 if (isset($_GET['payment_verified'])) {
     $paymentVerified = $_GET['payment_verified'];
 
@@ -104,7 +226,13 @@ if (isset($_GET['payment_verified'])) {
         : 'p.payment_verified_at IS NULL';
 }
 
-// Search booking code, customer name, atau phone.
+/**
+ * FILTER: SEARCH
+ * ==============
+ * Search booking_code (exact prefix match, uppercase), full_name (ILIKE), phone (LIKE).
+ * Escape LIKE wildcards (\, %, _) untuk mencegah wildcard injection.
+ * Max 50 karakter.
+ */
 if (isset($_GET['search'])) {
     if (!is_string($_GET['search'])) {
         json_error('VALIDATION_ERROR', 'Parameter search harus berupa teks', 422);
@@ -140,7 +268,13 @@ if (isset($_GET['search'])) {
     }
 }
 
-// Pagination.
+/**
+ * PAGINATION
+ * ==========
+ * page: minimal 1 (default 1)
+ * per_page: 1-100 (default 20)
+ * offset = (page - 1) * per_page
+ */
 $page = 1;
 
 if (isset($_GET['page'])) {
@@ -176,15 +310,34 @@ if (isset($_GET['per_page'])) {
 
 $offset = ($page - 1) * $perPage;
 
+/**
+ * BUILD WHERE SQL
+ * ===============
+ * Gabungkan semua kondisi WHERE dengan AND.
+ * Jika tidak ada filter, string kosong.
+ */
 $whereSql = $where
     ? 'WHERE ' . implode(' AND ', $where)
     : '';
 
 try {
+    /**
+     * AUTO-MAINTENANCE
+     * ================
+     * Sebelum query, jalankan maintenance untuk memastikan status up-to-date:
+     * - expire_unpaid_bookings(): booking QRIS expired -> Cancelled, Cash expired -> Cancelled
+     * - mark_overdue(): rental end_time passed -> Overdue status
+     */
     expire_unpaid_bookings($pdo);
     mark_overdue($pdo);
 
-    // Hitung jumlah booking sesuai filter.
+    /**
+     * QUERY 1: COUNT TOTAL BOOKINGS
+     * =============================
+     * Hitung jumlah DISTINCT booking_id yang match filter.
+     * Join booking, users (customer), payment, rental untuk filter yang membutuhkan rental/payment.
+     * WHERE clause di-inject dari $whereSql.
+     */
     $countSql = "SELECT COUNT(DISTINCT b.booking_id)
                  FROM booking b
                  JOIN users u
@@ -200,7 +353,23 @@ try {
 
     $total = (int) $stmtCount->fetchColumn();
 
-    // Ambil daftar booking beserta ringkasan rental.
+    /**
+     * QUERY 2: FETCH BOOKING LIST WITH SUMMARY
+     * ========================================
+     * Ambil daftar booking dengan agregasi rental items.
+     * Select fields:
+     * - booking core fields + timestamps (ISO8601 via to_char)
+     * - customer name, phone
+     * - payment method, status, refund_status, expires_at, seconds_left (QRIS countdown)
+     * - payment_proof_uploaded (boolean: payment_proof_url IS NOT NULL)
+     * - payment_verified (boolean: payment_verified_at IS NOT NULL)
+     * - items_summary: JSON aggregated dari rental+device (device_id, name, category, duration_days, rental_status)
+     * - status counts: count_booked, count_rented, count_overdue, count_returned, count_cancelled (FILTER aggregate)
+     * - rental_subtotal (SUM r.total_cost), shipping_cost, total_cost
+     * GROUP BY: booking_id, user_id, payment_id (untuk agregasi yang benar)
+     * ORDER BY: created_at DESC, booking_id DESC (baru dulu)
+     * LIMIT/OFFSET untuk pagination
+     */
     $listSql = "SELECT
                     b.booking_id,
                     b.booking_code,
@@ -325,6 +494,12 @@ try {
 
     $stmtList = $pdo->prepare($listSql);
 
+    /**
+     * BIND DYNAMIC PARAMETERS
+     * =======================
+     * Bind semua parameter dari $params array (filter values).
+     * Lalu bind limit dan offset sebagai PDO::PARAM_INT.
+     */
     foreach ($params as $key => $value) {
         $stmtList->bindValue(':' . $key, $value);
     }
@@ -345,6 +520,13 @@ try {
 
     $rows = $stmtList->fetchAll(PDO::FETCH_ASSOC);
 
+    /**
+     * HELPER: TRUTHY NORMALIZATION
+     * ============================
+     * PostgreSQL return boolean sebagai 't'/'f' string atau true/false PHP.
+     * Fungsi ini normalize ke PHP bool konsisten.
+     * Digunakan untuk: payment_proof_uploaded, payment_verified.
+     */
     $isTruthy = static fn(mixed $value): bool =>
         in_array(
             $value,
@@ -355,12 +537,24 @@ try {
     $data = [];
 
     foreach ($rows as $row) {
-
-        $itemsSummary = json_decode((string) ($row['items_summary'] ?? '[]'),true);
+        /**
+         * PARSE ITEMS SUMMARY JSON
+         * ========================
+         * items_summary dari subquery JSON sudah berupa string JSON.
+         * Decode ke array PHP, validate is_array.
+         */
+        $itemsSummary = json_decode((string) ($row['items_summary'] ?? '[]'), true);
         if (!is_array($itemsSummary)) {
             throw new RuntimeException('Format ringkasan perangkat tidak valid');
         }
 
+        /**
+         * BUILD RESPONSE ITEM
+         * ===================
+         * Map database row ke structured response object.
+         * Type casting untuk konsistensi: int, float, bool.
+         * status_count object dengan 5 status rental.
+         */
         $data[] = [
             'booking_id' => (int) $row['booking_id'],
             'booking_code' => $row['booking_code'],
@@ -406,6 +600,11 @@ try {
         ];
     }
 
+    /**
+     * SUCCESS RESPONSE
+     * ================
+     * Return data array + pagination meta (page, per_page, total).
+     */
     json_response([
         'success' => true,
         'data' => $data,
@@ -417,6 +616,12 @@ try {
     ]);
 
 } catch (Throwable $e) {
+    /**
+     * ERROR HANDLING
+     * ==============
+     * Log error detail untuk debugging.
+     * Return generic SERVER_ERROR ke client.
+     */
     error_log('Admin Booking List API Error: ' . $e->getMessage());
-    json_error('SERVER_ERROR', 'Gagal mengambil daftar booking',500);
+    json_error('SERVER_ERROR', 'Gagal mengambil daftar booking', 500);
 }

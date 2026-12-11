@@ -1,11 +1,73 @@
 <?php
+/**
+ * @file dashboard.php
+ * @description Admin Dashboard API Endpoint
+ *
+ * Endpoint ini menyediakan data ringkasan lengkap untuk dashboard admin/owner.
+ * Menggabungkan multiple query kompleks menjadi single response untuk efisiensi.
+ *
+ * ARSITEKTUR DATA:
+ * 1. Rental Status Summary - Count per status rental (Booked, Rented, Overdue, Returned, Cancelled)
+ * 2. Order Management Summary - Complex CTE query untuk fulfillment & payment status
+ * 3. Identity Verification Summary - Count dokumen identitas pending verifikasi
+ * 4. Refund Management Summary - Refund yang perlu action (QRIS cancelled/expired)
+ * 5. Rental Operations Summary - Ringkasan operasional (active, overdue, identity, refunds)
+ * 6. Monthly Financial Overview - Revenue chart data via get_business_report()
+ * 7. Overdue Rental Details - Top 20 rental overdue dengan detail customer
+ * 8. Action Required Queue - Priority queue aksi admin (CTE dengan CASE WHEN)
+ * 9. Legacy Compatibility - Format lama untuk JS existing
+ *
+ * AUTENTIKASI & AUTHORIZATION:
+ * - require_login(['admin', 'owner']) - hanya admin/owner
+ * - Session-based PHP auth (server-side source of truth)
+ * - Cache-Control: private, no-store (prevent caching sensitif data)
+ *
+ * PERFORMANCE:
+ * - Single request = 8 queries (bisa di-optimasi dengan materialized view)
+ * - LIMIT 20/50 untuk prevent large payload
+ * - Indexes diperlukan: rental.rental_status, booking.fulfillment_status, payment.payment_status
+ *
+ * RESPONSE STRUCTURE:
+ * {
+ *   success: true,
+ *   data: {
+ *     orders: {...},           // Order counts per category
+ *     operations: {...},       // Operational metrics
+ *     financial: {...},        // Monthly revenue + chart data
+ *     refund_summary: {...},   // Refund queue
+ *     action_queue: [...],     // Priority action items
+ *     action_queue_total: int,
+ *     overdue_rentals: [...],  // Top 20 overdue
+ *     counts: {...},           // Legacy: rental status counts
+ *     fulfillment_counts: {...}, // Legacy: fulfillment status counts
+ *     revenue_today: float,
+ *     revenue_this_month: float,
+ *     pending_payment_verifications: int,
+ *     unverified_identity_docs: int
+ *   }
+ * }
+ *
+ * ERROR HANDLING:
+ * - Try-catch wrapper, log error ke error_log
+ * - Return json_error() dengan code SERVER_ERROR, 500
+ * - Method validation: hanya GET allowed (405)
+ *
+ * Catatan: Kode asli dipertahankan 100%, hanya ditambahkan dokumentasi komentar inline.
+ * @author NovaPS Team
+ * @version 1.0.0
+ */
+
 declare(strict_types=1);
 
+// Load bootstrap aplikasi (konfigurasi DB, session, helper functions)
 require_once __DIR__ . '/../../../app/includes/bootstrap.php';
+// Load fungsi laporan bisnis untuk data keuangan
 require_once __DIR__ . '/../../../app/functions/reports.php';
 
+// Prevent caching sensitive dashboard data
 header('Cache-Control: private, no-store');
 
+// Hanya allow method GET
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_error(
         'METHOD_NOT_ALLOWED',
@@ -14,17 +76,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     );
 }
 
+// Authorization: hanya admin & owner
 require_login(['admin', 'owner']);
 
 try {
 
+    // Auto-expire unpaid bookings & mark overdue rentals before querying
     expire_unpaid_bookings($pdo);
     mark_overdue($pdo);
 
 
     /* ========================================
-       Rental Status Summary
-       ======================================== */
+       1. RENTAL STATUS SUMMARY
+       ========================================
+       Count rental per status untuk overview cepat
+       Query sederhana GROUP BY rental_status
+    */
 
     $counts = [
         'Booked' => 0,
@@ -53,8 +120,16 @@ try {
 
 
     /* ========================================
-       Order Management Summary
-       ======================================== */
+       2. ORDER MANAGEMENT SUMMARY
+       ========================================
+       Complex CTE query untuk kategorisasi order berdasarkan:
+       - fulfillment_status (Pending, Confirmed, Shipped, Complete, Cancelled)
+       - payment_status & payment_method (QRIS vs Cash)
+       - rental readiness (all_booked dari rental_summary)
+       - scheduled_at timing (immediate vs scheduled)
+
+       Menggunakan FILTER clause untuk conditional aggregation
+    */
 
     $orderQuery = $pdo->query(
         "WITH rental_summary AS (
@@ -186,8 +261,11 @@ try {
 
 
     /* ========================================
-       Identity Verification Summary
-       ======================================== */
+       3. IDENTITY VERIFICATION SUMMARY
+       ========================================
+       Count customer dengan identity_status = 'Pending'
+       Digunakan untuk notifikasi admin verifikasi dokumen
+    */
 
     $identityQuery = $pdo->query(
         "SELECT COUNT(*)
@@ -201,8 +279,12 @@ try {
 
 
     /* ========================================
-       Refund Management Summary
-       ======================================== */
+       4. REFUND MANAGEMENT SUMMARY
+       ========================================
+       Refund untuk booking QRIS yang dibatalkan/expired/rejected
+       Status refund: UnderReview (perlu review), Pending (perlu transfer)
+       Hanya untuk payment_method = 'QRIS' & fulfillment_status = 'Cancelled'
+    */
 
     $refundQuery = $pdo->query(
         "SELECT
@@ -256,8 +338,11 @@ try {
 
 
     /* ========================================
-       Rental Operations Summary
-       ======================================== */
+       5. RENTAL OPERATIONS SUMMARY
+       ========================================
+       Ringkasan metrik operasional untuk quick glance
+       Kombinasi dari counts, identity, refund
+    */
 
     $operations = [
 
@@ -276,8 +361,12 @@ try {
 
 
     /* ========================================
-       Monthly Financial Overview
-       ======================================== */
+       6. MONTHLY FINANCIAL OVERVIEW
+       ========================================
+       Menggunakan get_business_report() dari app/functions/reports.php
+       Period: first day of month sampai hari ini (inclusive)
+       Return: summary + daily revenue array untuk chart
+    */
 
     $timezone = new DateTimeZone('Asia/Jakarta');
 
@@ -290,7 +379,7 @@ try {
         'first day of this month'
     );
 
-    // Exclusive end date.
+    // Exclusive end date (besok) untuk range query
     $periodEnd = $today->modify('+1 day');
 
     $report = get_business_report(
@@ -351,8 +440,13 @@ try {
 
 
     /* ========================================
-       Overdue Rental Details
-       ======================================== */
+       7. OVERDUE RENTAL DETAILS
+       ========================================
+       Top 20 rental overdue dengan detail customer & device
+       Menggunakan view v_rental (sudah join rental + booking + user + device)
+       hours_overdie = EXTRACT(EPOCH FROM (now - end_time)) / 3600
+       GREATEST(0, ...) memastikan tidak negatif
+    */
 
     $overdueQuery = $pdo->query(
         "SELECT
@@ -430,8 +524,23 @@ try {
 
 
     /* ========================================
-    Action Required Queue
-    ======================================== */
+       8. ACTION REQUIRED QUEUE
+       ========================================
+       Priority queue aksi admin menggunakan CTE kompleks:
+       1. rental_summary - aggregate per booking (items, subtotal, all_booked)
+       2. action_candidates - CASE WHEN menentukan action_type berdasarkan
+          kombinasi fulfillment_status, payment_status, payment_method,
+          refund_status, scheduled_at, all_booked
+       3. Final SELECT dengan window function COUNT(*) OVER() untuk total
+
+       PRIORITAS URUTAN (ORDER BY):
+       1. is_delayed DESC (delayed delivery first)
+       2. action_type priority: confirm_delivery > ship_order > verify_payment/confirm_cash > process_refund > review_refund
+       3. COALESCE(scheduled_at, created_at) ASC (urgency by time)
+       4. booking_id ASC (tiebreaker)
+
+       LIMIT 50 untuk performa
+    */
 
     $actionQuery = $pdo->query(
         "WITH rental_summary AS (
@@ -638,8 +747,12 @@ try {
 
 
     /* ========================================
-       Legacy Dashboard Compatibility
-       ======================================== */
+       9. LEGACY DASHBOARD COMPATIBILITY
+       ========================================
+       Format response lama untuk kompatibilitas JavaScript existing
+       fulfillment_counts: mapping dari orderCounts baru
+       revenue_today: last value dari dailyRevenue chart
+    */
 
     $fulfillmentCounts = [
 
@@ -676,8 +789,11 @@ try {
 
 
     /* ========================================
-       Dashboard Response
-       ======================================== */
+       10. DASHBOARD RESPONSE
+       ========================================
+       Gabungan struktur baru (orders, operations, financial, dll)
+       + legacy fields (counts, fulfillment_counts, revenue_today, dll)
+    */
 
     json_response([
 

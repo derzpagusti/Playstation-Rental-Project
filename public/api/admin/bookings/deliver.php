@@ -1,17 +1,118 @@
 <?php
+/**
+ * @file deliver.php
+ * @description Admin Booking Delivery Confirmation API Endpoint
+ *
+ * Endpoint untuk admin mengonfirmasi customer telah menerima perangkat (delivery complete).
+ * Memindahkan booking dari Shipped -> Complete, activate rental (Booked -> Rented).
+ *
+ * FLOW DELIVERY:
+ * 1. Validasi input: booking_id + delivery_confirmed=true (wajib)
+ * 2. Begin transaction + FOR UPDATE locks
+ * 3. Lock & validate booking:
+ *    - fulfillment_status='Shipped' + payment_status='Paid'
+ * 4. Lock & validate devices: semua status='Available'
+ * 5. Lock & validate rentals: semua status='Booked'
+ * 6. Check scheduled_at: pre-order tidak bisa diaktifkan sebelum jadwal
+ * 7. Calculate activated_at = clock_timestamp() (single activation time for all)
+ * 8. Recheck availability untuk new time slot (shifted to actual delivery time)
+ * 9. Update rentals: status='Rented', rented_at, start_time, overdue_at=NULL
+ * 10. Update booking: fulfillment_status='Complete', completed_at
+ * 11. Commit transaction
+ *
+ * SECURITY FEATURES:
+ * - require_login(['admin', 'owner'])
+ * - delivery_confirmed=true required (explicit admin confirmation)
+ * - Row-level locking: FOR UPDATE OF b,p (booking+payment), FOR UPDATE OF d (devices), FOR UPDATE (rentals)
+ * - Race condition prevention: recheck availability dengan new_start/new_end
+ * - Pre-order protection: scheduled_at check sebelum activasi
+ * - Transaction atomicity
+ * - Cache-Control: private, no-store
+ *
+ * REQUEST:
+ * POST /api/admin/bookings/deliver.php
+ * Content-Type: application/json
+ * Body: { "booking_id": int, "delivery_confirmed": true }
+ *
+ * SUCCESS RESPONSE (200):
+ * {
+ *   "success": true,
+ *   "data": {
+ *     "booking_id": int,
+ *     "booking_code": "string",
+ *     "payment_status": "Paid",
+ *     "fulfillment_status": "Complete",
+ *     "scheduled_at": "ISO8601|null",
+ *     "completed_at": "ISO8601",
+ *     "items": [
+ *       {"rental_id":int,"device_id":int,"start_time":"ISO8601","end_time":"ISO8601","rental_status":"Rented"}
+ *     ]
+ *   }
+ * }
+ *
+ * ERROR RESPONSES:
+ * - 405: METHOD_NOT_ALLOWED
+ * - 422: VALIDATION_ERROR / CONFIRMATION_REQUIRED
+ * - 404: NOT_FOUND
+ * - 409: INVALID_STATUS_TRANSITION / DEVICE_UNAVAILABLE / RENTAL_TOO_EARLY / SLOT_TAKEN
+ * - 500: SERVER_ERROR
+ *
+ * KEY DIFFERENCES FROM VERIFY:
+ * ==========================
+ * - verify.php: Payment verification (Pending -> Paid, Pending -> Confirmed)
+ * - deliver.php: Device handover confirmation (Shipped -> Complete, Booked -> Rented)
+ * - deliver.php uses activated_at = NOW() as actual rental start
+ * - deliver.php checks scheduled_at (pre-order timing)
+ * - deliver.php conflict check uses activated_at as new_start (not planned)
+ *
+ * @author NovaPS Team
+ * @version 1.0.0
+ */
+
 declare(strict_types=1);
 
+/**
+ * LOAD BOOTSTRAP
+ * ==============
+ * Memuat koneksi database ($pdo), helper functions (json_response, json_error, require_login, read_json_body),
+ * dan inisialisasi session.
+ */
 require_once __DIR__ . '/../../../../app/includes/bootstrap.php';
 
+/**
+ * CACHE CONTROL
+ * =============
+ * private, no-store: prevent caching sensitive delivery confirmation data.
+ */
 header('Cache-Control: private, no-store');
 
+/**
+ * VALIDASI HTTP METHOD
+ * ====================
+ * Hanya POST allowed untuk mutating operation.
+ */
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_error('METHOD_NOT_ALLOWED', 'Gunakan POST', 405);
 }
 
+/**
+ * AUTENTIKASI & AUTHORIZATION
+ * ===========================
+ * require_login(['admin', 'owner']) validasi session & role.
+ */
 $auth = require_login(['admin', 'owner']);
+
+/**
+ * BACA & VALIDASI JSON BODY
+ * =========================
+ */
 $input = read_json_body();
 
+/**
+ * VALIDASI BOOKING_ID
+ * ===================
+ * Harus integer >= 1.
+ */
 $bookingId = filter_var(
     $input['booking_id'] ?? null,
     FILTER_VALIDATE_INT,
@@ -22,6 +123,12 @@ if ($bookingId === false || $bookingId === null) {
     json_error('VALIDATION_ERROR', 'booking_id tidak valid', 422);
 }
 
+/**
+ * VALIDASI DELIVERY_CONFIRMED
+ * ===========================
+ * Admin WAJIB eksplisit confirm delivery (checkbox di UI).
+ * Mencegah accidental delivery completion.
+ */
 if (($input['delivery_confirmed'] ?? null) !== true) {
     json_error(
         'CONFIRMATION_REQUIRED',
@@ -31,9 +138,20 @@ if (($input['delivery_confirmed'] ?? null) !== true) {
 }
 
 try {
+    /**
+     * BEGIN TRANSACTION
+     * =================
+     * Semua operasi dalam satu transaksi atomic.
+     */
     $pdo->beginTransaction();
 
-    // Kunci booking agar tidak bisa diproses dua kali.
+    /**
+     * STEP 1: LOCK & VALIDATE BOOKING + PAYMENT
+     * =========================================
+     * FOR UPDATE OF b, p lock booking & payment rows.
+     * Validasi: fulfillment_status='Shipped' + payment_status='Paid'
+     * Hanya pesanan yang sudah shipped DAN paid yang bisa di-deliver.
+     */
     $stmt = $pdo->prepare(
         "SELECT
         b.booking_id,
@@ -69,8 +187,13 @@ try {
         );
     }
 
-    // Kunci device agar tidak ada checkout paralel
-    // yang menggunakan perangkat yang sama.
+    /**
+     * STEP 2: LOCK & VALIDATE DEVICES
+     * ===============================
+     * FOR UPDATE OF d lock device rows.
+     * Validasi: semua device status='Available' (masih di gudang, belum diambil customer lain)
+     * Join device -> rental -> booking untuk get devices dalam booking ini.
+     */
     $stmt = $pdo->prepare(
         "SELECT d.device_id, d.status
          FROM device d
@@ -94,6 +217,13 @@ try {
         }
     }
 
+    /**
+     * STEP 3: LOCK & VALIDATE RENTALS
+     * ===============================
+     * FOR UPDATE lock rental rows.
+     * Validasi: semua rental_status='Booked' (belum rented/overdue)
+     * Count check: jumlah rental harus == jumlah locked devices (integrity check)
+     */
     $stmt = $pdo->prepare(
         "SELECT rental_id, device_id, duration_hours,
                 rental_status
@@ -123,14 +253,26 @@ try {
         }
     }
 
-    // Pakai satu waktu aktivasi untuk semua perangkat.
+    /**
+     * STEP 4: GET ACTIVATION TIMESTAMP
+     * ================================
+     * Single activation time untuk semua device dalam booking.
+     * date_trunc('second', clock_timestamp()) -> precision ke detik.
+     * clock_timestamp() = actual time of query execution (bukan transaction start).
+     */
     $stmt = $pdo->query(
         "SELECT date_trunc('second', clock_timestamp()) AS activated_at"
     );
 
     $activatedAt = $stmt->fetchColumn();
 
-    // Pre-order tidak dapat diaktifkan sebelum jadwal rental.
+    /**
+     * STEP 5: PRE-ORDER SCHEDULE CHECK
+     * ================================
+     * Jika booking punya scheduled_at (pre-order),
+     * tidak bisa diaktifkan sebelum jadwal.
+     * Compare: actual activatedAt < scheduledAt -> error RENTAL_TOO_EARLY
+     */
     if ($booking['scheduled_at'] !== null) {
 
         $scheduledAt = new DateTimeImmutable(
@@ -152,8 +294,18 @@ try {
         }
     }
 
-    // Periksa bentrok dengan booking lain jika jadwal
-    // digeser ke waktu penerimaan sesungguhnya.
+    /**
+     * STEP 6: RECHECK AVAILABILITY WITH ACTUAL DELIVERY TIME
+     * =======================================================
+     * Race condition prevention: delivery time mungkin != planned start_time.
+     * Re-check conflicts menggunakan actual delivery time (activatedAt) sebagai new_start.
+     *
+     * Conflict query similar to verify.php tapi:
+     * - new_start = activatedAt (actual delivery time)
+     * - new_end = activatedAt + duration_hours
+     * - Checks overlapping dengan other active rentals
+     * - Considers: Shipped+Paid (active delivery), Rented, Overdue, time overlap
+     */
     $conflictStmt = $pdo->prepare(
         "SELECT EXISTS (
             SELECT 1
@@ -189,6 +341,12 @@ try {
         )"
     );
 
+    /**
+     * PREPARE RENTAL UPDATE STATEMENT
+     * ===============================
+     * Update rental: status='Rented', rented_at=activatedAt, start_time=new_start, overdue_at=NULL
+     * WHERE rental_id = :rental_id AND rental_status = 'Booked' (optimistic lock)
+     */
     $updateRental = $pdo->prepare(
         "UPDATE rental
          SET rental_status = 'Rented',
@@ -202,12 +360,24 @@ try {
     $activated = [];
 
     foreach ($rentals as $rental) {
+        /**
+         * CALCULATE NEW TIME SLOT
+         * =======================
+         * newStart = activatedAt (actual delivery time)
+         * newEnd = newStart + duration_hours
+         */
         $newStart = new DateTimeImmutable($activatedAt);
 
         $newEnd = $newStart->modify(
             '+' . (int) $rental['duration_hours'] . ' hours'
         );
 
+        /**
+         * CONFLICT CHECK
+         * ==============
+         * Execute conflict query dengan new_start/new_end.
+         * Jika conflict -> rollback + SLOT_TAKEN.
+         */
         $conflictStmt->execute([
             'device_id' => (int) $rental['device_id'],
             'booking_id' => $bookingId,
@@ -225,6 +395,12 @@ try {
             );
         }
 
+        /**
+         * UPDATE RENTAL
+         * =============
+         * Execute update dengan activated_at + new_start.
+         * RowCount harus 1.
+         */
         $updateRental->execute([
             'activated_at' => $activatedAt,
             'start_at' => $newStart->format(DATE_ATOM),
@@ -237,6 +413,10 @@ try {
             );
         }
 
+        /**
+         * BUILD RESPONSE ITEM
+         * ===================
+         */
         $activated[] = [
             'rental_id' => (int) $rental['rental_id'],
             'device_id' => (int) $rental['device_id'],
@@ -246,6 +426,13 @@ try {
         ];
     }
 
+    /**
+     * STEP 7: UPDATE BOOKING TO COMPLETE
+     * ==================================
+     * Update booking: fulfillment_status='Complete', completed_at=activatedAt
+     * WHERE booking_id = :booking_id AND fulfillment_status = 'Shipped'
+     * RowCount harus 1.
+     */
     $stmt = $pdo->prepare(
         "UPDATE booking
          SET fulfillment_status = 'Complete',
@@ -265,8 +452,16 @@ try {
         );
     }
 
+    /**
+     * COMMIT TRANSACTION
+     * ==================
+     */
     $pdo->commit();
 
+    /**
+     * SUCCESS RESPONSE
+     * ================
+     */
     json_response([
         'success' => true,
         'data' => [
@@ -281,6 +476,10 @@ try {
     ]);
 
 } catch (Throwable $e) {
+    /**
+     * ERROR HANDLING & ROLLBACK
+     * =========================
+     */
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }

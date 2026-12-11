@@ -1,10 +1,146 @@
 <?php
+/**
+ * @file track.php
+ * @description Customer API - Track Booking Status (Cek Status Pesanan)
+ *
+ * Endpoint untuk customer (atau guest dengan kode booking + no HP)
+ * mengecek status pesanan lengkap dengan timeline dan detail rental.
+ *
+ * METHOD: POST
+ * AUTH: None (public - but requires booking_code + phone)
+ * CONTENT-TYPE: application/json
+ *
+ * REQUEST BODY:
+ * {
+ *   "booking_code": "BK20250120",  // 8 char alfanumerik
+ *   "phone": "081234567890"         // format Indonesia 08xx
+ * }
+ *
+ * RESPONSE (200):
+ * {
+ *   "success": true,
+ *   "data": {
+ *     "booking_code": "BK20250120",
+ *     "created_at": "2025-01-20T10:00:00+07:00",
+ *     "fulfillment_status": "Delivered",
+ *     "scheduled_at": "2025-01-25T14:00:00+07:00",
+ *     "shipped_at": "2025-01-25T13:30:00+07:00",
+ *     "completed_at": null,
+ *     "cancel_reason": null,
+ *     "cancelled_at": null,
+ *     "payment_method": "QRIS",
+ *     "payment_proof_uploaded": false,
+ *     "payment_verified": false,
+ *     "payment": {
+ *       "status": "Pending",
+ *       "expires_at": "2025-01-20T10:05:00+07:00",
+ *       "seconds_left": 120
+ *     },
+ *     "rental_subtotal": 100000,
+ *     "shipping_cost": 15000,
+ *     "delivery_distance_meters": 5000,
+ *     "delivery_duration_seconds": 900,
+ *     "total_cost": 115000,
+ *     "items": [
+ *       {
+ *         "device_id": 12,
+ *         "device_name": "PS5 Disc Edition",
+ *         "category": "PS5",
+ *         "start_time": "2025-01-25T14:00:00+07:00",
+ *         "end_time": "2025-01-27T14:00:00+07:00",
+ *         "duration_days": 2,
+ *         "duration_hours": 48,
+ *         "price_per_day": 50000,
+ *         "total_cost": 100000,
+ *         "rental_status": "Booked",
+ *         "timeline": [...]
+ *       }
+ *     ]
+ *   }
+ * }
+ *
+ * BUSINESS LOGIC:
+ *
+ * 1. NO AUTH REQUIRED:
+ *    - Public endpoint (guest check)
+ *    - Validasi: booking_code + phone (normalized to 08xx)
+ *    - Booking code: 8 char uppercase alfanumerik
+ *    - Phone: Indonesia format 08xxxxxxxxxx (10-15 digit)
+ *
+ * 2. DATA REFRESH (Before Query):
+ *    - expire_unpaid_bookings(): cleanup booking expired
+ *    - mark_overdue(): update rental status Overdue
+ *
+ * 3. QUERY STRUCTURE:
+ *    - FROM booking b
+ *    - JOIN users u (customer_id = user_id) -> filter by phone
+ *    - JOIN payment p (booking_id)
+ *    - JOIN v_rental r (booking_id) -> VIEW rental dengan computed fields
+ *    - JOIN device d (device_id)
+ *    - WHERE booking_code = ? AND u.phone = ?
+ *    - ORDER BY device_id ASC
+ *
+ * 4. VIEW v_rental:
+ *    - Computed: rental_status, total_cost, end_time, overdue_at, etc
+ *    - Base: rental table + business logic
+ *
+ * 5. TIMELINE BUILDING:
+ *    - build_timeline() dari app/functions/bookings.php
+ *    - Array of {status, at} chronological
+ *    - Status: Booked, Rented, Overdue, Returned, Delivered, Cancelled, Expired
+ *
+ * 6. CANCELLED/EXPIRED HANDLING:
+ *    - Jika rental_status='Cancelled' DAN (cancelled_at ATAU payment Expired)
+ *    - Tambah timeline 'Cancelled' dengan timestamp cancelled_at/expires_at
+ *
+ * 7. PAYMENT COUNTDOWN:
+ *    - seconds_left: calculated server-side via SQL EXTRACT EPOCH
+ *    - GREATEST(0, CEIL(...)) -> tidak negatif
+ *    - Hanya untuk status 'Pending', lain = 0/null
+ *
+ * 8. BOOLEAN NORMALIZATION:
+ *    - Postgres boolean -> PHP true/false via isTruthy helper
+ *    - payment_proof_uploaded, payment_verified
+ *
+ * ERROR CODES:
+ * - 405 METHOD_NOT_ALLOWED
+ * - 422 VALIDATION_ERROR (invalid format booking_code/phone)
+ * - 404 NOT_FOUND (booking not found or phone mismatch)
+ * - 500 SERVER_ERROR
+ *
+ * CACHING:
+ * - header('Cache-Control: private, no-store') -> no browser cache
+ * - Data real-time, sensitive
+ *
+ * @author NovaPS Team
+ * @version 1.0.0
+ */
+
 declare(strict_types=1);
 
+/**
+ * BOOTSTRAP
+ * =========
+ * Memuat:
+ * - bootstrap.php: Database ($pdo), helpers (read_json_body, json_response, json_error, normalize_phone)
+ * - functions/bookings.php: expire_unpaid_bookings(), mark_overdue(), build_timeline()
+ */
 require_once __DIR__ . '/../../../app/includes/bootstrap.php';
 
+/**
+ * CACHE CONTROL HEADER
+ * ====================
+ * Private, no-store: data sensitif, jangan di-cache browser/CDN.
+ * Real-time status tracking, harus fresh setiap request.
+ * Menghindari caching yang menyebabkan customer melihat status lama.
+ */
 header('Cache-Control: private, no-store');
 
+/**
+ * VALIDASI HTTP METHOD
+ * ====================
+ * Hanya POST allowed untuk track booking.
+ */
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_error(
         'METHOD_NOT_ALLOWED',
@@ -13,11 +149,20 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     );
 }
 
+/**
+ * READ JSON INPUT & VALIDASI
+ * ==========================
+ */
 $input = read_json_body();
 
 $rawCode = $input['booking_code'] ?? null;
 $rawPhone = $input['phone'] ?? null;
 
+/**
+ * VALIDASI TIPE DATA
+ * ==================
+ * Keduanya wajib string.
+ */
 if (!is_string($rawCode) || !is_string($rawPhone)) {
     json_error(
         'VALIDATION_ERROR',
@@ -26,9 +171,31 @@ if (!is_string($rawCode) || !is_string($rawPhone)) {
     );
 }
 
+/**
+ * NORMALIZE BOOKING CODE
+ * ======================
+ * Uppercase + trim untuk konsistensi.
+ * Format: 8 karakter uppercase alphanumeric (A-Z, 0-9).
+ */
 $bookingCode = strtoupper(trim($rawCode));
+
+/**
+ * NORMALIZE PHONE NUMBER
+ * ======================
+ * normalize_phone() dari bootstrap.php:
+ * - Hapus karakter non-digit
+ * - Convert 62xxx -> 08xxx
+ * - Validate panjang 10-15 digit
+ * Return normalized phone atau empty string jika invalid.
+ */
 $phone = normalize_phone($rawPhone);
 
+/**
+ * VALIDASI FORMAT KETAT
+ * =====================
+ * - booking_code: 8 char uppercase alphanumeric
+ * - phone: format Indonesia 08xxxxxxxxxx (10-15 digit, diawali 08)
+ */
 if (
     !preg_match('/^[A-Z0-9]{8}$/', $bookingCode) ||
     !preg_match('/^08\d{8,13}$/', $phone)
@@ -40,10 +207,52 @@ if (
     );
 }
 
+/**
+ * DATABASE OPERATIONS
+ * ===================
+ */
 try {
+
+    /**
+     * DATA REFRESH (CLEANUP) - SEBELUM QUERY UTAMA
+     * ============================================
+     * 1. expire_unpaid_bookings(): cleanup booking yang payment Expired
+     *    - Update booking: payment Expired -> booking Cancelled
+     *    - Release device slots (rental status -> Cancelled)
+     *
+     * 2. mark_overdue(): update rental status jadi Overdue
+     *    - Cek rental dengan end_time < now DAN status Booked/Rented
+     *    - Update status -> Overdue
+     *
+     * Jalankan SEBELUM query utama agar data yang dikembalikan up-to-date.
+     * Ini memastikan status tracking real-time dan akurat.
+     */
+
+    // 1. Expire unpaid bookings (cleanup pending payments)
     expire_unpaid_bookings($pdo);
+
+    // 2. Mark overdue rentals (update status jadi Overdue)
     mark_overdue($pdo);
 
+    /**
+     * MAIN QUERY - COMPLEX JOIN
+     * =========================
+     * Query kompleks dengan JOIN multi-table dan computed fields.
+     *
+     * Tables:
+     * - booking b: main booking info
+     * - users u: customer phone (untuk verifikasi ownership)
+     * - payment p: payment info, expiry, proof, verification
+     * - v_rental r: VIEW rental dengan computed fields (status, cost, timeline timestamps)
+     * - device d: device info (name, category)
+     *
+     * Key Features:
+     * - to_char() dengan format ISO 8601 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM' untuk semua timestamp
+     * - seconds_left: calculated di SQL via EXTRACT EPOCH (server-side, akurat)
+     * - payment_proof_uploaded: boolean dari (payment_proof_url IS NOT NULL)
+     * - payment_verified: boolean dari (payment_verified_at IS NOT NULL)
+     * - ORDER BY device_id ASC untuk konsistensi
+     */
     $stmt = $pdo->prepare(
         "SELECT
             b.booking_code,
@@ -159,6 +368,12 @@ try {
 
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+    /**
+     * VALIDASI: BOOKING DITEMUKAN
+     * ===========================
+     * Jika tidak ketemu: booking_code salah ATAU phone tidak cocok.
+     * Return 404 NOT_FOUND (tidak reveal detail mana yang salah).
+     */
     if (!$rows) {
         json_error(
             'NOT_FOUND',
@@ -167,7 +382,13 @@ try {
         );
     }
 
-    $first = $rows[0];
+    /**
+     * BUILD RESPONSE
+     * ==============
+     * $first = row pertama (data level booking, sama untuk semua row)
+     * Loop $rows untuk build items (per device/rental).
+     */
+    $first = $rows[0]; // Data booking level (same for all rows)
 
     $items = [];
     $grandTotal = 0.0;
@@ -178,8 +399,29 @@ try {
 
         $grandTotal += $itemCost;
 
+        /**
+         * BUILD TIMELINE
+         * ==============
+         * build_timeline() dari app/functions/bookings.php:
+         * - Input: row rental dengan timestamps (booked_at, rented_at, overdue_at, returned_at, dll)
+         * - Output: array of {status, at} chronological
+         * - Status: Booked, Rented, Overdue, Returned, Delivered, Cancelled, Expired
+         */
         $timeline = build_timeline($row);
 
+        /**
+         * HANDLE CANCELLED/EXPIRED TIMELINE
+         * =================================
+         * Khusus untuk rental yang dibatalkan:
+         * - rental_status = 'Cancelled' DAN
+         * - (cancelled_at tidak null ATAU payment_status = 'Expired')
+         *
+         * Tambahkan entry 'Cancelled' ke timeline dengan timestamp:
+         * - cancelled_at jika ada
+         * - fallback ke payment_expires_at (untuk expired)
+         *
+         * Ini memastikan timeline lengkap untuk booking yang dibatalkan/expired.
+         */
         if (
             $row['rental_status'] === 'Cancelled' &&
             ($first['cancelled_at'] !== null ||
@@ -211,6 +453,13 @@ try {
         ];
     }
 
+    /**
+     * BOOLEAN NORMALIZATION HELPER
+     * ============================
+     * Postgres boolean (t/f) -> PHP true/false.
+     * PDO return 't'/'f' string untuk boolean column.
+     * isTruthy: check against [true, 1, '1', 't', 'true'] (strict comparison).
+     */
     $isTruthy = static fn(mixed $value): bool =>
         in_array(
             $value,
@@ -218,6 +467,12 @@ try {
             true
         );
 
+    /**
+     * SUCCESS RESPONSE
+     * ================
+     * Status 200 OK.
+     * Return semua detail booking, payment, dan items dengan timeline.
+     */
     json_response([
         'success' => true,
         'data' => [
@@ -266,6 +521,13 @@ try {
     ]);
 
 } catch (Throwable $e) {
+
+    /**
+     * ERROR HANDLING
+     * ==============
+     * Log error detail untuk debugging.
+     * Return generic SERVER_ERROR ke client.
+     */
     error_log(
         'Booking Track API Error: ' . $e->getMessage()
     );
