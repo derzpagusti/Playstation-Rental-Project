@@ -1,55 +1,82 @@
+/**
+ * @file admin.css
+ * @description Komponen UI admin panel untuk manajemen sistem rental PlayStation
+ * Terdapat 5 bagian utama: Admin Layout (topbar, sidebar, nav), Mini Action Buttons, Management Modals, Status Badges, dan Reports Responsive
+ */
+
 @layer components {
   /* ========================================
-       Admin - Shared Layout
-       ======================================== */
+     Admin - Shared Layout
+     ======================================== */
 
+  /*
+   * .admin-topbar - Navbar bagian atas admin panel
+   * Background gelap (#1e293b), flex layout dengan justify-between
+   * Padding 4 di mobile, 12.5 di desktop
+   */
   .admin-topbar {
     @apply flex h-17 items-center
-               justify-between gap-4
-               bg-slate-900 px-4
-               lg:px-12.5;
+           justify-between gap-4
+           bg-slate-900 px-4
+           lg:px-12.5;
   }
 
+  /*
+   * .admin-brand - Brand logo/admin name di topbar
+   * Text putih 2xl bold, flex dengan gap 2.5, no-underline
+   */
   .admin-brand {
     @apply inline-flex items-center
-               gap-2.5 whitespace-nowrap
-               font-display text-2xl
-               font-bold text-white
-               no-underline;
+           gap-2.5 whitespace-nowrap
+           font-display text-2xl
+           font-bold text-white
+           no-underline;
   }
 
+  /*
+   * .admin-brand-icon - Icon brand (bola kustom)
+   * Background cyan-400, rounded-[7px], size 7.5
+   */
   .admin-brand-icon {
     @apply grid size-7.5 shrink-0
-               place-items-center
-               rounded-[7px] bg-cyan-400;
+           place-items-center
+           rounded-[7px] bg-cyan-400;
   }
 
   .admin-brand-accent {
     @apply text-cyan-400;
   }
 
-  /* Admin Account */
-
+  /* Admin Account - Dropdown akun admin */
   .admin-account {
     @apply relative;
   }
 
+  /*
+   * .admin-account-button - Tombol dropdown akun
+   * Background transparan, border abu-abu, hover bg putih dengan opacity 80%
+   */
   .admin-account-button {
     @apply flex cursor-pointer items-center
-               gap-2 rounded-md
-               border border-slate-300
-               bg-transparent px-3.5 py-1.5
-               text-base text-white
-               hover:bg-white/8;
+           gap-2 rounded-md
+           border border-slate-300
+           bg-transparent px-3.5 py-1.5
+           text-base text-white
+           hover:bg-white/8;
   }
 
+  /*
+   * .admin-account-menu - Dropdown menu akun
+   * Absolute positioned di kanan, opacity-0 -> opacity-100 on open
+   * Shadow 10px blur untuk efek modal-like
+   */
   .admin-account-menu {
     @apply invisible absolute
-               top-[calc(100%+10px)] right-0
-               z-40 min-w-40
-               rounded-lg bg-white p-1.5
-               opacity-0
-               shadow-[0_10px_25px_rgba(0,0,0,.15)];
+           top-[calc(100%+10px)] right-0
+           z-40 min-w-40
+           rounded-lg bg-white p-1.5
+           opacity-0
+           shadow-[0_10px_25px_rgba(0,0,0,.15)];
 
     transform: translateY(-6px);
 
@@ -68,40 +95,49 @@
   .admin-account-menu a,
   .admin-account-menu button {
     @apply block w-full cursor-pointer
-               rounded-md border-0
-               bg-transparent px-3 py-2.25
-               text-left text-sm text-slate-800
-               no-underline
-               hover:bg-slate-100;
+           rounded-md border-0
+           bg-transparent px-3 py-2.25
+           text-left text-sm text-slate-800
+           no-underline
+           hover:bg-slate-100;
   }
 
-  /* Admin Shell */
-
+  /* Admin Shell - Struktur utama admin panel */
   .admin-shell {
     @apply grid grid-cols-1
-               min-h-[calc(100vh-68px)]
-               bg-slate-100
-               lg:grid-cols-[256px_minmax(0,1fr)];
+           min-h-[calc(100vh-68px)]
+           bg-slate-100
+           lg:grid-cols-[256px_minmax(0,1fr)];
   }
 
   .admin-sidebar {
     @apply min-w-0 bg-slate-900;
   }
 
+  /*
+   * .admin-nav - Navigasi utama admin
+   * Flex horizontal di mobile (overflow-x-auto), vertikal di desktop
+   * Padding 3 di mobile, 6 di desktop
+   */
   .admin-nav {
     @apply flex flex-row gap-1
-               overflow-x-auto p-3
-               lg:flex-col
-               lg:overflow-visible lg:p-6;
+           overflow-x-auto p-3
+           lg:flex-col
+           lg:overflow-visible lg:p-6;
   }
 
+  /*
+   * .admin-nav-link - Item tautan navigasi
+   * Padding 4/2, font-base, transparansi untuk disabled state
+   * Transisi untuk hover effect
+   */
   .admin-nav-link {
     @apply block shrink-0
-               whitespace-nowrap rounded-md
-               px-4 py-2
-               font-sans text-base leading-6
-               font-normal text-slate-300
-               no-underline lg:w-full;
+           whitespace-nowrap rounded-md
+           px-4 py-2
+           font-sans text-base leading-6
+           font-normal text-slate-300
+           no-underline lg:w-full;
 
     transition:
       background-color 150ms,
@@ -109,15 +145,21 @@
       transform 150ms;
   }
 
+  /* Hover effect dengan translateX untuk efek parallax */
   .admin-nav-link:not(.is-disabled):hover {
     @apply bg-white/10 text-white;
 
     transform: translateX(2px);
   }
 
+  /*
+   * [aria-current="page"] - Link aktif
+   * Background biru-indigo, font-bold, putih
+   * Hover tidak mengubah transform
+   */
   .admin-nav-link[aria-current="page"] {
     @apply bg-indigo-500
-               font-semibold text-white;
+           font-semibold text-white;
   }
 
   .admin-nav-link[aria-current="page"]:hover {
@@ -130,20 +172,23 @@
     @apply cursor-default text-slate-500;
   }
 
+  /* Main content area dengan padding responsif */
   .admin-shell > main {
     @apply min-w-0 p-4 lg:p-6;
   }
 
   /* ========================================
-    Admin - Mini Action Buttons
-    ======================================== */
+     Admin - Mini Action Buttons
+     ======================================== */
 
+  /* Base mini button dengan border, background putih, padding kecil */
   .btn-mini {
     @apply border bg-white
             px-2.5 py-0.5
             text-xs font-semibold;
   }
 
+  /* Blue variant - untuk action utama */
   .btn-mini-blue {
     @apply border-blue-600 text-blue-600
             focus-visible:outline-blue-600
@@ -151,6 +196,7 @@
             enabled:hover:text-white;
   }
 
+  /* Green variant - untuk success/approve */
   .btn-mini-green {
     @apply border-green-600 text-green-700
             focus-visible:outline-green-600
@@ -158,6 +204,7 @@
             enabled:hover:text-white;
   }
 
+  /* Red variant - untuk danger/reject/delete */
   .btn-mini-red {
     @apply border-red-600 text-red-600
             focus-visible:outline-red-600
@@ -165,8 +212,7 @@
             enabled:hover:text-white;
   }
 
-  /* Admin Select Field */
-
+  /* Admin Select Field - Override select di admin panel */
   .admin-shell select.field-input:enabled {
     @apply cursor-pointer appearance-auto
             border-slate-300 bg-white
@@ -176,9 +222,13 @@
   }
 
   /* ========================================
-   Admin Dashboard - Statistics
-   ======================================== */
+     Admin Dashboard - Statistics Grid
+     ======================================== */
 
+  /*
+   * .admin-status-grid - Grid statistik utama dashboard
+   * Auto-fit dengan minmax 180px, 2 kolom di mobile (<480px)
+   */
   .admin-status-grid {
     @apply grid gap-4
             grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]
@@ -209,9 +259,10 @@
   }
 
   /* ========================================
-   Admin - Management Buttons
-   ======================================== */
+     Admin - Management Buttons
+     ======================================== */
 
+  /* Base style untuk semua management button */
   .users-btn,
   .time-btn,
   .time-secondary {
@@ -222,6 +273,7 @@
            disabled:cursor-not-allowed;
   }
 
+  /* Primary button - biru */
   .users-btn,
   .time-btn {
     @apply border-0 bg-indigo-500
@@ -236,6 +288,7 @@
     @apply disabled:opacity-55;
   }
 
+  /* Secondary button - putih dengan border */
   .users-btn-secondary,
   .time-secondary {
     @apply border border-slate-300 bg-white;
@@ -245,6 +298,7 @@
     @apply text-slate-700;
   }
 
+  /* Hover effects dengan shadow dan translateY */
   .users-btn:not(:disabled):not(.users-btn-secondary):hover,
   .time-btn:not(:disabled):hover {
     @apply bg-indigo-600
@@ -265,12 +319,14 @@
     @apply text-slate-800;
   }
 
+  /* Active state (scale down) */
   .users-btn:not(:disabled):active,
   .time-btn:not(:disabled):active,
   .time-secondary:not(:disabled):active {
     transform: scale(0.98);
   }
 
+  /* Disabled state - no transform, no shadow */
   .users-btn:disabled,
   .time-btn:disabled,
   .time-secondary:disabled {
@@ -278,6 +334,7 @@
     box-shadow: none;
   }
 
+  /* Reduced motion preference - disable transitions */
   @media (prefers-reduced-motion: reduce) {
     .users-btn,
     .time-btn,
@@ -296,9 +353,10 @@
   }
 
   /* ========================================
-   Admin - Shared Management Modals
-   ======================================== */
+     Admin - Shared Management Modals
+     ======================================== */
 
+  /* Modal overlay dengan grid untuk center positioning */
   .users-modal,
   .time-modal {
     @apply fixed inset-0 z-60
@@ -318,6 +376,7 @@
     display: none !important;
   }
 
+  /* Dialog box dengan max-width 130 (320px) */
   .users-dialog,
   .time-dialog {
     @apply w-full max-w-130
@@ -334,9 +393,14 @@
   }
 
   /* ========================================
-   Admin Orders - Status Badge
-   ======================================== */
+     Admin Orders - Status Badge
+     ======================================== */
 
+  /*
+   * .order-status-badge - Badge status order
+   * Inline-flex dengan gap 1.5, rounded-full, padding 2.5/1
+   * Warna berubah sesuai status order
+   */
   .order-status-badge {
     @apply inline-flex w-fit items-center
            gap-1.5 whitespace-nowrap
@@ -352,6 +416,7 @@
            bg-current;
   }
 
+  /* Status colors - sesuaikan dengan workflow order */
   .order-status-badge[data-status="Not Paid"] {
     @apply bg-amber-100 text-amber-800;
   }
@@ -403,6 +468,10 @@
    Business Reports - Responsive Layout
    ======================================== */
 
+/*
+ * Reports page layout override
+ * Memastikan grid tidak terpotong, width 100% untuk canvas
+ */
 .reports-page,
 .reports-page .admin-shell,
 .reports-page .admin-shell > main,
@@ -427,6 +496,10 @@
   max-height: 100%;
 }
 
+/*
+ * Media query untuk tablet/desktop (<1023px)
+   * Sidebar menjadi full-width, grid 1 kolom
+   */
 @media screen and (max-width: 1023px) {
   .reports-page .admin-shell {
     grid-template-columns: minmax(0, 1fr);
@@ -438,6 +511,11 @@
   }
 }
 
+/*
+ * Media query untuk mobile (<639px)
+   * Padding lebih kecil, grid summary 2 kolom
+   * Font size dikecilkan untuk topbar dan brand
+   */
 @media screen and (max-width: 639px) {
   .reports-page .admin-shell > main {
     padding: 12px;
@@ -483,6 +561,10 @@
    Admin - Delivery Map (Leaflet)
    ======================================== */
 
+/*
+ * .admin-delivery-map - Override styling peta Leaflet
+   * Height 65 (162px), width full, rounded-lg
+   */
 .admin-delivery-map {
   @apply z-0 h-65 w-full rounded-lg;
 }

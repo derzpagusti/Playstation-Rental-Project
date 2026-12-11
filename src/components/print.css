@@ -1,35 +1,52 @@
+/**
+ * @file print.css
+ * @description File styling khusus untuk pencetakan (print) di aplikasi NovaPS3.
+ *              Berisi dua layout utama:
+ *              1. Receipt (Struk) - ukuran khusus 80mm x 180mm (thermal printer)
+ *              2. Admin Reports (Laporan) - ukuran A4 portrait
+ *              Dirancang untuk hasil cetak mulus tanpa elemen UI yang tidak perlu.
+ */
+
 /* ========================================
    Receipt - Print Layout
    ======================================== */
 
+/* Page definition untuk struk pembayaran */
 @page novaps-receipt {
+  /* Ukuran kertas 80mm lebar x
+   * margin 4mm untuk hasil cetak sempurna di printer termal */
   size: 80mm 180mm;
   margin: 4mm;
 }
 
 @media print {
   .receipt-page {
+    /* Page yang dituju untuk struk dengan width 100% dan background putih */
     page: novaps-receipt;
     width: 100%;
     margin: 0;
     padding: 0;
     background: white;
 
+    /* Mempertahankan warna pada output cetak */
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
   .receipt-page .receipt {
+    /* Container struk utama dengan max-width 72mm untuk leave margin */
     width: 100%;
     max-width: 72mm;
     margin: 0 auto;
     padding: 0;
 
+    /* Hilangkan border-radius dan box-shadow untuk tampilan cetak murni */
     border-radius: 0;
     box-shadow: none;
   }
 
   .receipt-page .receipt-row {
+    /* Row struk dengan break-inside avoid untuk mencegah pemotongan */
     break-inside: avoid;
     overflow-wrap: anywhere;
   }
@@ -39,13 +56,16 @@
    Admin Reports - Print Layout
    ======================================== */
 
+/* Page definition untuk laporan admin */
 @page novaps-report {
+  /* Ukuran kertas A4 portrait dengan margin 12mm */
   size: A4 portrait;
   margin: 12mm;
 }
 
 @media print {
   .reports-page {
+    /* Page yang dituju untuk laporan dengan background putih */
     page: novaps-report;
 
     width: 100%;
@@ -55,16 +75,19 @@
 
     background: white;
 
+    /* Mempertahankan warna pada output cetak */
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
   .reports-page .admin-topbar,
   .reports-page .admin-sidebar {
+    /* Hide elemen UI admin pada saat cetak untuk fokus pada konten laporan */
     display: none !important;
   }
 
   .reports-page .admin-shell {
+    /* Shell utama admin yang ditampilkan pada cetakan */
     display: block;
     width: 100%;
     min-height: 0;
@@ -72,31 +95,39 @@
   }
 
   .reports-page .admin-shell > main {
+    /* Main content dengan width penuh dan tanpa padding tambahan */
     width: 100%;
     min-width: 0;
     padding: 0;
   }
 
   .reports-page .report-summary {
+    /* Grid ringkasan laporan 4 kolom dengan gap 8px */
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
   }
 
   .reports-page .report-summary > article {
+    /* Setiap article ringkasan dengan min-width 0, padding 10px,
+     * break-inside avoid untuk mencegah pemotongan */
     min-width: 0;
     padding: 10px;
     break-inside: avoid;
   }
 
   .reports-page .report-summary h2 {
+    /* Heading article ringkasan dengan font size 10px (ukuran cetak optimal) */
     font-size: 10px;
   }
 
   .reports-page .report-summary article p {
+    /* Paragraph nilai dengan font size 15px untuk keterbacaan */
     font-size: 15px;
   }
 
   .reports-page .report-panel {
+    /* Panel laporan detail dengan min-width 0, max-width 100%,
+     * padding 12px, dan break-inside avoid */
     min-width: 0;
     max-width: 100%;
 
@@ -107,18 +138,21 @@
   }
 
   .reports-page .report-secondary-grid {
+    /* Grid sekunder laporan 2 kolom dengan gap 12px */
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     break-inside: avoid;
   }
 
   .reports-page .report-revenue-canvas {
+    /* Container canvas grafik pendapatan dengan height 220px */
     width: 100%;
     height: 220px;
     margin-top: 12px;
   }
 
   .reports-page .report-small-canvas {
+    /* Container canvas grafik kecil dengan height 190px */
     width: 100%;
     height: 190px;
     margin-top: 12px;
@@ -126,6 +160,7 @@
 
   .reports-page .report-revenue-canvas > canvas,
   .reports-page .report-small-canvas > canvas {
+    /* Canvas grafik yang menghijaui container dengan dimensi 100% */
     display: block !important;
 
     width: 100% !important;
@@ -136,6 +171,7 @@
   }
 
   .reports-page footer {
+    /* Footer laporan dengan clear both dan break-inside avoid */
     clear: both;
     break-inside: avoid;
   }

@@ -1,3 +1,11 @@
+/**
+ * @file time-remaining.css
+ * @description File styling untuk halaman "Time Remaining" (Sewa Mendatang/Menunggu)
+ *              di panel admin. Berisi layout heading, grid kardus statistik,
+ *              tabel daftar sewa, filter pencarian, countdown status, dan modal
+ *              manajemen extension pengguna.
+ */
+
 @layer components {
 
     /* ========================================
@@ -5,29 +13,36 @@
        ======================================== */
 
     .time-header {
+        /* Header layout dengan flex wrap, items terpusat, justify antara keduanya, gap 3 */
         @apply flex flex-wrap items-center
                justify-between gap-3;
     }
 
     .time-header h1,
     .time-header h2 {
+        /* Typography heading dengan font-display */
         @apply font-display;
     }
 
     .time-header h1 {
+        /* Judul utama besar: 32px, bold, line-height 1.3 */
         @apply text-[32px] font-bold leading-[1.3];
     }
 
     .time-header h2 {
+        /* Subtitle: text xl, bold */
         @apply text-xl font-bold;
     }
 
     .time-grid {
+        /* Grid statistik 4 kolom dengan gap 4, responsive ke 2 kolom di max-width 900px */
         @apply mt-5 mb-6 grid grid-cols-4 gap-4
                max-[900px]:grid-cols-2;
     }
 
     .time-card {
+        /* Kardus statistik dengan cursor pointer, border transparan, background putih,
+         * padding 4, transition semua efek hover/focus */
         @apply cursor-pointer rounded-lg
                border border-transparent
                bg-white p-4 text-left
@@ -35,43 +50,52 @@
     }
 
     .time-card[aria-pressed="false"] {
+        /* State tidak aktif: border dan shadow transparan */
         @apply border-transparent shadow-none;
     }
 
     .time-card[aria-pressed="true"] {
+        /* State aktif: border dan ring indigo-500 */
         @apply border-indigo-500 ring-1 ring-indigo-500;
     }
 
     .time-card:focus:not(:focus-visible) {
+        /* Hilangkan outline pada focus non-visible (keyboard navigation) */
         @apply outline-none;
     }
 
     .time-card:focus-visible {
+        /* Outline fokus yang terlihat: outline 2, offset 3, color cyan-600 */
         @apply outline-2 outline-offset-3
                outline-cyan-600;
     }
 
     .time-card:hover {
+        /* Efek hover: translateY -0.5, shadow drop */
         @apply -translate-y-0.5
                shadow-[0_6px_16px_rgba(15,23,42,.12)];
     }
 
     .time-card[aria-pressed="true"]:hover {
+        /* Efek hover pada kardus aktif: border dan shadow khusus */
         box-shadow:
             0 0 0 1px var(--color-indigo-500),
             0 6px 16px rgba(99, 102, 241, .15);
     }
 
     .time-card:active {
+        /* State ketika diklik: scale menjadi 98% */
         @apply scale-98;
     }
 
     .time-card-label {
+        /* Label kardus: block, font sans, text base, font normal, color slate-500 */
         @apply block font-sans text-base
                font-normal text-slate-500;
     }
 
     .time-card-value {
+        /* Nilai kardus: block, font display, 32px, bold, leading tight, color slate-800 */
         @apply block font-display text-[32px]
                font-bold leading-tight text-slate-800;
     }
@@ -81,15 +105,18 @@
        ======================================== */
 
     .time-panel {
+        /* Panel utama tabel dengan rounded-lg, background putih, padding 6 */
         @apply rounded-lg bg-white p-6;
     }
 
     .time-toolbar {
+        /* Toolbar filter dengan margin bottom 4, flex gap 3, flex-col di max-600px */
         @apply mb-4 flex gap-3
                max-[600px]:flex-col;
     }
 
     .time-input {
+        /* Input pencarian dengan border, background putih, padding, font sans, text sm */
         @apply min-w-0 rounded-md
                border border-slate-300
                bg-white px-3 py-2.5
@@ -97,36 +124,44 @@
     }
 
     .time-search {
+        /* Search input yang mengisi space yang tersisa */
         @apply flex-1;
     }
 
     .time-table-wrap {
+        /* Wrapper tabel dengan overflow horizontal auto */
         @apply overflow-x-auto;
     }
 
     .time-table {
+        /* Tabel daftar sewa dengan width penuh, min-w-225, border collapse, text left */
         @apply w-full min-w-225
                border-collapse text-left;
     }
 
     .time-table th,
     .time-table td {
+        /* Header dan sel tabel dengan border, padding 2.5/3.25, font sans, text sm */
         @apply border-b border-slate-300
                px-2.5 py-3.25
                font-sans text-sm;
     }
 
     .time-table th {
+        /* Header tabel: font-semibold, color slate-600 */
         @apply font-semibold text-slate-600;
     }
 
     .time-note {
+        /* Catatan/footnote dengan font sans, text sm, color slate-500 */
         @apply font-sans text-sm text-slate-500;
     }
 
         /* Rental Countdown Status */
 
     .time-pill {
+        /* Pill badge status countdown dengan rounded-md, padding, font sm, font-semibold,
+         * tabular nums untuk konsistensi lebar angka */
         @apply inline-block rounded-md
                px-2.5 py-1.25
                font-sans text-sm font-semibold
@@ -134,22 +169,27 @@
     }
 
     .time-ok {
+        /* Status OK: background hijau, text hijau */
         @apply bg-green-100 text-green-800;
     }
 
     .time-warning {
+        /* Status warning: background amber, text amber */
         @apply bg-amber-100 text-amber-800;
     }
 
     .time-danger {
+        /* Status danger: background merah, text merah tua */
         @apply bg-red-100 text-red-700;
     }
 
 
     /* ========================================
-    Rental Management Modals
-    ======================================== */
+     Rental Management Modals
+     ======================================== */
     .time-detail {
+        /* Detail modal dengan grid 2 kolom, gap 2.5, text sm,
+         * responsive ke grid kolom 1 di max-600px */
         @apply my-4.5 grid gap-2.5
                grid-cols-[130px_minmax(0,1fr)]
                text-sm
@@ -157,14 +197,17 @@
     }
 
     .time-detail dt {
+        /* Definition term dengan text color slate-500 */
         @apply text-slate-500;
     }
 
     .time-detail dd {
+        /* Definition description dengan min-width 0 dan wrap anywhere */
         @apply min-w-0 wrap-anywhere;
     }
 
     .time-modal-actions {
+        /* Actions modal dengan margin top 4.5 dan flex justify-end dengan gap 2.5 */
         @apply mt-4.5 flex justify-end gap-2.5;
     }
 
@@ -174,20 +217,26 @@
        ======================================== */
 
     #extension-review[hidden] {
+        /* Hide extension review section when hidden attribute present */
         display: none !important;
     }
 
     #review-extensions {
+        /* Inline flex container untuk review extensions dengan gap 2.5 */
         @apply inline-flex items-center gap-2.5;
     }
 
     #extension-count {
+        /* Badge count extension dengan background putih, border rounded,
+         * padding, text bold, dan color indigo-600 */
         @apply rounded-full bg-white
                px-1.75 py-0.5
                text-xs font-bold text-indigo-600;
     }
 
     .admin-extension-row {
+        /* Baris extension row dengan flex wrap, items tercentang, justify antara keduanya,
+         * rounded-lg, border slate-200, dan padding 3.5 */
         @apply flex flex-wrap items-center
                justify-between gap-3
                rounded-lg border border-slate-200
@@ -195,12 +244,14 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+        /* Reduced motion preference: disable transition pada time-card */
         .time-card {
             transition: none;
         }
 
         .time-card:hover,
         .time-card:active {
+            /* Reset transform pada hover dan active */
             translate: none;
             scale: none;
         }

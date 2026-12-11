@@ -1,23 +1,35 @@
+/**
+ * @file users.css
+ * @description File styling untuk halaman manajemen pengguna di panel admin.
+ *              Berisi layout heading, toolbar, input form, tabel pengguna,
+ *              badge status verifikasi identitas, pagination, dan modal detail.
+ */
+
 @layer components {
   /* ========================================
-       Admin Users - Layout
-       ======================================== */
+     Admin Users - Layout
+     ======================================== */
 
   .users-heading {
+    /* Memungkinkan penggunaan font-display dengan ukuran 32px dan bold */
     @apply font-display text-[32px]
                font-bold;
   }
 
   .users-toolbar {
+    /* Toolbar layout dengan flex wrap, items terpusat, justify antara keduanya, dan gap 3 */
     @apply flex flex-wrap items-center
                justify-between gap-3;
   }
 
   .users-panel {
+    /* Panel utama dengan margin top 5, rounded-lg, background putih, padding 6 */
     @apply mt-5 rounded-lg bg-white p-6;
   }
 
   .users-input {
+    /* Input field dengan minimum width 0, width full hingga max-w-112.5,
+     * rounded-md, border, padding, dan font inherited */
     @apply min-w-0 w-full max-w-112.5
                rounded-md border border-slate-300
                px-3 py-2.5;
@@ -28,73 +40,89 @@
   /* Users Table */
 
   .users-table-wrap {
+    /* Wrapper tabel dengan margin top 4 dan overflow horizontal auto */
     @apply mt-4 overflow-x-auto;
   }
 
   .users-table {
+    /* Tabel pengguna dengan width penuh, min-w-195, border-collapse, dan text-align left */
     @apply w-full min-w-195
                border-collapse text-left;
   }
 
   .users-table th,
   .users-table td {
+    /* Header dan sel tabel dengan border, padding, dan text size small */
     @apply border-b border-slate-200
                px-2.5 py-3.5 text-sm;
   }
 
   .users-table th {
+    /* Header tabel dengan font-semibold dan text color slate-500 */
     @apply font-semibold text-slate-500;
   }
 
-  
+
   /* Identity Verification Status */
 
   .users-badge {
+    /* Badge status verifikasi dengan rounded-md, padding, text-xs, font-semibold */
     @apply inline-block rounded-md
                px-2.25 py-1
                text-xs font-semibold;
   }
 
   .users-verified {
+    /* Status terverifikasi: background hijau, text hijau */
     @apply bg-green-100 text-green-800;
   }
 
   .users-pending {
+    /* Status menunggu: background amber, text amber */
     @apply bg-amber-100 text-amber-800;
   }
 
   .users-rejected {
+    /* Status ditolak: background merah, text merah */
     @apply bg-red-100 text-red-800;
   }
 
   .users-missing {
+    /* Status tidak ada: background slate, text slate */
     @apply bg-slate-100 text-slate-600;
   }
 
   .users-pagination {
+    /* Pagination dengan flex wrap, items tercentang, justify antara keduanya */
     @apply mt-5 flex flex-wrap
                items-center justify-between gap-3;
   }
 
   /* Customer Detail Modal */
+
   .users-detail {
+    /* Detail modal dengan grid 2 kolom, gap 3, text size small */
     @apply mt-5 grid gap-3 text-sm
                grid-cols-[145px_minmax(0,1fr)];
   }
 
   .users-detail dt {
+    /* Definition term dengan text color slate-500 */
     @apply text-slate-500;
   }
 
   .users-detail dd {
+    /* Definition description dengan wrap anywheres */
     @apply wrap-anywhere;
   }
 
   .users-muted {
+    /* Teks muted dengan text size small dan color slate-500 */
     @apply text-sm text-slate-500;
   }
 
   #identity-review-actions button:disabled {
+    /*tombol disabled pada aksi review identitas */
     @apply cursor-not-allowed opacity-50;
   }
 }

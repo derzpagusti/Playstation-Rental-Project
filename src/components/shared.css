@@ -1,172 +1,333 @@
+/**
+ * @file shared.css
+ * @description Komponen UI shared/reusable yang dipakai di seluruh aplikasi (customer & admin)
+ * Berisi: wrapper layout, button variants, back button, password input wrapper, icon button, tooltip, field input, tab
+ * Menggunakan @layer components agar bisa di-extend/dioverride oleh layer lain
+ */
+
 @layer components {
+  /* ========================================
+     Layout Wrapper
+     ======================================== */
+
+  /*
+   * .wrap - Container utama halaman dengan max-width dan padding responsif
+   * Digunakan di hampir semua halaman untuk konsistensi layout
+   */
   .wrap {
-    @apply mx-auto w-full max-w-[1088px] px-6;
-  }
-
-  .btn {
-    @apply inline-block cursor-pointer rounded-md
-               border border-transparent px-8 py-3
-               text-center text-lg font-medium
-               transition-all duration-150 ease-out
-               hover:-translate-y-0.5 hover:shadow-lg
-               hover:shadow-slate-950/30 hover:brightness-110
-               active:translate-y-0 active:scale-95
-               active:shadow-none active:brightness-95
-               focus-visible:outline-2
-               focus-visible:outline-offset-2
-               focus-visible:outline-cyan-400
-               disabled:cursor-not-allowed disabled:opacity-50
-               disabled:hover:translate-y-0
-               disabled:hover:shadow-none
-               disabled:hover:brightness-100
-               disabled:active:scale-100;
-  }
-
-  .btn-cyan {
-    @apply bg-cyan-400 text-slate-900;
-  }
-
-  .btn-outline {
-    @apply border-white text-white;
-  }
-
-  .btn-indigo {
-    @apply bg-indigo-500 text-white;
-  }
-
-  .btn-ghost {
-    @apply border-slate-300 bg-white text-slate-800;
-  }
-
-  /* Shared Back Button */
-
-  .novaps-back-button {
-    @apply mb-6 inline-flex min-h-10
-            items-center justify-center gap-2
-            rounded-lg border border-slate-300
-            bg-white px-3.5 py-2.25
-            text-sm font-medium leading-[1.4]
-            text-slate-600 no-underline
-            transition-[background-color,border-color,color]
-            duration-150 ease-out
-            hover:border-indigo-300
-            hover:bg-indigo-50
-            hover:text-indigo-600
-            active:bg-indigo-100
-            focus-visible:outline-3
-            focus-visible:outline-offset-3
-            focus-visible:outline-indigo-300
-            motion-reduce:transition-none;
-  }
-
-  .novaps-back-button svg {
-    @apply shrink-0 transition-transform
-            duration-150 ease-out
-            motion-reduce:transition-none;
-  }
-
-  .novaps-back-button:hover svg {
-    @apply -translate-x-0.75
-            motion-reduce:translate-x-0;
-  }
-
-  /* Shared Password Visibility Toggle */
-
-  .password-input-wrapper {
-    @apply relative w-full;
-  }
-
-  .password-input-wrapper > input {
-    @apply w-full pr-10!;
-  }
-
-  .password-toggle {
-    @apply absolute top-1/2 right-2
-            flex size-7 -translate-y-1/2
-            cursor-pointer items-center
-            justify-center border-0
-            bg-transparent text-slate-500
-            transition-colors duration-150
-            hover:bg-transparent
-            hover:text-indigo-600
-            focus-visible:outline-2
-            focus-visible:outline-offset-0
-            focus-visible:outline-indigo-500;
-  }
-
-  .icon-btn {
-    @apply grid size-10 cursor-pointer
-            place-items-center rounded-lg
-            border border-transparent
-            bg-transparent text-white
-            transition-all duration-150 ease-out
-            hover:-translate-y-0.5
-            hover:scale-110 hover:bg-tip
-            focus-visible:bg-tip
-            focus-visible:outline-2
-            focus-visible:outline-offset-2
-            focus-visible:outline-cyan-400
-            active:scale-90;
-  }
-
-  .tooltip {
-    @apply pointer-events-none invisible
-            absolute top-[calc(100%+8px)]
-            left-1/2 z-20 w-max max-w-55
-            -translate-x-1/2 -translate-y-1
-            rounded-lg bg-tip px-3 py-1.5
-            text-center text-white opacity-0
-            shadow-lg transition-all duration-200
-            group-hover/tip:visible
-            group-hover/tip:translate-y-0
-            group-hover/tip:opacity-100
-            group-hover/tip:delay-150
-            group-has-focus-visible/tip:visible
-            group-has-focus-visible/tip:translate-y-0
-            group-has-focus-visible/tip:opacity-100;
-  }
-
-  .field-input {
-    @apply h-10.5 w-full rounded-lg
-           border border-slate-300
-           bg-white px-2.5
-           text-sm text-slate-800
-           transition-all duration-150
-           placeholder:text-slate-400
-           hover:border-indigo-300
-           focus:border-indigo-500
-           focus:ring-3
-           focus:ring-indigo-500/20
-           focus:outline-none
-           read-only:cursor-default
-           read-only:border-slate-200
-           read-only:bg-slate-50
-           read-only:text-slate-600
-           read-only:hover:border-slate-200
-           disabled:cursor-default
-           disabled:border-slate-200
-           disabled:bg-slate-50
-           disabled:text-slate-600
-           group-data-invalid/field:border-red-600;
+    @apply mx-auto max-w-[1200px] px-4 lg:px-8;
   }
 
   /* ========================================
-    Order Status - Navigation Tabs
-    ======================================== */
+     Button Variants - Sistem button terpusat
+     ======================================== */
 
+  /*
+   * .btn - Base button styles
+   * Foundation untuk semua variant button, include focus-visible untuk accessibility
+   */
+  .btn {
+    @apply inline-flex items-center justify-center
+           gap-2 rounded-lg px-4 py-2.5
+           font-sans text-sm font-semibold
+           transition-[background-color,border-color,color,box-shadow,transform]
+           duration-150 ease-out
+           focus-visible:outline-2
+           focus-visible:outline-offset-2
+           focus-visible:outline-indigo-500
+           disabled:cursor-not-allowed
+           disabled:opacity-50
+           motion-reduce:transition-none;
+  }
+
+  /*
+   * .btn-primary - Button utama (CTA utama)
+   * Warna indigo-600, hover ke indigo-700, active scale down
+   */
+  .btn-primary {
+    @apply bg-indigo-600 text-white
+           enabled:hover:bg-indigo-700
+           enabled:active:scale-[0.98];
+  }
+
+  /*
+   * .btn-secondary - Button sekunder (alternative action)
+   * Outline style dengan border slate-300, hover ke slate-100
+   */
+  .btn-secondary {
+    @apply border border-slate-300 bg-white text-slate-700
+           enabled:hover:bg-slate-50
+           enabled:hover:border-slate-400
+           enabled:active:scale-[0.98];
+  }
+
+  /*
+   * .btn-danger - Button aksi destructif (delete, reject, cancel)
+   * Warna merah-600, hover ke merah-700
+   */
+  .btn-danger {
+    @apply bg-red-600 text-white
+           enabled:hover:bg-red-700
+           enabled:active:scale-[0.98];
+  }
+
+  /*
+   * .btn-ghost - Button minimal (tertiary action)
+   * Transparent background, hover ke slate-100
+   */
+  .btn-ghost {
+    @apply bg-transparent text-slate-600
+           enabled:hover:bg-slate-100
+           enabled:active:scale-[0.98];
+  }
+
+  /*
+   * .btn-sm - Button ukuran kecil (compact)
+   * Padding reduced untuk UI dense
+   */
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs gap-1.5;
+  }
+
+  /*
+   * .btn-lg - Button ukuran besar (prominent CTA)
+   * Padding increased, text-base untuk emphasis
+   */
+  .btn-lg {
+    @apply px-6 py-3 text-base gap-2.5;
+  }
+
+  /*
+   * .btn-block - Button full width (mobile friendly)
+   * Width 100% untuk stack layout di mobile
+   */
+  .btn-block {
+    @apply w-full;
+  }
+
+  /* ========================================
+     NovaPS Back Button - Tombol kembali khas NovaPS
+     ======================================== */
+
+  /*
+   * .novaps-back-button - Tombol kembali dengan icon panah
+   * Style minimal, hover bg-slate-100, focus ring indigo
+   * Digunakan di halaman detail untuk navigasi back
+   */
+  .novaps-back-button {
+    @apply inline-flex items-center gap-1.5
+           rounded-lg border border-slate-200
+           bg-white px-3 py-2 text-sm
+           font-medium text-slate-700
+           no-underline
+           transition-[background-color,border-color]
+           duration-150
+           hover:bg-slate-50 hover:border-slate-300
+           focus-visible:outline-2
+           focus-visible:outline-offset-2
+           focus-visible:outline-indigo-500
+           motion-reduce:transition-none;
+  }
+
+  .novaps-back-button svg {
+    @apply shrink-0 size-4;
+  }
+
+  /* ========================================
+     Password Input Wrapper - Wrapper untuk input password dengan toggle visibility
+     ======================================== */
+
+  /*
+   * .password-input-wrapper - Container relative untuk input + toggle button
+   * Position relative agar toggle button bisa absolute di dalam input
+   */
+  .password-input-wrapper {
+    @apply relative;
+  }
+
+  /*
+   * .password-toggle - Button toggle show/hide password
+   * Position absolute di kanan input, aria-label untuk accessibility
+   */
+  .password-toggle {
+    @apply absolute right-3 top-1/2 -translate-y-1/2
+           cursor-pointer text-slate-400
+           hover:text-slate-600
+           focus-visible:outline-none
+           focus-visible:ring-2
+           focus-visible:ring-indigo-500
+           focus-visible:ring-offset-2;
+  }
+
+  .password-toggle svg {
+    @apply size-5;
+  }
+
+  /* ========================================
+     Icon Button - Button hanya icon (compact)
+     ======================================== */
+
+  /*
+   * .icon-btn - Button berbentuk lingkaran hanya untuk icon
+   * Size 10 (40px), rounded-full, hover bg-slate-100
+   * Digunakan untuk action button di table, header, dll
+   */
+  .icon-btn {
+    @apply grid size-10 cursor-pointer
+           place-items-center rounded-full
+           border border-slate-200 bg-white
+           text-slate-500
+           transition-[background-color,border-color,color]
+           duration-150
+           hover:bg-slate-50 hover:border-slate-300
+           hover:text-slate-700
+           focus-visible:outline-2
+           focus-visible:outline-offset-2
+           focus-visible:outline-indigo-500
+           disabled:cursor-not-allowed
+           disabled:opacity-50
+           motion-reduce:transition-none;
+  }
+
+  .icon-btn svg {
+    @apply size-5;
+  }
+
+  /* ========================================
+     Tooltip - Tooltip sederhana CSS-only
+     ======================================== */
+
+  /*
+   * .tooltip - Container untuk tooltip (relative positioning)
+   * Menggunakan data-tooltip attribute untuk content
+   */
+  .tooltip {
+    @apply relative inline-block cursor-help;
+  }
+
+  /*
+   * .tooltip::after - Tooltip content (hidden by default)
+   * Absolute positioned di atas element, opacity 0 -> 1 on hover
+   * Arrow dibuat dengan border triangle technique
+   */
+  .tooltip::after {
+    content: attr(data-tooltip);
+    @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-2
+           whitespace-nowrap rounded-md bg-slate-900
+           px-2.5 py-1.5 text-xs font-medium text-white
+           opacity-0 pointer-events-none
+           transition-opacity duration-150;
+  }
+
+  /*
+   * .tooltip::before - Tooltip arrow (triangle)
+   * Border technique untuk membuat segitiga ke bawah
+   */
+  .tooltip::before {
+    content: "";
+    @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-1
+           border-4 border-transparent border-t-slate-900
+           opacity-0 pointer-events-none
+           transition-opacity duration-150;
+  }
+
+  /*
+   * .tooltip:hover::after, .tooltip:hover::before - Show tooltip on hover
+   * Opacity 1 untuk menampilkan tooltip dan arrow
+   */
+  .tooltip:hover::after,
+  .tooltip:hover::before {
+    @apply opacity-100;
+  }
+
+  /* ========================================
+     Field Input - Input field standard untuk form
+     ======================================== */
+
+  /*
+   * .field-input - Base input field styles
+   * Consistent sizing, border, focus ring, disabled state
+   * Digunakan di semua form (login, register, order, admin, dll)
+   */
+  .field-input {
+    @apply w-full min-w-0 rounded-md
+           border border-slate-300 bg-white
+           px-3 py-2.5 text-sm text-slate-900
+           placeholder:text-slate-400
+           transition-[border-color,box-shadow]
+           duration-150
+           hover:border-slate-400
+           focus:border-indigo-500
+           focus:ring-3 focus:ring-indigo-500/12
+           focus:outline-none
+           disabled:cursor-not-allowed
+           disabled:bg-slate-100
+           disabled:text-slate-500
+           motion-reduce:transition-none;
+  }
+
+  /*
+   * .field-input[readonly] - Readonly input styling
+   * Background muted, text muted untuk indicate non-editable
+   */
+  .field-input[readonly] {
+    @apply bg-slate-100 text-slate-500;
+  }
+
+  /*
+   * .field-input:disabled - Disabled input styling
+   * Cursor not-allowed, background muted, text muted
+   */
+  .field-input:disabled {
+    @apply cursor-not-allowed bg-slate-100 text-slate-400;
+  }
+
+  /*
+   * textarea.field-input - Textarea specific height
+   * Auto height untuk multiline input
+   */
+  textarea.field-input {
+    @apply min-h-[100px] resize-y;
+  }
+
+  /*
+   * select.field-input - Select dropdown styling
+   * Appearance-auto untuk native dropdown arrow
+   */
+  select.field-input {
+    @apply cursor-pointer appearance-auto;
+  }
+
+  /* ========================================
+     Tab Component - Tab navigation sederhana
+     ======================================== */
+
+  /*
+   * .tab-list - Container untuk tab buttons
+   * Flex layout dengan gap, border bottom sebagai indicator container
+   */
+  .tab-list {
+    @apply flex gap-1 border-b border-slate-200;
+  }
+
+  /*
+   * .tab - Individual tab button
+   * Padding, font weight, color transition, bottom border untuk active state
+   */
   .tab {
-    @apply cursor-pointer whitespace-nowrap
-            border-b-2 border-transparent
-            px-3 pt-1 pb-2
-            text-base text-slate-500
-            transition-all duration-200 ease-out
-            hover:-translate-y-0.5
-            hover:text-blue-600
-            active:scale-95
-            aria-selected:border-blue-600
-            aria-selected:text-blue-600
-            focus-visible:outline-2
-            focus-visible:outline-offset-2
-            focus-visible:outline-blue-600;
+    @apply px-4 py-3 text-sm font-medium text-slate-500
+           border-b-2 border-transparent
+           hover:text-slate-700 hover:border-slate-300
+           transition-[color,border-color] duration-150
+           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500
+           motion-reduce:transition-none;
+  }
+
+  /*
+   * .tab[aria-selected="true"] - Active tab state
+   * Warna indigo, border indigo untuk visual active indicator
+   */
+  .tab[aria-selected="true"] {
+    @apply text-indigo-600 border-indigo-600;
   }
 }

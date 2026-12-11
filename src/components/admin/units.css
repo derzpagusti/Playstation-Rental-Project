@@ -1,7 +1,17 @@
+/**
+ * @file units.css
+ * @description Komponen UI untuk halaman Manage Units (Kelola Unit Rental)
+ * Terdapat 5 bagian utama: Units Page Layout, Buttons & Fields, Inventory Statistics, Device Management Dialog, dan Schedule Detail Modal
+ */
+
 /* =========================================
    NovaPS - Manage Units
    ========================================= */
 
+/*
+ * .units-page - Container utama halaman units
+ * Grid layout dengan gap 5, text-slate-900
+ */
 .units-page {
   @apply grid min-w-0 gap-5 text-slate-900;
 }
@@ -21,7 +31,7 @@
 
 .units-toolbar {
   @apply flex flex-wrap items-center
-           justify-between gap-3;
+         justify-between gap-3;
 }
 
 .units-status {
@@ -30,14 +40,15 @@
 
 .units-panel {
   @apply min-w-0 rounded-xl
-           border border-slate-200
-           bg-white p-5;
+         border border-slate-200
+         bg-white p-5;
 }
 
 /* =========================================
    Buttons and Fields
    ========================================= */
 
+/* Base style untuk primary dan secondary buttons */
 .units-primary,
 .units-secondary {
   display: inline-flex;
@@ -61,6 +72,7 @@
     border-color 0.15s;
 }
 
+/* Primary button - biru Indigo */
 .units-primary {
   background: #4f46e5;
   color: #fff;
@@ -70,6 +82,7 @@
   background: #4338ca;
 }
 
+/* Secondary button - putih dengan teks abu-abu */
 .units-secondary {
   background: #fff;
   color: #475569;
@@ -94,6 +107,10 @@
   outline-offset: 3px;
 }
 
+/*
+ * .units-field - Input field standar
+ * Padding 9/12, border abu-abu, focus dengan shadow biru
+ */
 .units-field {
   display: block;
   width: 100%;
@@ -127,6 +144,7 @@
    Inventory Statistics
    ========================================= */
 
+/* Grid statistik inventory dengan 4 kolom */
 .units-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -156,6 +174,7 @@
    Category Pricing
    ========================================= */
 
+/* Grid pricing kategori dengan 2 kolom */
 .units-pricing-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -207,6 +226,7 @@
   margin-top: auto;
 }
 
+/* Inconsistent state - warning kartu pricing */
 .units-price-card[data-state="inconsistent"] {
   background: #fffbeb;
   border-color: #fde68a;
@@ -251,6 +271,7 @@
   cursor: pointer;
 }
 
+/* Active tab - biru */
 .units-tabs button[aria-pressed="true"] {
   background: #4f46e5;
   color: #fff;
@@ -311,6 +332,7 @@
   font-size: 11px;
 }
 
+/* Status badge di tabel device */
 .units-device-status {
   display: inline-flex;
   padding: 5px 9px;
@@ -383,6 +405,7 @@
    Device Management Dialog
    ========================================= */
 
+/* Modal dialog untuk detail/aksi device */
 .units-dialog {
   position: fixed;
   inset: 0;
@@ -534,8 +557,7 @@
    NovaPS - Device Schedule
    ========================================= */
 
-/* View Navigation */
-
+/* View Navigation - Tab navigasi view scheduler */
 .units-view-tabs {
   display: flex;
   align-items: center;
@@ -569,6 +591,7 @@
   background: #eef2ff;
 }
 
+/* Active view tab - biru */
 .units-view-tab[aria-pressed="true"] {
   background: #4f46e5;
   border-color: #4f46e5;
@@ -587,15 +610,13 @@
 }
 
 /* Scheduler Panel */
-
 .units-schedule-panel {
   display: grid;
   gap: 18px;
   min-width: 0;
 }
 
-/* Schedule Filters */
-
+/* Schedule Filters - Filter rentang tanggal dan status */
 .units-schedule-filters {
   display: grid;
 
@@ -622,8 +643,7 @@
   font-weight: 600;
 }
 
-/* Schedule Navigation */
-
+/* Schedule Navigation - Tombol prev/today/next */
 .units-schedule-navigation {
   display: flex;
   align-items: center;
@@ -698,8 +718,7 @@
   font-weight: 600;
 }
 
-/* Schedule Legend */
-
+/* Schedule Legend - Legend status rental */
 .units-schedule-legend {
   display: flex;
   align-items: center;
@@ -737,6 +756,7 @@
   border-radius: 3px;
 }
 
+/* Legend dot colors - sesuai status rental */
 .units-legend-dot[data-state="pending"] {
   background: #64748b;
 }
@@ -773,8 +793,7 @@
   background: #94a3b8;
 }
 
-/* DayPilot Container */
-
+/* DayPilot Container - Container utama scheduler */
 .units-scheduler-container {
   min-width: 0;
   width: 100%;
@@ -808,12 +827,11 @@
   line-height: 1.7;
 }
 
-/* Event Detail */
-
 /* =========================================
    Rental Schedule Detail Modal
    ========================================= */
 
+/* Modal detail schedule rental unit */
 .units-schedule-detail-modal {
   position: fixed;
   inset: 0;
@@ -870,7 +888,6 @@
 }
 
 /* Delayed Delivery Warning */
-
 .units-schedule-detail-note[data-state="delayed"] {
   background: #fff7ed;
   color: #9a3412;
@@ -908,13 +925,12 @@
   line-height: 1;
 }
 
-/* Prevent background scrolling. */
+/* Prevent background scrolling */
 body:has(.units-schedule-detail-modal[open]) {
   overflow: hidden;
 }
 
 /* Responsive Modal */
-
 @media (max-width: 640px) {
   .units-schedule-detail-modal {
     width: calc(100% - 24px);
@@ -979,8 +995,7 @@ body:has(.units-schedule-detail-modal[open]) {
   overflow-wrap: anywhere;
 }
 
-/* Responsive */
-
+/* Responsive - grid detail 2 kolom di tablet */
 @media (max-width: 900px) {
   .units-schedule-detail-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
