@@ -1,423 +1,449 @@
 <?php
-/**
- * @file time-remaining.php
- * @description Halaman admin untuk manajemen waktu rental (Rental Time Management).
- * Fitur: Menampilkan rental aktif, rental terlambat (overdue), denda keterlambatan (late fees),
- * dan permintaan perpanjangan (extensions) dalam 4 tab terpisah.
- * Termasuk modal detail untuk verifikasi pembayaran denda, approve/reject perpanjangan,
- * dan konfirmasi pembayaran perpanjangan.
- * Hanya admin dan owner yang dapat mengakses halaman ini.
- */
-
 declare(strict_types=1);
 
-// Load bootstrap aplikasi (konfigurasi DB, session, helper functions)
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
-// Load layout admin (header, sidebar, fungsi render_admin_header, render_admin_sidebar)
 require_once __DIR__ . '/../../app/partials/admin-layout.php';
 
-// Mencegah caching halaman sensitif admin
 header('Cache-Control: private, no-store');
 
-// Ambil data autentikasi dari session
 $auth = $_SESSION['auth'] ?? null;
 
-// Validasi: Pastikan user sudah login dan memiliki user_id yang valid
-if (!is_array($auth) || (int)($auth['user_id'] ?? 0) < 1) {
-  // Redirect ke halaman login jika tidak terautentikasi
-  header('Location: /admin/login.php');
-  exit;
+if (
+    !is_array($auth) ||
+    (int) ($auth['user_id'] ?? 0) < 1
+) {
+    header('Location: /admin/login.php');
+    exit;
 }
 
-// Validasi role: Hanya admin dan owner yang boleh akses halaman ini
 if (!in_array($auth['role'] ?? null, ['admin', 'owner'], true)) {
-  http_response_code(403);
-  exit('403 Forbidden');
+    http_response_code(403);
+    exit('403 Forbidden');
 }
 
-// Verifikasi ke database: Pastikan user masih ada dan rolenya konsisten dengan session
 $stmt = $pdo->prepare(
-  "SELECT full_name, role FROM users WHERE user_id = :id AND role IN ('admin','owner')"
+    "SELECT full_name, role
+     FROM users
+     WHERE user_id = :id
+       AND role IN ('admin', 'owner')"
 );
 
-$stmt->execute(['id' => (int)$auth['user_id']]);
-
+$stmt->execute(['id' => (int) $auth['user_id']]);
 $staff = $stmt->fetch(PDO::FETCH_ASSOC);
 
-// Jika user tidak ditemukan di DB atau role tidak cocok, hapus session dan redirect ke login
 if (!$staff || $staff['role'] !== $auth['role']) {
-  unset($_SESSION['auth']);
-  header('Location: /admin/login.php');
-  exit;
+    unset($_SESSION['auth']);
+    header('Location: /admin/login.php');
+    exit;
 }
 
-// Generate CSRF token untuk admin panel jika belum ada
 $_SESSION['admin_csrf'] ??= bin2hex(random_bytes(32));
 
-// Helper function untuk escaping output HTML (mencegah XSS)
-$esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-
-// Helper function untuk format rupiah
-$fmt = static fn($n): string => 'Rp ' . number_format((float)$n, 0, ',', '.');
-
-// Helper function untuk format tanggal Indonesia
-$date = static fn($ts): string => (new DateTime($ts, new DateTimeZone('Asia/Jakarta')))->format('d M Y H:i');
-
-// Helper function untuk format durasi (jam/menit)
-$duration = static fn(int $seconds): string => {
-  if ($seconds < 0) return 'Expired';
-  $h = floor($seconds / 3600);
-  $m = floor(($seconds % 3600) / 60);
-  if ($h > 0) return "{$h}h {$m}m";
-  return "{$m}m";
-};
-
+$esc = static fn(string $value): string =>
+    htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 ?>
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rental Time - NovaPS Admin</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
-  <meta name="admin-csrf" content="<?= $esc($_SESSION['admin_csrf']) ?>">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Time Remaining - NovaPS Admin</title>
+        <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+        <link rel="preconnect"href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
+        <meta name="admin-csrf" content="<?= $esc($_SESSION['admin_csrf']) ?>">
 
-  <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
+        <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
+        
+    <script src="<?= asset('/assets/js/admin-time-remaining-ssr.js') ?>" defer></script>
+    <script src="<?= asset('/assets/js/admin-extensions.js') ?>" defer></script>
+    <script src="<?= asset('/assets/js/admin-late-fees.js') ?>" defer></script>
 
-  <!-- Custom JS untuk halaman Time Remaining (rental aktif, overdue, late fees, extensions) -->
-  <script src="<?= asset('/assets/js/admin-time-remaining-ssr.js') ?>" defer></script>
 </head>
+
 <body class="min-h-screen bg-slate-100 text-slate-800">
 
-  <!-- Render header admin dengan nama staff -->
-  <?php render_admin_header((string) $staff['full_name']); ?>
+<?php render_admin_header((string) $staff['full_name']); ?>
 
-  <div class="admin-shell">
+<div class="admin-shell">
 
-    <!-- Render sidebar admin dengan menu 'time-remaining' aktif -->
-    <?php render_admin_sidebar('time-remaining'); ?>
+    <?php render_admin_sidebar('time'); ?>
 
-    <main class="time-main">
-      <!-- Page Header -->
-      <header class="time-header">
-        <div>
-          <h1 class="time-title">Rental Time Management</h1>
-          <p class="time-subtitle">Monitor active rentals, overdue devices, late fees, and extensions</p>
-        </div>
-        <div class="time-header-actions">
-          <button id="refresh-time" type="button" class="btn-secondary" aria-label="Refresh rental time data">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            Refresh
-          </button>
-        </div>
-      </header>
+    <main>
+        <div class="time-header">
+            <h1 class="font-display text-[32px] font-bold">
+                Time Remaining Orders
+            </h1>
 
-      <!-- Tab Navigation -->
-      <nav class="time-tabs" aria-label="Rental time views">
-        <button type="button" class="time-tab" data-time-view="active" aria-pressed="true" aria-controls="active-view">Active Rentals</button>
-        <button type="button" class="time-tab" data-time-view="overdue" aria-pressed="false" aria-controls="overdue-view">Overdue</button>
-        <button type="button" class="time-tab" data-time-view="late-fees" aria-pressed="false" aria-controls="late-fees-view">Late Fees</button>
-        <button type="button" class="time-tab" data-time-view="extensions" aria-pressed="false" aria-controls="extensions-view">Extensions</button>
-      </nav>
-
-      <!-- =====================================
-          TAB 1: ACTIVE RENTALS
-          ===================================== -->
-      <section id="active-view" class="time-view-content" aria-label="Active rentals">
-        <div class="time-toolbar">
-          <h2 class="time-section-title">Active Rentals</h2>
-          <p class="time-status">Devices currently rented out with time remaining</p>
+            <button id="refresh-rentals"
+                    type="button"
+                    class="time-btn">
+                Refresh Data
+            </button>
+            <button id="review-extensions" type="button" class="time-btn">
+                Extension Requests
+                <span id="extension-count">0</span>
+            </button>
         </div>
 
-        <p id="active-message" class="time-message" role="status" aria-live="polite">Loading active rentals...</p>
+        <section class="time-grid"
+                 aria-label="Rental summary">
 
-        <div class="table-responsive">
-          <table class="time-table">
-            <thead>
-              <tr>
-                <th>Rental ID</th>
-                <th>Customer</th>
-                <th>Device</th>
-                <th>Start Time</th>
-                <th>End Time</th>
-                <th>Time Remaining</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="active-body">
-              <tr>
-                <td colspan="8" class="text-center text-slate-500 py-8">Loading...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+            <button class="time-card"
+                    type="button"
+                    data-chip="all"
+                    aria-pressed="true">
+                <span class="time-card-label">In rental</span>
+                <span class="time-card-value"
+                      data-chip-value>0</span>
+            </button>
 
-        <p id="active-empty" class="time-empty hidden">No active rentals.</p>
-      </section>
+            <button class="time-card"
+                    type="button"
+                    data-chip="h4"
+                    aria-pressed="false">
+                <span class="time-card-label">
+                    Ending within 4 hours
+                </span>
+                <span class="time-card-value"
+                      data-chip-value>0</span>
+            </button>
 
-      <!-- =====================================
-          TAB 2: OVERDUE RENTALS
-          ===================================== -->
-      <section id="overdue-view" class="time-view-content hidden" aria-label="Overdue rentals">
-        <div class="time-toolbar">
-          <h2 class="time-section-title">Overdue Rentals</h2>
-          <p class="time-status">Rentals past their end time - immediate action required</p>
-        </div>
+            <button class="time-card"
+                    type="button"
+                    data-chip="h1"
+                    aria-pressed="false">
+                <span class="time-card-label">
+                    Ending within 1 hour
+                </span>
+                <span class="time-card-value"
+                      data-chip-value>0</span>
+            </button>
 
-        <p id="overdue-message" class="time-message" role="status" aria-live="polite">Loading overdue rentals...</p>
+            <button class="time-card"
+                    type="button"
+                    data-chip="overdue"
+                    aria-pressed="false">
+                <span class="time-card-label">Overdue</span>
+                <span class="time-card-value"
+                      data-chip-value>0</span>
+            </button>
+        </section>
 
-        <div class="table-responsive">
-          <table class="time-table">
-            <thead>
-              <tr>
-                <th>Rental ID</th>
-                <th>Customer</th>
-                <th>Device</th>
-                <th>Due Time</th>
-                <th>Overdue By</th>
-                <th>Late Fee/Day</th>
-                <th>Accrued Late Fee</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="overdue-body">
-              <tr>
-                <td colspan="8" class="text-center text-slate-500 py-8">Loading...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <section class="time-panel">
+            <div class="time-toolbar">
+                <input id="search"
+                       class="time-input time-search"
+                       type="search"
+                       maxlength="100"
+                       placeholder="Search name, phone, device or booking code...">
 
-        <p id="overdue-empty" class="time-empty hidden">No overdue rentals.</p>
-      </section>
+                <select id="status-filter"
+                        class="time-input">
+                    <option value="all">All Status</option>
+                    <option value="over4">More than 4 hours</option>
+                    <option value="h4">Within 4 hours</option>
+                    <option value="h1">Within 1 hour</option>
+                    <option value="overdue">Overdue</option>
+                </select>
+            </div>
 
-      <!-- =====================================
-          TAB 3: LATE FEES (Unpaid)
-          ===================================== -->
-      <section id="late-fees-view" class="time-view-content hidden" aria-label="Unpaid late fees">
-        <div class="time-toolbar">
-          <h2 class="time-section-title">Unpaid Late Fees</h2>
-          <p class="time-status">Late fees pending payment from customers</p>
-        </div>
+            <div class="time-table-wrap">
+                <table class="time-table">
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Booking</th>
+                            <th>Device</th>
+                            <th>Duration</th>
+                            <th>Delivered</th>
+                            <th>Time Remaining</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tr-body"></tbody>
+                </table>
+            </div>
 
-        <p id="late-fees-message" class="time-message" role="status" aria-live="polite">Loading late fees...</p>
+            <p id="tr-empty"
+               class="time-note"
+               hidden>
+                No active rentals.
+            </p>
 
-        <div class="table-responsive">
-          <table class="time-table">
-            <thead>
-              <tr>
-                <th>Late Fee ID</th>
-                <th>Customer</th>
-                <th>Rental</th>
-                <th>Device</th>
-                <th>Days Late</th>
-                <th>Fee/Day</th>
-                <th>Total Fee</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="late-fees-body">
-              <tr>
-                <td colspan="9" class="text-center text-slate-500 py-8">Loading...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+            <p id="tr-message"
+               class="time-note"
+               role="status"
+               aria-live="polite">
+                Loading rentals...
+            </p>
 
-        <p id="late-fees-empty" class="time-empty hidden">No unpaid late fees.</p>
-      </section>
+            <p class="time-note mt-4">
+                Late fees are charged at Rp10.000 per hour, rounded up.
+            </p>
+        </section>
 
-      <!-- =====================================
-          TAB 4: EXTENSIONS (Pending)
-          ===================================== -->
-      <section id="extensions-view" class="time-view-content hidden" aria-label="Pending extensions">
-        <div class="time-toolbar">
-          <h2 class="time-section-title">Pending Extensions</h2>
-          <p class="time-status">Customer requests for rental extension awaiting approval</p>
-        </div>
+        <section class="mt-6 rounded-lg bg-white p-6 shadow-sm">
+            <h2 class="mb-2 text-xl font-semibold">
+                Unpaid Late Fees
+            </h2>
 
-        <p id="extensions-message" class="time-message" role="status" aria-live="polite">Loading extensions...</p>
+            <p class="mb-4 text-sm text-slate-500">
+                Receive late fee payments by Cash or QRIS
+                after the console has been returned.
+            </p>
 
-        <div class="table-responsive">
-          <table class="time-table">
-            <thead>
-              <tr>
-                <th>Extension ID</th>
-                <th>Customer</th>
-                <th>Rental</th>
-                <th>Device</th>
-                <th>Current End</th>
-                <th>Requested End</th>
-                <th>Extra Days</th>
-                <th>Extension Fee</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="extensions-body">
-              <tr>
-                <td colspan="10" class="text-center text-slate-500 py-8">Loading...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+            <button
+                type="button"
+                id="refresh-late-fees"
+                class="time-btn mb-4"
+            >
+                Refresh Late Fees
+            </button>
 
-        <p id="extensions-empty" class="time-empty hidden">No pending extensions.</p>
-      </section>
+            <div class="time-table-wrap">
+                <table class="time-table">
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Booking</th>
+                            <th>Device</th>
+                            <th>Late Fee</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="late-fee-body"></tbody>
+                </table>
+            </div>
+
+            <p
+                id="late-fee-message"
+                class="time-note"
+                role="status"
+                aria-live="polite"
+            ></p>
+        </section>
+
     </main>
-  </div>
-  <!-- End Admin Shell -->
+</div>
 
-  <!-- =====================================
-      MODAL: Late Fee Payment Verification
-      ===================================== -->
-  <dialog id="late-fee-modal" class="time-modal" aria-labelledby="late-fee-modal-title" aria-modal="true">
-    <div class="time-modal-header">
-      <h2 id="late-fee-modal-title" class="time-modal-title">Verify Late Fee Payment</h2>
-      <button id="late-fee-modal-close" type="button" class="btn-secondary" aria-label="Close modal">&times;</button>
+<div id="return-modal"
+     class="time-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="return-modal-title"
+     hidden>
+
+    <div class="time-dialog">
+        <div class="time-header">
+            <h2 id="return-modal-title"
+                class="font-display text-xl font-bold">
+                Rental Detail
+            </h2>
+
+            <button id="return-close"
+                    class="time-secondary"
+                    type="button"
+                    aria-label="Close">
+                ✕
+            </button>
+        </div>
+
+        <dl id="return-detail" class="time-detail"></dl>
+
+        <label for="return-condition"
+               class="time-note">
+            Condition at Return (optional)
+        </label>
+
+        <textarea id="return-condition"
+                  class="time-input w-full resize-y"
+                  maxlength="100"
+                  rows="3"
+                  placeholder="Contoh: Perangkat dalam kondisi baik"></textarea>
+
+        <p id="return-error"
+           role="alert"
+           class="mt-2 text-red-700"></p>
+
+        <div class="time-modal-actions">
+            <button id="return-cancel"
+                    type="button"
+                    class="time-secondary">
+                Cancel
+            </button>
+
+            <button id="return-submit"
+                    type="button"
+                    class="time-btn">
+                Confirm Return
+            </button>
+        </div>
     </div>
+</div>
 
-    <form id="late-fee-form" class="time-modal-body" novalidate>
-      <input type="hidden" name="csrf" value="<?= $esc($_SESSION['admin_csrf']) ?>">
-      <input type="hidden" name="late_fee_id" id="late-fee-id">
+<div
+    id="late-fee-modal"
+    class="time-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="late-fee-modal-title"
+    hidden
+>
+    <div class="time-dialog">
+        <div class="time-header">
+            <h2 id="late-fee-modal-title">
+                Receive Late Fee Payment
+            </h2>
 
-      <div class="time-modal-info">
-        <h3 class="time-modal-info-title">Late Fee Details</h3>
-        <dl id="late-fee-details" class="time-modal-details"></dl>
-      </div>
+            <button
+                id="late-fee-close"
+                class="time-secondary"
+                type="button"
+                aria-label="Close"
+            >✕</button>
+        </div>
 
-      <div class="time-modal-field">
-        <label for="late-fee-verified-amount" class="time-modal-label">Verified Amount (Rp) <span class="text-red-500">*</span></label>
-        <input
-          type="number"
-          id="late-fee-verified-amount"
-          name="verified_amount"
-          class="time-modal-input"
-          min="1"
-          step="1"
-          required
-          placeholder="Enter verified payment amount"
+        <dl id="late-fee-detail" class="time-detail"></dl>
+
+        <fieldset class="mt-4">
+            <legend class="mb-2 font-semibold">
+                Payment Method
+            </legend>
+
+            <label class="mr-5">
+                <input
+                    type="radio"
+                    name="late-fee-method"
+                    value="Cash"
+                    checked
+                >
+                Cash
+            </label>
+
+            <label>
+                <input
+                    type="radio"
+                    name="late-fee-method"
+                    value="QRIS"
+                >
+                QRIS
+            </label>
+        </fieldset>
+
+        <div
+            id="late-fee-qris"
+            class="mt-4 text-center"
+            hidden
         >
-      </div>
+            <img
+                src="/assets/img/qris.png"
+                alt="NovaPS QRIS"
+                class="mx-auto max-w-60"
+            >
 
-      <div class="time-modal-field">
-        <label for="late-fee-notes" class="time-modal-label">Admin Notes (Optional)</label>
-        <textarea
-          id="late-fee-notes"
-          name="notes"
-          class="time-modal-textarea"
-          rows="3"
-          placeholder="Notes about payment verification..."
-          maxlength="500"
-        ></textarea>
-      </div>
+            <p class="mt-2 text-sm">
+                Verify payment in the recipient
+                account before confirmation.
+            </p>
+        </div>
 
-      <p id="late-fee-error" class="time-modal-error hidden" role="alert"></p>
+        <p id="late-fee-instructions" class="time-note mt-4">
+            Confirm only after receiving the payment.
+        </p>
 
-      <div class="time-modal-footer">
-        <button type="button" id="late-fee-reject" class="btn-danger">Reject Payment</button>
-        <button type="submit" id="late-fee-approve" class="btn-success">Verify Payment</button>
-      </div>
-    </form>
-  </dialog>
+        <p
+            id="late-fee-error"
+            class="time-note"
+            role="alert"
+        ></p>
 
-  <!-- =====================================
-      MODAL: Extension Decision (Approve/Reject)
-      ===================================== -->
-  <dialog id="extension-decision-modal" class="time-modal" aria-labelledby="extension-decision-modal-title" aria-modal="true">
-    <div class="time-modal-header">
-      <h2 id="extension-decision-modal-title" class="time-modal-title">Extension Request</h2>
-      <button id="extension-decision-modal-close" type="button" class="btn-secondary" aria-label="Close modal">&times;</button>
+        <div class="mt-5 flex justify-end gap-3">
+            <button
+                id="late-fee-cancel"
+                class="time-secondary"
+                type="button"
+            >
+                Cancel
+            </button>
+
+            <button
+                id="late-fee-submit"
+                class="time-btn"
+                type="button"
+            >
+                Confirm Payment
+            </button>
+        </div>
     </div>
+</div>
 
-    <div class="time-modal-body">
-      <input type="hidden" name="csrf" value="<?= $esc($_SESSION['admin_csrf']) ?>">
-      <input type="hidden" name="extension_id" id="extension-decision-id">
+<div id="extension-modal"
+     class="time-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="extension-modal-title"
+     hidden>
 
-      <div class="time-modal-info">
-        <h3 class="time-modal-info-title">Extension Details</h3>
-        <dl id="extension-decision-details" class="time-modal-details"></dl>
-      </div>
+    <div class="time-dialog max-w-170">
+        <div class="time-header">
+            <h2 id="extension-modal-title"
+                class="font-display text-xl font-bold">
+                Extension Requests
+            </h2>
 
-      <div class="time-modal-field">
-        <label for="extension-decision-notes" class="time-modal-label">Admin Notes (Optional)</label>
-        <textarea
-          id="extension-decision-notes"
-          name="notes"
-          class="time-modal-textarea"
-          rows="3"
-          placeholder="Notes for customer..."
-          maxlength="500"
-        ></textarea>
-      </div>
+            <button id="extension-close"
+                    type="button"
+                    class="time-secondary">
+                ✕
+            </button>
+        </div>
 
-      <p id="extension-decision-error" class="time-modal-error hidden" role="alert"></p>
+        <p id="extension-message"
+           class="time-note"
+           role="status"></p>
 
-      <div class="time-modal-footer">
-        <button type="button" id="extension-reject" class="btn-danger">Reject Extension</button>
-        <button type="button" id="extension-approve" class="btn-success">Approve Extension</button>
-      </div>
+        <div id="extension-list" class="mt-4 grid gap-3">
+        </div>
+
+        <section id="extension-review" hidden>
+            <h3 class="mt-4.5 font-display text-lg font-bold">
+                Review Extension
+            </h3>
+
+            <dl id="extension-detail"
+                class="time-detail"></dl>
+
+            <img id="extension-proof"
+                 alt="Extension payment proof"
+                 class="mx-auto my-3 block max-h-85 max-w-full"
+                 hidden>
+
+            <label class="flex items-center gap-2">
+                <input id="extension-confirm-payment"
+                       type="checkbox">
+                I have verified the payment.
+            </label>
+
+            <p id="extension-error" role="alert" class="mt-2 text-red-700"></p>
+
+            <div class="time-modal-actions">
+                <button id="extension-reject"
+                        type="button"
+                        class="time-secondary">
+                    Reject
+                </button>
+
+                <button id="extension-approve"
+                        type="button"
+                        class="time-btn">
+                    Approve Extend
+                </button>
+            </div>
+        </section>
     </div>
-  </dialog>
-
-  <!-- =====================================
-      MODAL: Extension Payment Verification
-      ===================================== -->
-  <dialog id="extension-payment-modal" class="time-modal" aria-labelledby="extension-payment-modal-title" aria-modal="true">
-    <div class="time-modal-header">
-      <h2 id="extension-payment-modal-title" class="time-modal-title">Verify Extension Payment</h2>
-      <button id="extension-payment-modal-close" type="button" class="btn-secondary" aria-label="Close modal">&times;</button>
-    </div>
-
-    <form id="extension-payment-form" class="time-modal-body" novalidate>
-      <input type="hidden" name="csrf" value="<?= $esc($_SESSION['admin_csrf']) ?>">
-      <input type="hidden" name="extension_id" id="extension-payment-id">
-
-      <div class="time-modal-info">
-        <h3 class="time-modal-info-title">Extension Payment Details</h3>
-        <dl id="extension-payment-details" class="time-modal-details"></dl>
-      </div>
-
-      <div class="time-modal-field">
-        <label for="extension-payment-verified-amount" class="time-modal-label">Verified Amount (Rp) <span class="text-red-500">*</span></label>
-        <input
-          type="number"
-          id="extension-payment-verified-amount"
-          name="verified_amount"
-          class="time-modal-input"
-          min="1"
-          step="1"
-          required
-          placeholder="Enter verified payment amount"
-        >
-      </div>
-
-      <div class="time-modal-field">
-        <label for="extension-payment-notes" class="time-modal-label">Admin Notes (Optional)</label>
-        <textarea
-          id="extension-payment-notes"
-          name="notes"
-          class="time-modal-textarea"
-          rows="3"
-          placeholder="Notes about payment verification..."
-          maxlength="500"
-        ></textarea>
-      </div>
-
-      <p id="extension-payment-error" class="time-modal-error hidden" role="alert"></p>
-
-      <div class="time-modal-footer">
-        <button type="button" id="extension-payment-reject" class="btn-danger">Reject Payment</button>
-        <button type="submit" id="extension-payment-approve" class="btn-success">Verify Payment</button>
-      </div>
-    </form>
-  </dialog>
-
+</div>
 </body>
 </html>
