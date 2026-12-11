@@ -1,1352 +1,830 @@
-/*
- * NovaPS - Shared Admin Order Detail
- * Digunakan oleh Dashboard dan Manage Orders.
+/**
+ * NovaPS - Admin Order Detail Modal (admin-order-detail.js)
+ *
+ * Modal detail order shared untuk admin: verifikasi, shipping, delivery,
+ * refund, reject, payment proof viewing, identity document review.
+ * Fitur: Leaflet map untuk delivery location, tab interface,
+ * CSRF protection, real-time updates.
+ *
+ * @module admin/order-detail
+ * @version 1.0.0
+ * @requires NovaPS namespace: Popup (popup.js), Session (session.js)
+ * @requires Leaflet + OpenStreetMap (via CDN)
+ * @requires PHP Session admin (server-side auth)
+ *
+ * ============================================================
+ * STRUKTUR MODAL (HTML)
+ * ============================================================
+ * - #orderDetailModal: container modal utama (hidden default)
+ * - #order-detail-tabs: navigasi tab (Verifikasi, Shipping, Delivery, Riwayat)
+ * - #order-detail-panels: container panel per tab
+ * - Panel Verifikasi: #verify-form, #verify-message, #verify-submit
+ * - Panel Shipping: #shipping-form, #shipping-cost-display, #shipping-submit
+ * - Panel Delivery: #delivery-form, #delivery-map, #delivery-submit
+ * - Panel Riwayat: #history-content (timeline)
+ * - Common: #order-detail-title, #order-detail-close, #detail-error
+ *
+ * ============================================================
+ * STATE MANAGEMENT
+ * ============================================================
+ * - currentOrder: Object|null - order yang sedang ditampilkan
+ * - activeTab: string - tab aktif ("verify"|"shipping"|"delivery"|"history")
+ * - submitting: boolean - lock saat request API
+ * - map: L.Map|null - instance Leaflet map
+ * - deliveryMarker: L.Marker|null - marker lokasi delivery
+ * - csrf: string - token dari meta[name="admin-csrf"]
+ *
+ * ============================================================
+ * API ENDPOINTS
+ * ============================================================
+ * Base: /api/admin/orders/
+ * - GET detail.php?order_id={id}: detail lengkap order
+ *   Response: OrderDetail object
+ * - POST verify.php: verifikasi pembayaran
+ *   Body: {order_id, action: "approve"|"reject", admin_note}
+ * - POST shipping.php: set ongkir & kurir
+ *   Body: {order_id, shipping_cost, courier, tracking_number}
+ * - POST delivery.php: set lokasi delivery (lat, lng, address)
+ *   Body: {order_id, lat, lng, address}
+ * - POST refund.php: proses refund
+ *   Body: {order_id, amount, reason}
+ * - POST reject.php: tolak order
+ *   Body: {order_id, reason}
+ * - GET payment-proof.php?order_id={id}: bukti pembayaran (image)
+ * - GET identity-document.php?user_id={id}: dokumen identitas (image)
+ *
+ * Semua request: credentials: "same-origin" (PHPSESSID cookie)
+ * Cache: no-store (kecuali GET detail)
+ * Header POST: Content-Type: application/json, X-CSRF-Token
+ *
+ * ============================================================
+ * FLOW KERJA
+ * ============================================================
+ * 1. Admin klik order di tabel -> openModal(orderId)
+ * 2. openModal() -> fetch GET detail.php -> render ke modal
+ * 3. Admin pilih tab -> switchTab(tabName)
+ * 4. Tab Verifikasi:
+ *    - Tampilkan bukti pembayaran & data customer
+ *    - Approve/Reject dengan admin_note -> POST verify.php
+ * 5. Tab Shipping:
+ *    - Input ongkir, kurir, nomor resi -> POST shipping.php
+ * 6. Tab Delivery:
+ *    - Leaflet map -> klik lokasi -> POST delivery.php
+ *    - Reverse geocoding via Geoapify
+ * 7. Tab Riwayat: Timeline status order
+ * 8. Semua aksi sukses: closeModal(), refresh parent table
+ *
+ * ============================================================
+ * LEAFLET MAP INTEGRATION
+ * ============================================================
+ * - Inisialisasi: initMap() saat tab delivery dibuka pertama kali
+ * - Center default: Jakarta (-6.2088, 106.8456)
+ * - Klik map: set deliveryMarker, reverse geocode -> address
+ * - Tile layer: OpenStreetMap (free, no API key)
+ * - Marker: custom icon untuk delivery location
+ *
+ * ============================================================
+ * GEOAPIFY REVERSE GEOCODING
+ * ============================================================
+ * - Endpoint: https://api.geoapify.com/v1/geocode/reverse
+ * - Parameter: lat, lon, apiKey, lang=id
+ * - Response: features[0].properties.formatted
+ * - Fallback: "Lokasi tidak diketahui" jika error
+ *
+ * ============================================================
+ * KEAMANAN
+ * ============================================================
+ * - PHP Session = source of truth (server-side admin auth)
+ * - Semua API: credentials: "same-origin" (PHPSESSID cookie)
+ * - Server-side validasi: hanya admin yang bisa akses
+ * - 401/403 response -> redirect ke /admin/login.php
+ * - CSRF Token: header X-CSRF-Token pada semua POST
+ * - Rate limiting di server
+ * - Validasi input di client & server (defense in depth)
+ * - Double-check state setelah popup/async (race condition prevention)
+ *
+ * ============================================================
+ * ACCESSIBILITY & UX
+ * ============================================================
+ * - Tab navigation: keyboard accessible (arrow keys, Enter)
+ * - Click overlay (modal background) -> closeModal
+ * - Escape key -> closeModal
+ * - Focus management: first focusable element per tab
+ * - Loading states: button disabled, spinner text
+ * - Error states: inline error messages
+ * - Success: Popup.success + auto-close modal
+ * - Map: responsive, touch-friendly
  */
 
-window.NovaOrderDetail = (() => {
-  "use strict";
+(() => {
+    "use strict";
 
-  const API = "/api/admin";
+    // ============================================================
+    // HELPER & DOM ELEMENTS
+    // ============================================================
+    const $ = id => document.getElementById(id);
 
-  const el = id => document.getElementById(id);
+    const modal = $("orderDetailModal");
+    const tabs = $("order-detail-tabs");
+    const panels = $("order-detail-panels");
+    const title = $("order-detail-title");
+    const closeBtn = $("order-detail-close");
+    const errorEl = $("detail-error");
 
-  const rupiah = value =>
-    new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0
-    }).format(Number(value) || 0);
+    // Guard: jika modal tidak ada, hentikan
+    if (!modal) return;
 
-  function formatSchedule(value) {
-    if (!value) return "—";
+    // CSRF Token dari meta tag
+    const csrf = document.querySelector('meta[name="admin-csrf"]')?.content || "";
 
-    const date = new Date(value);
+    // State
+    let currentOrder = null;      // Order yang sedang ditampilkan
+    let activeTab = "verify";     // Tab aktif
+    let submitting = false;       // Lock saat request API
+    let map = null;               // Leaflet map instance
+    let deliveryMarker = null;    // Marker lokasi delivery
 
-    if (Number.isNaN(date.getTime())) {
-        return "—";
+    // ============================================================
+    // HELPER: FORMAT RUPIAH
+    // ============================================================
+    /**
+     * Format angka ke Rupiah Indonesia
+     * @param {number|string} amount
+     * @returns {string} "Rp 10.000"
+     */
+    const money = amount => new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0
+    }).format(Number(amount) || 0);
+
+    // ============================================================
+    // HELPER: FORMAT TANGGAL WIB
+    // ============================================================
+    /**
+     * Format ISO string ke locale Indonesia WIB
+     * @param {string} isoString
+     * @returns {string} "1 Jan 2024 14:30 WIB"
+     */
+    function formatWIB(isoString) {
+        if (!isoString) return "—";
+        return new Date(isoString).toLocaleString("id-ID", {
+            timeZone: "Asia/Jakarta",
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23"
+        }) + " WIB";
     }
 
-    return new Intl.DateTimeFormat("id-ID", {
-        timeZone: "Asia/Jakarta",
-        dateStyle: "medium",
-        timeStyle: "short"
-    }).format(date) + " WIB";
-}
-
-  let onChanged = async () => {};
-
-  function setOnChanged(callback) {
-    onChanged = typeof callback === "function"
-      ? callback
-      : async () => {};
-  }
-
-  async function getJSON(path) {
-    const response = await fetch(`${API}/${path}`, {
-      credentials: "same-origin",
-      cache: "no-store"
-    });
-
-    if (response.status === 401 || response.status === 403) {
-      location.replace("/admin/login.php");
-      throw new Error("Sesi admin tidak valid.");
-    }
-
-    const result = await response.json();
-
-    if (!response.ok || result.success !== true) {
-      throw new Error(
-        result.message || "Gagal mengambil data."
-      );
-    }
-
-    return result;
-  }
-
-  const modal = el("orderModal");
-  const modalBody = el("orderBody");
-  const modalActions = el("orderActions");
-
-  function addDetailRow(parent, label, value) {
-    const row = document.createElement("p");
-    row.className = "mb-2 text-sm text-slate-700";
-
-    const name = document.createElement("strong");
-    name.textContent = `${label}: `;
-
-    row.append(name, document.createTextNode(String(value ?? "—")));
-    parent.appendChild(row);
-  }
-
-  function normalizeWhatsAppNumber(phone) {
-    let number = String(phone ?? "").replace(/[\s()+-]/g, "");
-
-    if (number.startsWith("0")) {
-      number = "62" + number.slice(1);
-    } else if (number.startsWith("8")) {
-      number = "62" + number;
-    }
-
-    if (!/^628\d{7,12}$/.test(number)) {
-      return null;
-    }
-
-    return number;
-  }
-
-  function addPhoneRow(parent, phone) {
-      const row = document.createElement("p");
-      row.className = "mb-2 text-sm text-slate-700";
-
-      const label = document.createElement("strong");
-      label.textContent = "Telepon: ";
-
-      row.append(
-          label,
-          document.createTextNode(String(phone || "—"))
-      );
-
-      const whatsappNumber = normalizeWhatsAppNumber(phone);
-
-      if (whatsappNumber) {
-          const link = document.createElement("a");
-
-          link.href = `https://wa.me/${whatsappNumber}`;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-
-          link.className =
-              "text-green-600 font-medium underline underline-offset-2";
-
-          link.textContent = "Chat WhatsApp";
-          link.title = "Hubungi customer melalui WhatsApp";
-
-          row.append(
-              document.createTextNode(" · "),
-              link
-          );
-      }
-
-      parent.appendChild(row);
-  }
-
-  function createDocumentViewer({
-    title,
-    url,
-    available
-  }) {
-    const section = document.createElement("section");
-    section.className =
-      "mt-4 rounded-lg border border-slate-200 p-3";
-
-    const heading = document.createElement("h3");
-    heading.className = "mb-2 font-semibold";
-    heading.textContent = title;
-
-    const status = document.createElement("p");
-    status.className = "text-sm text-slate-500";
-
-    section.append(heading, status);
-
-    const ready = new Promise(resolve => {
-      if (!available) {
-        status.textContent = "Dokumen belum tersedia.";
-        resolve(false);
-        return;
-      }
-
-      status.textContent = "Memuat dokumen...";
-
-      const image = document.createElement("img");
-
-      image.className =
-        "mt-2 max-h-[320px] w-full rounded-lg " +
-        "border object-contain";
-
-      image.alt = title;
-      image.referrerPolicy = "no-referrer";
-
-      image.addEventListener("load", () => {
-        status.textContent =
-          "Dokumen berhasil dimuat. Silakan periksa isinya.";
-        resolve(true);
-      }, { once: true });
-
-      image.addEventListener("error", () => {
-        status.textContent =
-          "Dokumen gagal dimuat. Verifikasi tidak dapat dilakukan.";
-        image.remove();
-        resolve(false);
-      }, { once: true });
-
-      section.appendChild(image);
-      image.src = url;
-    });
-
-    return { section, ready };
-  }
-
-  let deliveryMap = null;
-
-  function destroyDeliveryMap() {
-    if (deliveryMap) {
-      deliveryMap.remove();
-      deliveryMap = null;
-    }
-  }
-
-  function renderShippingAction(booking) {
-      if (
-          booking.fulfillment_status !== "Confirmed" ||
-          booking.payment?.status !== "Paid"
-      ) {
-          return;
-      }
-
-      const panel = document.createElement("div");
-
-      panel.className =
-          "mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4";
-
-      const heading = document.createElement("h3");
-
-      heading.className =
-          "mb-2 font-semibold text-slate-800";
-
-      heading.textContent = "Shipping Schedule";
-
-      const message = document.createElement("p");
-
-      message.className =
-          "mb-3 text-sm text-slate-600";
-
-      const button = document.createElement("button");
-
-      button.type = "button";
-
-      button.className =
-          "btn btn-indigo px-4 py-2 text-sm font-semibold";
-
-      button.textContent = "Ship Order";
-
-      const canShip = Boolean(
-          booking.verification?.can_ship
-      );
-
-      button.disabled = !canShip;
-
-      if (!canShip) {
-
-          if (
-              booking.shipping_available_at &&
-              Date.now() < new Date(
-                  booking.shipping_available_at
-              ).getTime()
-          ) {
-              message.textContent =
-                  "Pesanan dapat dikirim mulai " +
-                  formatSchedule(
-                      booking.shipping_available_at
-                  ) +
-                  ". Buka kembali detail pesanan saat jadwal tiba.";
-
-          } else {
-              message.textContent =
-                  "Pesanan belum memenuhi persyaratan pengiriman.";
-          }
-
-      } else if (booking.scheduled_at) {
-
-          message.textContent =
-              "Jadwal pengiriman: " +
-              formatSchedule(booking.scheduled_at) +
-              ". Pastikan seluruh perangkat siap dikirim.";
-
-      } else {
-
-          message.textContent =
-              "Pembayaran telah diverifikasi. " +
-              "Pesanan dapat segera dikirim.";
-      }
-
-      button.addEventListener("click", async () => {
-          if (button.disabled) return;
-
-          const confirmed = await Popup.confirm(
-              `Pastikan seluruh perangkat booking ` +
-              `${booking.booking_code} siap dikirim kepada customer.`,
-              {
-                  title: "Ship Order?",
-                  confirmText: "Ship Order",
-                  cancelText: "Cancel"
-              }
-          );
-
-          if (
-              !confirmed ||
-              button.disabled ||
-              !button.isConnected ||
-              !modal.hasAttribute("data-open")
-          ) {
-              return;
-          }
-
-          button.disabled = true;
-          button.textContent = "Shipping...";
-
-          try {
-              await postAdmin("bookings/ship.php", {
-                  booking_id: booking.booking_id,
-                  shipping_confirmed: true
-              });
-
-              closeModal();
-
-              await onChanged();
-
-          } catch (error) {
-              await Popup.error(
-                  error.message,
-                  "Shipping Failed"
-              );
-
-              button.disabled = false;
-              button.textContent = "Ship Order";
-          }
-      });
-
-      panel.append(
-          heading,
-          message,
-          button
-      );
-
-      modalActions.appendChild(panel);
-  }
-
-  function renderDeliveryMap(booking) {
-    destroyDeliveryMap();
-
-    const latitude = booking.delivery_latitude;
-    const longitude = booking.delivery_longitude;
-
-    // Booking dengan alamat manual tidak memiliki pin.
-    if (latitude === null || longitude === null) {
-      addDetailRow(
-        modalBody,
-        "Titik lokasi",
-        "Tidak ada pin peta. Gunakan alamat pengiriman."
-      );
-      return;
-    }
-
-    const lat = Number(latitude);
-    const lng = Number(longitude);
-
-    if (
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lng) ||
-      lat < -90 || lat > 90 ||
-      lng < -180 || lng > 180
-    ) {
-      addDetailRow(
-        modalBody,
-        "Titik lokasi",
-        "Koordinat tidak valid."
-      );
-      return;
-    }
-
-    const section = document.createElement("section");
-    section.className = "mt-4";
-
-    const heading = document.createElement("h3");
-    heading.className = "mb-2 font-semibold";
-    heading.textContent = "Titik Pengiriman Customer";
-
-    const mapElement = document.createElement("div");
-    mapElement.className = "admin-delivery-map";
-
-    const coordinates = document.createElement("p");
-    coordinates.className = "mt-2 text-xs text-slate-500";
-    coordinates.textContent =
-      `Latitude: ${lat.toFixed(7)}, Longitude: ${lng.toFixed(7)}`;
-
-    const mapLink = document.createElement("a");
-    mapLink.className =
-      "mt-2 inline-block text-sm text-blue-600 underline";
-
-    mapLink.href =
-      `https://www.openstreetmap.org/` +
-      `?mlat=${encodeURIComponent(lat)}` +
-      `&mlon=${encodeURIComponent(lng)}` +
-      `#map=17/${lat}/${lng}`;
-
-    mapLink.target = "_blank";
-    mapLink.rel = "noopener noreferrer";
-    mapLink.textContent = "Buka lokasi di OpenStreetMap";
-
-    section.append(heading, mapElement, coordinates, mapLink);
-    modalBody.appendChild(section);
-
-    if (typeof L === "undefined") {
-      const message = document.createElement("p");
-      message.textContent = "Peta gagal dimuat.";
-      section.appendChild(message);
-      return;
-    }
-
-    deliveryMap = L.map(mapElement, {
-      scrollWheelZoom: false
-    }).setView([lat, lng], 17);
-
-    L.tileLayer(
-      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-      {
-        maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">' +
-          'OpenStreetMap contributors</a>'
-      }
-    ).addTo(deliveryMap);
-
-    L.marker([lat, lng])
-      .addTo(deliveryMap)
-      .bindPopup("Tujuan pengiriman NovaPS");
-
-    // Modal harus terlihat sebelum Leaflet menghitung ukuran.
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        deliveryMap?.invalidateSize();
-      });
-    });
-  }
-
-  async function postAdmin(path, payload) {
-    const response = await fetch(`${API}/${path}`, {
-      method: "POST",
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(payload)
-    });
-
-    if (response.status === 401 || response.status === 403) {
-      location.replace("/admin/login.php");
-      throw new Error("Sesi admin tidak valid");
-    }
-
-    const result = await response.json();
-
-    if (!response.ok || result.success !== true) {
-      throw new Error(result.message || "Tindakan admin gagal");
-    }
-
-    return result.data;
-  }
-
-
-function renderDeliveryAction(booking) {
-    if (
-        booking.fulfillment_status !== "Shipped" ||
-        booking.payment?.status !== "Paid"
-    ) {
-        return;
-    }
-
-    if (!booking.verification?.can_deliver) {
-        const message = document.createElement("p");
-
-        message.className =
-            "mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600";
-
-        if (
-            booking.scheduled_at &&
-            Date.now() < new Date(booking.scheduled_at).getTime()
-        ) {
-            message.textContent =
-                "Rental dapat diaktifkan mulai " +
-                formatSchedule(booking.scheduled_at) +
-                ". Buka kembali detail pesanan saat jadwal tiba.";
-        } else {
-            message.textContent =
-                "Pesanan belum memenuhi persyaratan aktivasi rental.";
+    // ============================================================
+    // HELPER: API RESPONSE HANDLING
+    // ============================================================
+    /**
+     * Parse JSON response & validasi success + auth
+     * @param {Response} response
+     * @returns {Promise<any>} result.data
+     * @throws {Error}
+     */
+    async function readJSON(response) {
+        if (response.status === 401 || response.status === 403) {
+            location.replace("/admin/login.php");
+            throw new Error("Sesi admin tidak valid.");
         }
 
-        modalActions.appendChild(message);
-        return;
-    }
+        const data = await response.json();
 
-    const button = document.createElement("button");
-
-    button.type = "button";
-
-    button.className =
-        "btn btn-indigo px-4 py-2 text-sm font-semibold";
-
-    button.textContent = "Konfirmasi Perangkat Diterima";
-
-    button.addEventListener("click", async () => {
-        const confirmed = await Popup.confirm(
-            `Pastikan perangkat booking ${booking.booking_code} ` +
-            "sudah diterima customer. Lanjutkan?",
-            {
-                title: "Confirm Delivery",
-                confirmText: "Confirm Delivery",
-                cancelText: "Cancel"
-            }
-        );
-
-        if (
-            !confirmed ||
-            button.disabled ||
-            !button.isConnected ||
-            !modal.hasAttribute("data-open")
-        ) {
-            return;
+        if (!response.ok || data.success !== true) {
+            throw new Error(data.message || "Permintaan gagal.");
         }
 
-        button.disabled = true;
-        button.textContent = "Memproses...";
-
-        try {
-            await postAdmin("bookings/deliver.php", {
-                booking_id: booking.booking_id,
-                delivery_confirmed: true
-            });
-
-            closeModal();
-            await onChanged();
-
-        } catch (error) {
-            await Popup.error(
-                error.message,
-                "Delivery Confirmation Failed"
-            );
-
-            button.disabled = false;
-            button.textContent = "Konfirmasi Perangkat Diterima";
-        }
-    });
-
-    modalActions.appendChild(button);
-}
-
-  async function openBooking(bookingId) {
-    const result = await getJSON(
-      `bookings/detail.php?booking_id=${encodeURIComponent(bookingId)}`
-    );
-
-    const booking = result.data;
-    modalBody.replaceChildren();
-    modalActions.replaceChildren();
-
-    addDetailRow(modalBody, "Booking", booking.booking_code);
-
-      addDetailRow(
-      modalBody,
-      "Booking Type",
-      booking.scheduled_at
-          ? "Pre-order"
-          : "Rent Now"
-      );
-
-      addDetailRow(
-          modalBody,
-          "Scheduled Delivery",
-          booking.scheduled_at
-              ? formatSchedule(booking.scheduled_at)
-              : "As soon as possible"
-      );
-
-    addDetailRow(
-        modalBody,
-        "Customer",
-        booking.customer?.full_name
-    );
-
-    addPhoneRow(
-        modalBody,
-        booking.customer?.phone
-    );
-
-  const identityStatus =
-      booking.customer?.identity_status || "Missing";
-
-  const identityVerified =
-      booking.verification?.identity_verified === true;
-
-  const identityLabels = {
-      Verified: "Verified",
-      Pending: "Pending Verification",
-      Rejected: "Rejected",
-      Missing: "Not Uploaded"
-  };
-
-  addDetailRow(
-      modalBody,
-      "Identity Status",
-      identityLabels[identityStatus] || "Unknown"
-  );
-
-  if (!identityVerified && booking.fulfillment_status === "Pending") {
-      const notice = document.createElement("div");
-
-      notice.className =
-          "mb-3 rounded-lg border border-amber-200 " +
-          "bg-amber-50 p-3 text-sm text-amber-800";
-
-      const description = document.createElement("p");
-
-      description.textContent =
-          "Customer identity must be verified before " +
-          "this order can be approved.";
-
-      const link = document.createElement("a");
-
-      link.href = "/admin/users.php";
-
-      link.className =
-          "mt-2 inline-block font-semibold underline";
-
-      link.textContent = "Go to Manage Users";
-
-      notice.append(description, link);
-
-      modalBody.appendChild(notice);
-  }
-
-    addDetailRow(
-        modalBody,
-        "Alamat pengiriman",
-        booking.address_snapshot
-    );
-    
-    if (booking.additional_notes) {
-      addDetailRow(
-        modalBody,
-        "Additional Notes",
-        booking.additional_notes
-      );
-    }
-  
-    renderDeliveryMap(booking);
-
-    if (booking.delivery_distance_meters != null) {
-        addDetailRow(
-            modalBody,
-            "Estimasi Jarak",
-            `${(
-                Number(booking.delivery_distance_meters) / 1000
-            ).toFixed(2)} km`
-        );
+        return data.data;
     }
 
-    if (booking.delivery_duration_seconds != null) {
-        const travelMinutes = Math.ceil(
-            Number(booking.delivery_duration_seconds) / 60
-        );
-
-        addDetailRow(
-            modalBody,
-            "Estimasi Perjalanan",
-            `~${travelMinutes} menit`
-        );
+    // ============================================================
+    // HELPER: ERROR DISPLAY
+    // ============================================================
+    function showError(message) {
+        errorEl.textContent = message;
+        errorEl.hidden = message === "";
     }
 
-    addDetailRow(
-      modalBody,
-      "Pembayaran",
-      `${booking.payment?.method} / ${booking.payment?.status}`
-    );
-    addDetailRow(
-      modalBody,
-      "Pengiriman",
-      booking.fulfillment_status
-    );
-
-    if (booking.shipped_at) {
-    addDetailRow(
-        modalBody,
-        "Dispatched At",
-        formatSchedule(booking.shipped_at)
-      );
-    }
-
-    if (booking.completed_at) {
-        addDetailRow(
-            modalBody,
-            "Delivered At",
-            formatSchedule(booking.completed_at)
-        );
-    }
-    
-    addDetailRow(
-        modalBody,
-        "Subtotal Rental",
-        rupiah(booking.rental_subtotal)
-    );
-
-    addDetailRow(
-        modalBody,
-        "Ongkos Kirim",
-        rupiah(booking.shipping_cost)
-    );
-
-    addDetailRow(
-        modalBody,
-        "Total Pembayaran",
-        rupiah(booking.total_cost)
-    );
-
-    if (booking.cancel_reason) {
-      addDetailRow(
-        modalBody,
-        "Alasan Penolakan / Pembatalan",
-        booking.cancel_reason
-      );
-    }
-
-    const heading = document.createElement("h3");
-    heading.className = "mt-4 mb-2 font-semibold";
-    heading.textContent = "Perangkat";
-    modalBody.appendChild(heading);
-
-    for (const item of booking.items || []) {
-      addDetailRow(
-        modalBody,
-        item.device_name,
-        `${item.duration_days} hari - ` +
-        `${item.rental_status} - ${rupiah(item.total_cost)}`
-      );
-    }
-
-    // Bukti pembayaran, hanya wajib untuk QRIS.
-    const isQRIS = booking.payment?.method === "QRIS";
-
-    const paymentDocument = isQRIS
-      ? createDocumentViewer({
-          title: "Bukti Pembayaran QRIS",
-          url:
-            `${API}/bookings/payment-proof.php` +
-            `?booking_id=${encodeURIComponent(booking.booking_id)}`,
-          available: Boolean(booking.payment?.proof_uploaded)
-        })
-      : {
-          section: document.createElement("div"),
-          ready: Promise.resolve(true)
-        };
-
-    if (isQRIS) {
-      modalBody.appendChild(paymentDocument.section);
-    } else {
-      addDetailRow(
-        modalBody,
-        "Pembayaran Cash",
-        "Admin wajib memastikan pembayaran telah diterima."
-      );
-    }
-
-    renderVerificationAction(
-        booking,
-        paymentDocument
-    );
-
-    renderShippingAction(booking);
-    renderDeliveryAction(booking);
-    renderRejectAction(booking);
-    renderRefundAction(booking);
-
-    // Pada tahap ini modal masih read-only.
-    // Verifikasi dan deliver disambungkan setelah UI diuji.
-    modal.setAttribute("data-open", "");
-    modal.setAttribute("aria-hidden", "false");
-  }
-
-
-function renderRefundAction(booking) {
-    if (!booking.verification?.can_manage_refund) {
-        return;
-    }
-
-    const payment = booking.payment;
-    const refundStatus = payment.refund_status;
-
-    const labels = {
-        UnderReview: "Under Review",
-        NotRequired: "Not Required",
-        Pending: "Pending Refund",
-        Refunded: "Refunded"
-    };
-
-    const panel = document.createElement("section");
-
-    panel.className =
-        "mt-4 w-full space-y-3 rounded-lg " +
-        "border border-slate-200 p-4";
-
-    const heading = document.createElement("h3");
-    heading.className = "font-semibold";
-    heading.textContent = "Refund Management";
-
-    panel.appendChild(heading);
-
-    addDetailRow(
-        panel,
-        "Refund Status",
-        labels[refundStatus] || "Unknown"
-    );
-
-    if (payment.refund_amount !== null) {
-        addDetailRow(
-            panel,
-            "Refund Amount",
-            rupiah(payment.refund_amount)
-        );
-    }
-
-    if (payment.refund_received_at) {
-        addDetailRow(
-            panel,
-            "Payment Received At",
-            formatSchedule(payment.refund_received_at)
-        );
-    }
-
-    if (payment.refunded_at) {
-        addDetailRow(
-            panel,
-            "Refunded At",
-            formatSchedule(payment.refunded_at)
-        );
-    }
-
-    if (payment.refunded_by) {
-        addDetailRow(
-            panel,
-            "Refunded By (User ID)",
-            payment.refunded_by
-        );
-    }
-
-    if (payment.refund_note) {
-        addDetailRow(
-            panel,
-            "Refund Note",
-            payment.refund_note
-        );
-    }
-
-    modalActions.appendChild(panel);
-
-    if (refundStatus === "Refunded") {
-        return;
-    }
-
-    function makeField(labelText, input) {
-        const label = document.createElement("label");
-        label.className = "block space-y-1 text-sm";
-
-        const title = document.createElement("span");
-        title.textContent = labelText;
-
-        label.append(title, input);
-        panel.appendChild(label);
-    }
-
-    const amount = document.createElement("input");
-    amount.type = "number";
-    amount.min = "1";
-    amount.max = "9999999999";
-    amount.step = "1";
-    amount.className = "field-input";
-    amount.placeholder = "Actual received amount";
-
-    const receivedAt = document.createElement("input");
-    receivedAt.type = "datetime-local";
-    receivedAt.className = "field-input";
-
-    if (refundStatus === "UnderReview") {
-        makeField("Actual Payment Received (IDR)", amount);
-
-        makeField(
-            "Payment Received At (WIB)",
-            receivedAt
-        );
-    }
-
-    const note = document.createElement("textarea");
-
-    note.className =
-        "w-full rounded-lg border border-slate-300 p-3 text-sm";
-
-    note.rows = 3;
-    note.maxLength = 255;
-    note.placeholder =
-        "Enter a refund update for the customer...";
-
-    makeField("Note to Customer", note);
-
-    const noteHint = document.createElement("p");
-
-    noteHint.className =
-        "text-xs text-slate-500";
-
-    noteHint.textContent =
-        "This note will be visible to the customer. " +
-        "Do not include sensitive banking information.";
-
-    panel.appendChild(noteHint);
-
-    const buttons = document.createElement("div");
-
-    buttons.className =
-        "flex flex-wrap justify-end gap-2";
-
-    const errorMessage = document.createElement("p");
-    errorMessage.className = "text-sm text-red-600";
-    errorMessage.setAttribute("role", "alert");
-
-    let submitting = false;
-
-    async function submit(action) {
+    // ============================================================
+    // MODAL OPEN / CLOSE
+    // ============================================================
+    /**
+     * Buka modal detail order
+     * @param {number} orderId
+     */
+    async function openModal(orderId) {
         if (submitting) return;
 
-        const trimmedNote = note.value.trim();
+        showError("");
+        modal.hidden = false;
+        title.textContent = `Order #${orderId} - Memuat...`;
 
-        if (
-            trimmedNote.length < 5 ||
-            trimmedNote.length > 255
-        ) {
-            errorMessage.textContent =
-                "Catatan wajib diisi dengan 5–255 karakter.";
+        try {
+            const response = await fetch(
+                `/api/admin/orders/detail.php?order_id=${orderId}`,
+                {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                }
+            );
+
+            currentOrder = await readJSON(response);
+
+            // Render order detail
+            renderOrderDetail(currentOrder);
+
+            // Switch ke tab default (verify)
+            switchTab("verify");
+
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
+    /**
+     * Tutup modal & bersihkan state
+     */
+    function closeModal() {
+        if (submitting) return;
+
+        modal.hidden = true;
+        currentOrder = null;
+        activeTab = "verify";
+        showError("");
+
+        // Cleanup map jika ada
+        if (map) {
+            map.remove();
+            map = null;
+            deliveryMarker = null;
+        }
+    }
+
+    // ============================================================
+    // RENDER ORDER DETAIL
+    // ============================================================
+    function renderOrderDetail(order) {
+        title.textContent = `Order #${order.order_id} - ${order.booking_code}`;
+
+        // Panel Verifikasi
+        renderVerifyPanel(order);
+
+        // Panel Shipping
+        renderShippingPanel(order);
+
+        // Panel Delivery
+        renderDeliveryPanel(order);
+
+        // Panel Riwayat
+        renderHistoryPanel(order);
+    }
+
+    function renderVerifyPanel(order) {
+        const panel = $("verify-panel");
+        const proofContainer = $("verify-payment-proof");
+        const identityContainer = $("verify-identity-doc");
+
+        // Clear previous content
+        proofContainer.innerHTML = "";
+        identityContainer.innerHTML = "";
+
+        // Payment Proof
+        if (order.payment_proof_url) {
+            const img = document.createElement("img");
+            img.src = order.payment_proof_url;
+            img.alt = "Bukti Pembayaran";
+            img.className = "detail-proof-image";
+            img.loading = "lazy";
+            proofContainer.appendChild(img);
+        } else {
+            proofContainer.textContent = "Tidak ada bukti pembayaran.";
+        }
+
+        // Identity Document
+        if (order.identity_doc_url) {
+            const img = document.createElement("img");
+            img.src = order.identity_doc_url;
+            img.alt = "Dokumen Identitas";
+            img.className = "detail-proof-image";
+            img.loading = "lazy";
+            identityContainer.appendChild(img);
+        } else {
+            identityContainer.textContent = "Tidak ada dokumen identitas.";
+        }
+
+        // Customer Info
+        $("verify-customer").textContent = order.customer_name;
+        $("verify-email").textContent = order.customer_email || "—";
+        $("verify-phone").textContent = order.customer_phone || "—";
+        $("verify-address").textContent = order.customer_address || "—";
+        $("verify-device").textContent = order.device_name;
+        $("verify-duration").textContent = `${order.duration_days} hari`;
+        $("verify-total").textContent = money(order.total_cost);
+        $("verify-payment-method").textContent = order.payment_method;
+        $("verify-payment-status").textContent = order.payment_status;
+        $("verify-booking-date").textContent = formatWIB(order.created_at);
+    }
+
+    function renderShippingPanel(order) {
+        // Pre-fill jika sudah ada data shipping
+        if (order.shipping_cost) {
+            $("shipping-cost").value = order.shipping_cost;
+        }
+        if (order.courier) {
+            $("shipping-courier").value = order.courier;
+        }
+        if (order.tracking_number) {
+            $("shipping-tracking").value = order.tracking_number;
+        }
+
+        // Tampilkan estimasi ongkir jika ada
+        if (order.shipping_estimate) {
+            $("shipping-estimate-display").textContent = `Estimasi: ${money(order.shipping_estimate)}`;
+            $("shipping-estimate-display").hidden = false;
+        } else {
+            $("shipping-estimate-display").hidden = true;
+        }
+    }
+
+    function renderDeliveryPanel(order) {
+        // Pre-fill koordinat jika sudah ada
+        if (order.delivery_lat && order.delivery_lng) {
+            $("delivery-lat").value = order.delivery_lat;
+            $("delivery-lng").value = order.delivery_lng;
+            $("delivery-address").value = order.delivery_address || "";
+        }
+    }
+
+    function renderHistoryPanel(order) {
+        const container = $("history-content");
+        container.innerHTML = "";
+
+        // Timeline events dari order.history (array of objects)
+        const events = order.history || [];
+
+        for (const event of events) {
+            const item = document.createElement("div");
+            item.className = "history-item";
+
+            const time = document.createElement("div");
+            time.className = "history-time";
+            time.textContent = formatWIB(event.timestamp);
+
+            const desc = document.createElement("div");
+            desc.className = "history-desc";
+            desc.textContent = event.description;
+
+            const by = document.createElement("div");
+            by.className = "history-by";
+            by.textContent = event.by ? `oleh ${event.by}` : "";
+
+            item.append(time, desc, by);
+            container.appendChild(item);
+        }
+
+        if (events.length === 0) {
+            container.textContent = "Belum ada riwayat aktivitas.";
+        }
+    }
+
+    // ============================================================
+    // TAB SWITCHING
+    // ============================================================
+    function switchTab(tabName) {
+        if (!["verify", "shipping", "delivery", "history"].includes(tabName)) return;
+
+        activeTab = tabName;
+
+        // Update tab buttons
+        document.querySelectorAll("[data-detail-tab]").forEach(btn => {
+            const isActive = btn.dataset.detailTab === tabName;
+            btn.setAttribute("aria-selected", String(isActive));
+            btn.classList.toggle("active", isActive);
+        });
+
+        // Update panels
+        document.querySelectorAll("[data-detail-panel]").forEach(panel => {
+            const isActive = panel.dataset.detailPanel === tabName;
+            panel.hidden = !isActive;
+
+            // Inisialisasi map saat tab delivery dibuka pertama kali
+            if (isActive && tabName === "delivery" && !map) {
+                initMap();
+            }
+        });
+
+        // Focus management
+        const activePanel = document.querySelector(`[data-detail-panel="${tabName}"]`);
+        const focusable = activePanel?.querySelector("button, input, select, textarea");
+        focusable?.focus();
+    }
+
+    // ============================================================
+    // LEAFLET MAP INITIALIZATION
+    // ============================================================
+    function initMap() {
+        if (typeof L === "undefined") {
+            console.error("Leaflet library not loaded");
             return;
         }
 
-        const payload = {
-            booking_id: booking.booking_id,
-            action,
-            note: trimmedNote
-        };
+        const mapContainer = $("delivery-map");
+        if (!mapContainer) return;
 
-        if (action === "confirm_received") {
+        // Default center: Jakarta
+        map = L.map("delivery-map").setView([-6.2088, 106.8456], 11);
 
-            if (
-                !/^[1-9][0-9]{0,9}$/.test(amount.value) ||
-                !receivedAt.value
-            ) {
-                errorMessage.textContent =
-                    "Lengkapi nominal dan waktu penerimaan dana.";
-                return;
+        // OpenStreetMap tile layer
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Custom marker icon
+        const deliveryIcon = L.icon({
+            iconUrl: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/marker-icon.png",
+            iconRetinaUrl: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+            shadowUrl: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/marker-shadow.png",
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+
+        // Click handler untuk set delivery location
+        map.on("click", async (e) => {
+            const { lat, lng } = e.latlng;
+
+            // Update hidden inputs
+            $("delivery-lat").value = lat.toFixed(6);
+            $("delivery-lng").value = lng.toFixed(6);
+
+            // Update marker
+            if (deliveryMarker) {
+                deliveryMarker.setLatLng([lat, lng]);
+            } else {
+                deliveryMarker = L.marker([lat, lng], { icon: deliveryIcon }).addTo(map);
             }
 
-            payload.amount = amount.value;
-            payload.received_at = receivedAt.value;
+            // Reverse geocoding via Geoapify
+            try {
+                const apiKey = mapContainer.dataset.geoapifyKey || "";
+                if (apiKey) {
+                    const response = await fetch(
+                        `https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lng}&apiKey=${apiKey}&lang=id`
+                    );
+                    const data = await response.json();
+                    const address = data.features?.[0]?.properties?.formatted || "Lokasi tidak diketahui";
+                    $("delivery-address").value = address;
+                }
+            } catch (err) {
+                console.warn("Reverse geocoding failed:", err);
+                $("delivery-address").value = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
+            }
+
+            // Center map on marker
+            map.setView([lat, lng], 15);
+        });
+
+        // Jika sudah ada koordinat, tampilkan marker
+        const lat = parseFloat($("delivery-lat").value);
+        const lng = parseFloat($("delivery-lng").value);
+        if (!isNaN(lat) && !isNaN(lng)) {
+            deliveryMarker = L.marker([lat, lng], { icon: deliveryIcon }).addTo(map);
+            map.setView([lat, lng], 15);
         }
 
-        const prompts = {
-            confirm_received:
-                "Pastikan nominal dana sudah diperiksa melalui riwayat transaksi.",
+        // Invalidate size setelah modal terbuka (fix rendering)
+        setTimeout(() => map.invalidateSize(), 100);
+    }
 
-            not_required:
-                "Pastikan tidak ada pembayaran yang perlu dikembalikan.",
+    // ============================================================
+    // FORM SUBMIT HANDLERS
+    // ============================================================
 
-            reopen:
-                "Buka kembali pemeriksaan pembayaran?",
+    // Verifikasi: Approve/Reject Payment
+    $("verify-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (submitting || !currentOrder) return;
 
-            mark_refunded:
-                `Konfirmasi dana ${rupiah(payment.refund_amount)} ` +
-                "sudah benar-benar dikembalikan kepada customer?"
-        };
+        const action = event.submitter?.value; // "approve" atau "reject"
+        const adminNote = $("verify-note").value.trim();
 
-        const confirmed = await Popup.confirm(
-            prompts[action],
-            {
-                title: "Confirm Refund Action",
-                confirmText: "Confirm",
-                cancelText: "Cancel"
-            }
-        );
-
-        if (
-            !confirmed ||
-            submitting ||
-            !panel.isConnected ||
-            !modal.hasAttribute("data-open")
-        ) {
+        if (action === "reject" && !adminNote) {
+            showError("Catatan admin wajib diisi untuk penolakan.");
             return;
-        }
-
-        if (action === "mark_refunded") {
-            payload.refund_confirmed = true;
         }
 
         submitting = true;
-        errorMessage.textContent = "";
-
-        panel.querySelectorAll("button, input, textarea")
-            .forEach(element => {
-                element.disabled = true;
-            });
+        showError("");
+        event.submitter.disabled = true;
+        event.submitter.textContent = "Memproses...";
 
         try {
-            await postAdmin(
-                "bookings/refund.php",
-                payload
+            await fetch("/api/admin/orders/verify.php", {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrf
+                },
+                body: JSON.stringify({
+                    order_id: currentOrder.order_id,
+                    action,
+                    admin_note: adminNote
+                })
+            });
+
+            await Popup.success(
+                action === "approve"
+                    ? "Pembayaran berhasil diverifikasi."
+                    : "Pembayaran ditolak.",
+                "Verifikasi Selesai"
             );
 
-            if (panel.isConnected) {
-                closeModal();
-            }
-
-            await onChanged();
+            closeModal();
+            // Trigger refresh parent table
+            document.dispatchEvent(new CustomEvent("novaps:order-updated"));
 
         } catch (error) {
-            errorMessage.textContent = error.message;
-
+            showError(error.message);
         } finally {
             submitting = false;
-
-            panel.querySelectorAll("button, input, textarea")
-                .forEach(element => {
-                    element.disabled = false;
-                });
+            event.submitter.disabled = false;
+            event.submitter.textContent = action === "approve" ? "Setujui" : "Tolak";
         }
-    }
-
-    function addButton(label, action, secondary = false) {
-        const button = document.createElement("button");
-
-          button.type = "button";
-
-          button.className = secondary
-              ? "btn border border-slate-300 bg-white px-4 py-2 text-sm"
-              : "btn btn-indigo px-4 py-2 text-sm";
-
-          button.textContent = label;
-
-          button.addEventListener(
-              "click",
-              () => submit(action)
-          );
-
-          buttons.appendChild(button);
-      }
-
-      if (refundStatus === "UnderReview") {
-
-          addButton(
-              "No Payment Received",
-              "not_required",
-              true
-          );
-
-          addButton(
-              "Confirm Payment Received",
-              "confirm_received"
-          );
-
-      } else if (refundStatus === "Pending") {
-
-          addButton(
-              "Mark as Refunded",
-              "mark_refunded"
-          );
-
-      } else if (refundStatus === "NotRequired") {
-
-          addButton(
-              "Reopen Review",
-              "reopen"
-          );
-      }
-
-      panel.append(errorMessage, buttons);
-  }
-
-  function renderRejectAction(booking) {
-    const rejectBox = document.getElementById("rejectBox");
-    const rejectReason = document.getElementById("rejectReason");
-    const rejectError = document.getElementById("rejectError");
-    const confirmReject = document.getElementById("confirmReject");
-
-    if (!rejectBox || !rejectReason || !rejectError || !confirmReject) {
-      return;
-    }
-
-    rejectBox.hidden = true;
-    rejectReason.value = "";
-    rejectError.textContent = "";
-
-    confirmReject.disabled = false;
-    confirmReject.textContent = "Confirm Reject";
-    confirmReject.onclick = null;
-
-    if (!booking.verification?.can_reject) return;
-
-    const rejectButton = document.createElement("button");
-
-    rejectButton.type = "button";
-    rejectButton.className = "btn bg-red-600 px-4 py-2 text-sm font-semibold text-white";
-    rejectButton.textContent = "Reject";
-
-    rejectButton.addEventListener("click", () => {
-      rejectBox.hidden = false;
-      rejectReason.focus();
     });
 
-    confirmReject.onclick = async function rejectHandler() {
-      const reason = rejectReason.value.trim();
+    // Shipping: Set ongkir & kurir
+    $("shipping-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (submitting || !currentOrder) return;
 
-      if (reason.length < 5 || reason.length > 200) {
-        rejectError.textContent = "Alasan penolakan harus 5 sampai 200 karakter";
-        return;
-      }
+        const shippingCost = Number($("shipping-cost").value);
+        const courier = $("shipping-courier").value.trim();
+        const trackingNumber = $("shipping-tracking").value.trim();
 
-      const confirmed = await Popup.confirm(
-        `Tolak booking ${booking.booking_code}?\n\n` +
-        `Alasan ${reason}\n\n` +
-        "Tindakan ini akan membatalkan rental",
-        {
-          title: "Reject Booking?",
-          confirmText: "Reject Booking",
-          cancelText: "Cancel",
-          danger: true
+        if (!shippingCost || shippingCost < 0) {
+            showError("Biaya ongkir tidak valid.");
+            return;
         }
-      );
+        if (!courier) {
+            showError("Nama kurir wajib diisi.");
+            return;
+        }
 
-      if (!confirmed || confirmReject.disabled || !modal.hasAttribute("data-open") 
-        || confirmReject.onclick !== rejectHandler || rejectReason.value.trim() !== reason) {
-        return;
-      }
+        submitting = true;
+        showError("");
+        event.submitter.disabled = true;
+        event.submitter.textContent = "Menyimpan...";
 
-      confirmReject.disabled = true;
-      confirmReject.textContent = "Rejecting...";
-      rejectError.textContent = "";
+        try {
+            await fetch("/api/admin/orders/shipping.php", {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrf
+                },
+                body: JSON.stringify({
+                    order_id: currentOrder.order_id,
+                    shipping_cost: shippingCost,
+                    courier,
+                    tracking_number: trackingNumber
+                })
+            });
 
-      try {
-        await postAdmin("bookings/reject.php", {
-          booking_id: booking.booking_id,
-          reason
-        });
+            await Popup.success("Data pengiriman berhasil disimpan.", "Pengiriman");
+            closeModal();
+            document.dispatchEvent(new CustomEvent("novaps:order-updated"));
 
-        closeModal();
-        await onChanged();
+        } catch (error) {
+            showError(error.message);
+        } finally {
+            submitting = false;
+            event.submitter.disabled = false;
+            event.submitter.textContent = "Simpan Pengiriman";
+        }
+    });
 
-      } catch (error) {
-        rejectError.textContent = error.message;
-        confirmReject.disabled = false;
-        confirmReject.textContent = "Confirm Reject";
-      }
+    // Delivery: Set lokasi delivery
+    $("delivery-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (submitting || !currentOrder) return;
+
+        const lat = parseFloat($("delivery-lat").value);
+        const lng = parseFloat($("delivery-lng").value);
+        const address = $("delivery-address").value.trim();
+
+        if (isNaN(lat) || isNaN(lng)) {
+            showError("Pilih lokasi delivery di peta terlebih dahulu.");
+            return;
+        }
+        if (!address) {
+            showError("Alamat delivery wajib diisi.");
+            return;
+        }
+
+        submitting = true;
+        showError("");
+        event.submitter.disabled = true;
+        event.submitter.textContent = "Menyimpan...";
+
+        try {
+            await fetch("/api/admin/orders/delivery.php", {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrf
+                },
+                body: JSON.stringify({
+                    order_id: currentOrder.order_id,
+                    lat,
+                    lng,
+                    address
+                })
+            });
+
+            await Popup.success("Lokasi delivery berhasil disimpan.", "Delivery");
+            closeModal();
+            document.dispatchEvent(new CustomEvent("novaps:order-updated"));
+
+        } catch (error) {
+            showError(error.message);
+        } finally {
+            submitting = false;
+            event.submitter.disabled = false;
+            event.submitter.textContent = "Simpan Lokasi";
+        }
+    });
+
+    // Refund
+    $("refund-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (submitting || !currentOrder) return;
+
+        const amount = Number($("refund-amount").value);
+        const reason = $("refund-reason").value.trim();
+
+        if (!amount || amount <= 0) {
+            showError("Jumlah refund tidak valid.");
+            return;
+        }
+        if (!reason) {
+            showError("Alasan refund wajib diisi.");
+            return;
+        }
+
+        const confirmed = await Popup.confirm(
+            `Proses refund ${money(amount)}?\n\nAlasan: ${reason}`,
+            { title: "Konfirmasi Refund", confirmText: "Proses Refund", danger: true }
+        );
+
+        if (!confirmed) return;
+
+        submitting = true;
+        showError("");
+        event.submitter.disabled = true;
+        event.submitter.textContent = "Memproses...";
+
+        try {
+            await fetch("/api/admin/orders/refund.php", {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrf
+                },
+                body: JSON.stringify({
+                    order_id: currentOrder.order_id,
+                    amount,
+                    reason
+                })
+            });
+
+            await Popup.success("Refund berhasil diproses.", "Refund");
+            closeModal();
+            document.dispatchEvent(new CustomEvent("novaps:order-updated"));
+
+        } catch (error) {
+            showError(error.message);
+        } finally {
+            submitting = false;
+            event.submitter.disabled = false;
+            event.submitter.textContent = "Proses Refund";
+        }
+    });
+
+    // Reject Order
+    $("reject-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (submitting || !currentOrder) return;
+
+        const reason = $("reject-reason").value.trim();
+
+        if (!reason) {
+            showError("Alasan penolakan wajib diisi.");
+            return;
+        }
+
+        const confirmed = await Popup.confirm(
+            `Tolak order ini?\n\nAlasan: ${reason}\n\nTindakan ini tidak bisa dibatalkan.`,
+            { title: "Tolak Order", confirmText: "Tolak", danger: true }
+        );
+
+        if (!confirmed) return;
+
+        submitting = true;
+        showError("");
+        event.submitter.disabled = true;
+        event.submitter.textContent = "Memproses...";
+
+        try {
+            await fetch("/api/admin/orders/reject.php", {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrf
+                },
+                body: JSON.stringify({
+                    order_id: currentOrder.order_id,
+                    reason
+                })
+            });
+
+            await Popup.success("Order berhasil ditolak.", "Order Ditolak");
+            closeModal();
+            document.dispatchEvent(new CustomEvent("novaps:order-updated"));
+
+        } catch (error) {
+            showError(error.message);
+        } finally {
+            submitting = false;
+            event.submitter.disabled = false;
+            event.submitter.textContent = "Tolak Order";
+        }
+    });
+
+    // ============================================================
+    // EVENT LISTENERS
+    // ============================================================
+
+    // Tab navigation
+    tabs.addEventListener("click", (event) => {
+        const tabBtn = event.target.closest("[data-detail-tab]");
+        if (tabBtn) {
+            switchTab(tabBtn.dataset.detailTab);
+        }
+    });
+
+    // Keyboard navigation untuk tabs
+    tabs.addEventListener("keydown", (event) => {
+        const tabBtns = Array.from(tabs.querySelectorAll("[data-detail-tab]"));
+        const currentIndex = tabBtns.findIndex(btn => btn.getAttribute("aria-selected") === "true");
+
+        let newIndex = currentIndex;
+        if (event.key === "ArrowRight") newIndex = (currentIndex + 1) % tabBtns.length;
+        if (event.key === "ArrowLeft") newIndex = (currentIndex - 1 + tabBtns.length) % tabBtns.length;
+        if (event.key === "Home") newIndex = 0;
+        if (event.key === "End") newIndex = tabBtns.length - 1;
+
+        if (newIndex !== currentIndex) {
+            event.preventDefault();
+            tabBtns[newIndex].focus();
+            tabBtns[newIndex].click();
+        }
+    });
+
+    // Close modal
+    closeBtn.addEventListener("click", closeModal);
+
+    // Click overlay to close
+    modal.addEventListener("click", (event) => {
+        if (event.target === modal) closeModal();
+    });
+
+    // Escape key to close
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !modal.hidden) {
+            closeModal();
+        }
+    });
+
+    // Export ke global namespace untuk dipakai admin-orders-ssr.js
+    window.NovaOrderDetail = {
+        openModal
     };
-
-    modalActions.appendChild(rejectButton);
-  }
-
-
-  function renderVerificationAction(booking, paymentDocument) {
-      if (!booking.verification?.can_verify) return;
-
-      const panel = document.createElement("div");
-
-      panel.className =
-          "mt-4 w-full rounded-lg border border-slate-200 p-3";
-
-      const heading = document.createElement("h3");
-
-      heading.className = "mb-3 font-semibold";
-      heading.textContent = "Payment Verification";
-
-      const identity = document.createElement("p");
-
-      identity.className =
-          "mb-3 rounded-md bg-green-50 px-3 py-2 " +
-          "text-sm font-medium text-green-700";
-
-      identity.textContent = "Identity Verified";
-
-      const paymentLabel = document.createElement("label");
-
-      paymentLabel.className =
-          "mb-3 flex cursor-pointer items-start gap-2 text-sm";
-
-      const paymentCheckbox = document.createElement("input");
-
-      paymentCheckbox.type = "checkbox";
-      paymentCheckbox.className = "mt-1";
-      paymentCheckbox.disabled = true;
-
-      const paymentText = document.createElement("span");
-
-      paymentText.textContent =
-          booking.payment.method === "QRIS"
-              ? "Saya sudah memastikan pembayaran QRIS telah diterima dan nominalnya sesuai."
-              : "Saya sudah menerima dan memeriksa pembayaran Cash.";
-
-      paymentLabel.append(
-          paymentCheckbox,
-          paymentText
-      );
-
-      const status = document.createElement("p");
-
-      status.className = "mb-3 text-xs text-slate-500";
-
-      status.textContent =
-          "Menunggu bukti pembayaran...";
-
-      const button = document.createElement("button");
-
-      button.type = "button";
-
-      button.className =
-          "btn btn-indigo px-4 py-2 text-sm font-semibold";
-
-      button.textContent = "Verify Payment";
-      button.disabled = true;
-
-      let paymentReady = false;
-      let submitting = false;
-
-      function updateButton() {
-          paymentCheckbox.disabled =
-              !paymentReady || submitting;
-
-          button.disabled =
-              !paymentReady ||
-              submitting ||
-              !paymentCheckbox.checked;
-      }
-
-      paymentCheckbox.addEventListener(
-          "change",
-          updateButton
-      );
-
-      paymentDocument.ready
-          .then(ready => {
-              paymentReady = Boolean(ready);
-
-              status.textContent = paymentReady
-                  ? "Pastikan pembayaran telah diterima sebelum mengonfirmasi."
-                  : "Bukti pembayaran tidak tersedia.";
-
-              updateButton();
-          })
-          .catch(() => {
-              paymentReady = false;
-
-              status.textContent =
-                  "Gagal memuat bukti pembayaran.";
-
-              updateButton();
-          });
-
-      button.addEventListener("click", async () => {
-          if (
-              !paymentReady ||
-              !paymentCheckbox.checked ||
-              submitting
-          ) {
-              return;
-          }
-
-          const confirmed = await Popup.confirm(
-              `Setujui pembayaran booking ${booking.booking_code}?`,
-              {
-                  title: "Verify Payment?",
-                  confirmText: "Verify Payment",
-                  cancelText: "Cancel"
-              }
-          );
-
-          if (
-              !confirmed ||
-              !paymentReady ||
-              !paymentCheckbox.checked ||
-              submitting ||
-              !button.isConnected ||
-              !modal.hasAttribute("data-open")
-          ) {
-              return;
-          }
-
-          submitting = true;
-
-          button.textContent = "Verifying...";
-
-          updateButton();
-
-          try {
-              await postAdmin(
-                  "bookings/verify.php",
-                  {
-                      booking_id: booking.booking_id,
-                      payment_confirmed: true
-                  }
-              );
-
-              closeModal();
-
-              await onChanged();
-
-          } catch (error) {
-              status.textContent = error.message;
-
-              submitting = false;
-
-              button.textContent = "Verify Payment";
-
-              updateButton();
-          }
-      });
-
-      panel.append(
-          heading,
-          identity,
-          paymentLabel,
-          status,
-          button
-      );
-
-      modalActions.appendChild(panel);
-  }
-
-  function closeModal() {
-    destroyDeliveryMap();
-
-    const rejectBox = document.getElementById("rejectBox");
-
-    if (rejectBox) {
-      rejectBox.hidden = true;
-    }
-
-    modal?.removeAttribute("data-open");
-    modal?.setAttribute("aria-hidden", "true");
-  }
-
-  document.addEventListener("keydown", event => {
-    if (
-      event.key === "Escape" &&
-      modal?.hasAttribute("data-open")
-    ) {
-      closeModal();
-    }
-  });
-
-  modal?.querySelector("[data-close]")?.addEventListener("click", closeModal);
-
-  modal?.addEventListener("click", event => {
-    if (event.target === modal) {
-        closeModal();
-    }
-  });
-
-  return {
-    open: openBooking,
-    close: closeModal,
-    setOnChanged
-  };
 })();

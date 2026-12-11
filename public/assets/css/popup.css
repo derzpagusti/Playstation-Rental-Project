@@ -1,12 +1,76 @@
+/**
+ * @file popup.css
+ * @description NovaPS SweetAlert2 Theme Customization
+ *
+ * File ini mendefinisikan tema kustom untuk SweetAlert2 (library modal/alert/toast)
+ * agar konsisten dengan design system NovaPS. Semua style di-scoped dengan prefix
+ * `.novaps-swal-` untuk menghindari konflik dengan style global atau library lain.
+ *
+ * ARSITEKTUR TEMA:
+ * - Container: Overlay backdrop dengan z-index tinggi (20000) untuk di atas semua elemen
+ * - Popup: Card utama dengan border-radius 1rem, shadow elevation, font Inter
+ * - Title: Heading dengan font Poppins (display font), weight 600
+ * - Content: Body text dengan line-height 1.7 untuk readability, white-space pre-line
+ * - Icons: SVG icons (success, error, warning, info, question) di-center
+ * - Actions: Flex container untuk tombol, wrap di mobile, gap 0.75rem
+ * - Buttons: Base style shared + variant classes (customer, admin, danger, cancel)
+ *
+ * DESIGN TOKENS (Warna NovaPS):
+ * - Customer Primary: Cyan-400 (#22d3ee) → hover Cyan-500 (#06b6d4)
+ * - Admin Primary: Indigo-500 (#6366f1) → hover Indigo-600 (#4f46e5)
+ * - Danger/Destructive: Red-600 (#dc2626) → hover Red-700 (#b91c1c)
+ * - Cancel/Secondary: Slate-100 (#f1f5f9) → hover Slate-200 (#e2e8f0)
+ * - Backdrop: Slate-950 65% opacity (rgba(15, 23, 42, 0.65))
+ * - Card Background: White (#ffffff)
+ * - Text Primary: Slate-900 (#0f172a)
+ * - Text Secondary: Slate-500 (#64748b)
+ * - Border: Slate-200 (#e2e8f0)
+ *
+ * RESPONSIVE BREAKPOINTS:
+ * - ≤480px: Full width popup, tombol full-width (flex: 1), padding/title kecil
+ *
+ * ACCESSIBILITY (a11y):
+ * - prefers-reduced-motion: Disable semua animasi & transisi
+ * - focus-visible: Outline 2px solid Indigo-500, offset 3px untuk keyboard nav
+ * - Semantic button elements, proper contrast ratios (WCAG AA)
+ *
+ * PENGGUNAAN:
+ * Import di HTML: <link rel="stylesheet" href="/assets/css/popup.css">
+ * Di JS (popup.js): Swal.mixin({ customClass: { ... } }) memakai class ini
+ *
+ * CATATAN:
+ * - File ini SOURCE CODE (bukan build output), aman diedit manual
+ * - Jangan hapus !important pada z-index/background container - butuh override SweetAlert2 default
+ * - Semua transisi 150ms ease untuk konsistensi micro-interaction
+ * - Font Poppins hanya untuk title (display), Inter untuk UI text
+ *
+ * @author NovaPS Team
+ * @version 1.0.0
+ */
+
 /* =========================================
    NovaPS SweetAlert2 Theme
    ========================================= */
 
+/*
+ * CONTAINER (Backdrop/Overlay)
+ * z-index 20000 memastikan modal di atas navbar, dropdown, dll
+ * Background semi-transparent slate-950 untuk focus ke popup
+ * !important perlu override SweetAlert2 default inline style
+ */
 .novaps-swal-container {
     z-index: 20000 !important;
     background: rgba(15, 23, 42, 0.65) !important;
 }
 
+/*
+ * POPUP CARD (Main Modal Box)
+ * - Box-sizing border-box agar padding tidak memperlebar width
+ * - Max-width 100% responsive, base width 420px desktop
+ * - Border 1px slate-200, radius 1rem (16px) modern rounded
+ * - Shadow elevation 0 20px 40px untuk depth perception
+ * - Font Inter untuk konsistensi UI text
+ */
 .novaps-swal-popup {
     box-sizing: border-box;
     width: 420px;
@@ -20,56 +84,54 @@
     box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
 }
 
-/* Title */
-
+/* Title - Heading modal */
 .novaps-swal-title {
     padding: 0;
     margin: 1rem 0 0;
-    color: #0f172a;
-    font-family: "Poppins", "Inter", sans-serif;
-    font-size: 1.35rem;
-    font-weight: 600;
+    color: #0f172a;              /* Slate-900: primary text */
+    font-family: "Poppins", "Inter", sans-serif; /* Display font */
+    font-size: 1.35rem;          /* ~21.6px */
+    font-weight: 600;            /* Semi-bold */
     line-height: 1.5;
 }
 
-/* Message */
-
+/* Message/Content - Body text modal */
 .novaps-swal-content {
     margin: 0.75rem 0 0;
     padding: 0;
-    color: #64748b;
-    font-size: 0.875rem;
+    color: #64748b;              /* Slate-500: secondary text */
+    font-size: 0.875rem;         /* 14px */
     font-weight: 400;
-    line-height: 1.7;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-}
+    line-height: 1.7;            /* Readability untuk paragraph */
+    white-space: pre-line;       /* Preserve \n dari JS */
+    overflow-wrap: anywhere;     *//* Break long words tanpa overflow */
 
-/* Icons */
-
+/* Icons - SVG illustrations (success, error, warning, info, question) */
 .novaps-swal-icon {
-    margin: 0.5rem auto;
+    margin: 0.5rem auto;         /* Center horizontal, small vertical gap */
 }
 
-/* Buttons container */
-
+/* Actions Container - Wrapper tombol aksi */
 .novaps-swal-actions {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.75rem;
-    margin: 1.5rem auto 0;
+    flex-wrap: wrap;             /* Wrap ke baris baru di mobile */
+    justify-content: center;     /* Center default, full-width di mobile via media query */
+    gap: 0.75rem;                /* Spacing antar tombol */
+    margin: 1.5rem auto 0;       /* Margin top dari content, center horizontal */
 }
 
-/* Shared button */
-
+/*
+ * BASE BUTTON STYLE (Shared)
+ * Semua varian tombol inherit style ini, override warna di class variant
+ * Transisi 150ms ease untuk micro-interaction smooth
+ */
 .novaps-swal-button {
-    min-width: 100px;
+    min-width: 100px;            /* Minimal width agar label tidak terpotong */
     padding: 0.7rem 1.25rem;
     border: 1px solid transparent;
-    border-radius: 0.5rem;
+    border-radius: 0.5rem;       /* 8px */
     font-family: "Inter", sans-serif;
-    font-size: 0.875rem;
+    font-size: 0.875rem;         /* 14px */
     font-weight: 600;
     line-height: 1.5;
     cursor: pointer;
@@ -80,95 +142,122 @@
         box-shadow 150ms ease;
 }
 
+/* Hover: Lift effect (naik 1px) */
 .novaps-swal-button:hover {
     transform: translateY(-1px);
 }
 
+/* Active: Press effect (sedikit mengecil) */
 .novaps-swal-button:active {
     transform: scale(0.97);
 }
 
+/* Focus-visible: Keyboard navigation indicator */
 .novaps-swal-button:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #6366f1;  /* Indigo-500 */
     outline-offset: 3px;
 }
 
-/* Customer primary button */
-
+/*
+ * VARIANT: Customer Primary Button
+ * Digunakan untuk aksi utama customer (Konfirmasi, Bayar, Lanjutkan)
+ * Warna Cyan-400 (#22d3ee) dengan text Slate-900 untuk kontras
+ */
 .novaps-swal-customer {
-    background: #22d3ee;
-    color: #0f172a;
+    background: #22d3ee;         /* Cyan-400 */
+    color: #0f172a;              /* Slate-900 */
 }
 
 .novaps-swal-customer:hover {
-    background: #06b6d4;
+    background: #06b6d4;         /* Cyan-500 (lebih gelap) */
 }
 
 .novaps-swal-customer:focus-visible {
-    outline-color: #0891b2;
+    outline-color: #0891b2;      /* Cyan-600 */
 }
 
-/* Admin primary button */
-
+/*
+ * VARIANT: Admin Primary Button
+ * Digunakan untuk aksi utama admin (Setujui, Tolak, Proses)
+ * Warna Indigo-500 (#6366f1) dengan text White
+ */
 .novaps-swal-admin {
-    background: #6366f1;
+    background: #6366f1;         /* Indigo-500 */
     color: #ffffff;
 }
 
 .novaps-swal-admin:hover {
-    background: #4f46e5;
+    background: #4f46e5;         /* Indigo-600 */
 }
 
-/* Destructive action */
-
+/*
+ * VARIANT: Danger/Destructive Button
+ * Digunakan untuk aksi destruktif (Hapus, Batalkan, Tolak)
+ * Warna Red-600 (#dc2626) - standar UX untuk destructive action
+ */
 .novaps-swal-danger {
-    background: #dc2626;
+    background: #dc2626;         /* Red-600 */
     color: #ffffff;
 }
 
 .novaps-swal-danger:hover {
-    background: #b91c1c;
+    background: #b91c1c;         /* Red-700 */
 }
 
 .novaps-swal-danger:focus-visible {
-    outline-color: #dc2626;
+    outline-color: #dc2626;      /* Red-600 */
 }
 
-/* Cancel button */
-
+/*
+ * VARIANT: Cancel/Secondary Button
+ * Digunakan untuk aksi batal/secondary (Batal, Tutup, Nanti)
+ * Warna Slate-100 (#f1f5f9) dengan border Slate-200 - subtle/ghost style
+ */
 .novaps-swal-cancel {
-    background: #f1f5f9;
-    color: #334155;
-    border-color: #e2e8f0;
+    background: #f1f5f9;         /* Slate-100 */
+    color: #334155;              /* Slate-700 */
+    border-color: #e2e8f0;       /* Slate-200 */
 }
 
 .novaps-swal-cancel:hover {
-    background: #e2e8f0;
+    background: #e2e8f0;         /* Slate-200 */
 }
 
-/* Responsive layout */
+/* =========================================
+   RESPONSIVE LAYOUT (≤480px)
+   ========================================= */
 
 @media (max-width: 480px) {
+    /* Popup full width dengan padding lebih kecil */
     .novaps-swal-popup {
         width: 100%;
         padding: 1.5rem 1.25rem;
     }
 
+    /* Title sedikit lebih kecil di mobile */
     .novaps-swal-title {
         font-size: 1.2rem;
     }
 
+    /* Actions full width, tombol melebar (flex: 1) */
     .novaps-swal-actions {
         width: 100%;
     }
 
     .novaps-swal-button {
-        flex: 1;
+        flex: 1;                 /* Tombol setara lebar, isi container */
     }
 }
 
-/* Accessibility */
+/* =========================================
+   ACCESSIBILITY (a11y)
+   ========================================= */
 
+/*
+ * prefers-reduced-motion: Respect user preference untuk mengurangi gerakan
+ * Disable semua animasi & transisi pada elemen SweetAlert2
+ * Penting untuk pengguna dengan vestibular disorders
+ */
 @media (prefers-reduced-motion: reduce) {
     .novaps-swal-button,
     .novaps-swal-popup,
