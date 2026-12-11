@@ -1,135 +1,51 @@
 <?php
 /**
- * Halaman Time Remaining Status - NovaPS
+ * @file time-remaining.php
+ * @description Halaman Time Remaining Status untuk customer NovaPS PlayStation Rental.
+ *              Menampilkan daftar rental aktif dengan countdown timer, progress bar,
+ *              late fee info, extension request functionality, dan extension history.
+ *              Mendukung 5 tab filter: All, 4 Hours, 1 Hour, Overdue, Returned.
+ *              Menggunakan server-side rendering + client-side JS untuk real-time countdown.
  *
- * Menampilkan dashboard rental aktif customer dengan countdown timer real-time.
- * Mendukung tab filtering: All, 4 Hours, 1 Hour, Overdue, Returned.
- * Fitur rental extension (perpanjangan) dengan payment QRIS 5 menit.
- *
- * Fitur utama:
- * - Tab filtering berdasarkan status rental (time remaining)
- * - Real-time countdown timer per rental (via JS + server timestamp)
- * - Progress bar visual untuk rental time remaining
- * - Late fee display (Rp10.000/jam keterlambatan)
- * - Extension system:
- *   - Request extension (max total 7 hari)
- *   - Payment QRIS dengan 5 menit deadline
- *   - Upload bukti pembayaran
- *   - History extension dengan status & payment proof
- * - Action buttons dinamis per status:
- *   - Rented + not overdue + < 7 days: Extend Rental
- *   - PendingPayment extension: Complete Extend Payment
- *   - AwaitingVerification: Show status badge
- *   - Returned: Order Again
- *   - All: Look Detail
- * - Empty state dengan CTA ke order-status atau order-form
- *
- * Alur:
- * 1. Bootstrap app (session, DB, helpers, auth middleware)
- * 2. require_customer_page() -> hanya customer login
- * 3. expire_unpaid_bookings() -> cleanup booking expired
- * 4. mark_overdue() -> update rental status jadi Overdue
- * 5. get_customer_rentals() -> ambil rental aktif + history customer
- * 6. Expire extension pending payment > 5 menit (UPDATE rental_extension)
- * 7. Fetch extension history (semua rental_extension customer)
- * 8. Categorize active extensions (PendingPayment, AwaitingVerification)
- * 9. Cek hasAnyOrders untuk empty state CTA
- * 10. Generate server timestamp untuk sync countdown client-side
- * 11. Render tabs + rental cards dengan helper functions
- *
- * Keamanan:
- * - require_customer_page() memastikan hanya customer login
- * - Ownership check di get_customer_rentals() & extension queries (customer_id match session)
- * - Semua output di-escape via rental_escape() (XSS prevention)
- * - Cache-Control: private, no-store
- * - Extension payment proof akses via API terpisah (extension-proof.php) dengan auth
- * - File upload validasi: type (JPG/PNG), size (2MB) - di JS & API
- * - CSRF token via session.js untuk API calls
- *
- * Database:
- * - expire_unpaid_bookings(): UPDATE bookings SET status='Expired' WHERE payment_status='Pending' AND expires_at < NOW()
- * - mark_overdue(): UPDATE rental SET status='Overdue' WHERE end_time < NOW() AND status='Rented'
- * - get_customer_rentals(): Complex query join rentals, bookings, booking_items, devices, customers, payments
- *   - Filter: customer_id dari session
- *   - Return: rental_id, booking_code, device_name, category, duration_days, address, rental_status, end_time, end_timestamp, total_cost, price_per_day, late_fee, late_fee_paid_at, returned_at, returned_late
- * - Extension expire query: UPDATE rental_extension SET status='Expired' FROM rental JOIN booking WHERE b.customer_id = ? AND e.status='PendingPayment' AND e.created_at + 5min <= NOW()
- * - Extension history query: SELECT dari rental_extension JOIN rental JOIN booking WHERE b.customer_id = ? ORDER BY created_at DESC
- *   - Return: extension_id, rental_id, extra_days, status, created_at, reviewed_at, has_proof
- *
- * Helper Functions:
- * - rental_escape(): htmlspecialchars wrapper (ENT_QUOTES, UTF-8) dengan null coalescing
- * - rental_money(): Format Rp x.xxx (number_format 0 dec, comma dec_point, dot thousands_sep)
- * - rental_date(): Format tanggal ke Asia/Jakarta (WIB), return '—' jika null
- *
- * Tab Logic (data-status di rental card):
- * - 'all': semua rental
- * - '4-hours': remaining <= 14400 detik (4 jam) & not returned & not overdue
- * - '1-hour': remaining <= 3600 detik (1 jam) & not returned & not overdue
- * - 'overdue': status Overdue ATAU remaining === 0
- * - 'returned': status Returned
- *
- * Color Logic untuk countdown & progress bar:
- * - Returned: Green (#16a34a)
- * - Overdue: Red (#dc2626)
- * - <= 1 jam: Orange (#f97316)
- * - <= 4 jam: Amber (#d97706)
- * - Normal: Green (#16a34a)
- *
- * Extension Status Mapping:
- * - PendingPayment -> 'Waiting for Payment' (class 'pending')
- * - AwaitingVerification -> 'Awaiting Verification' (class 'review')
- * - Approved -> 'Approved' (class 'approved')
- * - Rejected -> 'Rejected' (class 'rejected')
- * - Expired -> 'Expired' (class 'expired')
- *
- * Dependensi:
- * - app/includes/bootstrap.php: Inisialisasi app
- * - app/functions/bookings.php: expire_unpaid_bookings, mark_overdue, get_customer_rentals
- * - app/partials/navbar.php, back-button.php, popup-assets.php
- * - assets/css/tailwind.css: Styling
- * - assets/js/shared/session.js: Auth check & CSRF
- * - assets/js/shared/navbar.js: Navbar interactions
- * - assets/js/time-remaining.js: Tab filtering, countdown sync, progress bar update
- * - assets/js/customer-extend.js: Extension modal, payment flow, file upload
- *
- * @package NovaPS\Pages
- * @version 1.0
+ * Catatan: Kode asli dipertahankan 100%, hanya ditambahkan dokumentasi komentar inline.
+ * @author NovaPS Team
+ * @version 1.0.0
  */
 
 declare(strict_types=1);
 
-// 1. Load bootstrap aplikasi (config, DB connection, session, helpers, auth middleware, CORS)
+// Load bootstrap aplikasi (konfigurasi DB, session, helper functions, dsb.)
 require_once __DIR__ . '/../../app/includes/bootstrap.php';
-
-// 2. Load fungsi booking/rental yang dibutuhkan
+// Load fungsi booking (get_customer_rentals, expire_unpaid_bookings, mark_overdue, get_customer_bookings)
 require_once __DIR__ . '/../../app/functions/bookings.php';
 
-// 3. Middleware auth: hanya customer yang login bisa akses halaman ini
-// Redirect ke /pages/login.php jika belum login atau role bukan customer
+// Middleware: Memastikan user sudah login sebagai customer
 $auth = require_customer_page();
 
-// 4. Security header - mencegah caching data sensitif
+// Header cache control: private + no-store agar halaman time-remaining tidak di-cache
 header('Cache-Control: private, no-store');
 
-// 5. Variabel untuk partial navbar
+// Variabel untuk navbar/active state
 $currentPage = 'time-remaining';
 $showOrderButton = true;
 
 try {
-    // 6. Expire booking unpaid yang sudah lewat deadline (otomatis cleanup)
+    // Maintenance: Expire unpaid bookings & mark overdue rentals sebelum load data
     expire_unpaid_bookings($pdo);
-
-    // 7. Mark rental overdue (update status rental jadi Overdue jika lewat end_time)
     mark_overdue($pdo);
 
-    // 8. Ambil rental customer (include booking info, device, payment, late fee)
+    // Ambil rental aktif milik customer ini (authorization check di dalam fungsi)
     $rentals = get_customer_rentals(
         $pdo,
-        (int) $auth['user_id']  // customer_id dari session (sudah validated)
+        (int) $auth['user_id']
     );
 
-    // 9. Expire extension pending payment yang sudah lewat 5 menit
-    // UPDATE rental_extension SET status='Expired' WHERE status='PendingPayment' AND created_at + 5min <= NOW()
+    // ============================================================
+    // Expire pending extension payments (older than 5 minutes)
+    // ============================================================
+    // Query: Update rental_extension set status='Expired'
+    // Join rental -> booking untuk filter customer_id
+    // Hanya untuk extension dengan status 'PendingPayment' dan created_at > 5 menit lalu
     $expireExtensions = $pdo->prepare(
         "UPDATE rental_extension e
         SET status = 'Expired'
@@ -147,7 +63,11 @@ try {
         'customer_id' => (int) $auth['user_id']
     ]);
 
-    // 10. Ambil seluruh riwayat extension (termasuk yang sudah lama/approved/rejected/expired)
+    // ============================================================
+    // Fetch extension history (all extensions untuk customer ini)
+    // ============================================================
+    // Query: Select extension data dengan join rental -> booking
+    // Filter by customer_id, order by created_at DESC (terbaru dulu)
     $extensionStmt = $pdo->prepare(
         "SELECT
             e.extension_id,
@@ -170,40 +90,39 @@ try {
         'customer_id' => (int) $auth['user_id']
     ]);
 
-    // 11. Categorize extensions: active (untuk UI buttons) & history (untuk display)
     $activeExtensions = [];
     $extensionHistory = [];
 
     foreach ($extensionStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $rentalId = (int) $row['rental_id'];
 
-        // Normalisasi nilai boolean dari PostgreSQL (bisa true/1/'1'/'t'/'true')
+        // Normalisasi nilai boolean dari PostgreSQL (bisa 't', '1', true, dll)
         $row['has_proof'] = in_array(
             $row['has_proof'],
             [true, 1, '1', 't', 'true'],
             true
         );
 
-        // Simpan ke history per rental_id
+        // Group extension history by rental_id
         $extensionHistory[$rentalId][] = $row;
 
-        // Track active extension (PendingPayment atau AwaitingVerification) untuk UI buttons
-        // Hanya ambil yang pertama (terbaru karena ORDER BY created_at DESC)
+        // Track active extension (PendingPayment atau AwaitingVerification)
+        // Hanya simpan yang pertama ditemukan (terbaru karena ORDER BY DESC)
         if (!isset($activeExtensions[$rentalId]) && in_array($row['status'], ['PendingPayment', 'AwaitingVerification'], true)) {
             $activeExtensions[$rentalId] = $row;
         }
     }
 
-    // 12. Cek apakah customer punya order pernah (untuk empty state CTA)
+    // Cek apakah customer punya order history (untuk empty state messaging)
     $hasAnyOrders = !empty(
         get_customer_bookings($pdo, (int) $auth['user_id'])
     );
 
-    // 13. Server timestamp untuk sync countdown client-side
-    // Digunakan oleh time-remaining.js untuk menghitung remaining time real-time
+    // Server timestamp untuk client-side countdown sync (epoch seconds)
     $serverTimestamp = time();
 
 } catch (Throwable $e) {
+    // Catch semua error (PDOException, dll), log dan tampilkan generic error
     error_log(
         'Time Remaining SSR Error: ' . $e->getMessage()
     );
@@ -212,13 +131,11 @@ try {
     exit('Unable to load rental information.');
 }
 
-// ==================== HELPER FUNCTIONS ====================
-
 /**
- * Escape output untuk HTML (XSS prevention)
- * ENT_QUOTES: escape single & double quotes
- * UTF-8: encoding standar
- * Null coalescing: handle null values safely
+ * Helper: Escape HTML untuk output aman (XSS prevention)
+ * Handle null values dengan coalesce ke empty string
+ * @param mixed $value
+ * @return string
  */
 function rental_escape(mixed $value): string
 {
@@ -230,8 +147,9 @@ function rental_escape(mixed $value): string
 }
 
 /**
- * Format uang Indonesia (Rp x.xxx)
- * number_format: decimal=0, dec_point=',', thousands_sep='.'
+ * Helper: Format uang (Rupiah) tanpa desimal
+ * @param float $amount
+ * @return string
  */
 function rental_money(float $amount): string
 {
@@ -239,8 +157,10 @@ function rental_money(float $amount): string
 }
 
 /**
- * Format tanggal ke timezone Asia/Jakarta (WIB)
+ * Helper: Format tanggal untuk display (WIB timezone)
  * Return '—' jika null
+ * @param ?string $value
+ * @return string
  */
 function rental_date(?string $value): string
 {
@@ -253,8 +173,7 @@ function rental_date(?string $value): string
         ->format('d M Y, H:i');
 }
 
-// 14. Definisi tabs untuk filtering (key => label display)
-// Logic filtering di time-remaining.js berdasarkan data-status & data-end
+// Tab definitions: key => label
 $tabs = [
     'all' => 'All',
     '4-hours' => '4 Hours',
@@ -262,6 +181,7 @@ $tabs = [
     'overdue' => 'Overdue',
     'returned' => 'Returned',
 ];
+
 ?>
 <!doctype html>
 <html lang="en">
@@ -272,41 +192,31 @@ $tabs = [
 
     <title>Time Remaining Status - NovaPS</title>
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
-    <!-- Preconnect Google Fonts untuk performa -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS via asset() helper untuk cache busting -->
     <link rel="stylesheet" href="<?= asset('/assets/css/tailwind.css') ?>">
-    <!-- Session JS: cek login status, inject CSRF token ke header -->
     <script src="/assets/js/shared/session.js" data-require-login="/pages/login.php"></script>
 
-    <!-- SweetAlert2 Assets untuk popup/confirm -->
     <?php require __DIR__ . '/../../app/partials/popup-assets.php'; ?>
 
-    <!-- Shared JS modules (defer = load after HTML parse) -->
     <script src="<?= asset('/assets/js/shared/navbar.js') ?>" defer></script>
-    <!-- Custom JS untuk time-remaining: tab filtering, countdown sync, progress bar update -->
     <script src="<?= asset('/assets/js/time-remaining.js') ?>" defer></script>
-    <!-- Custom JS untuk customer extension: modal, payment flow, file upload -->
     <script src="<?= asset('/assets/js/customer-extend.js') ?>" defer></script>
 </head>
 
 <body
     class="min-h-screen bg-slate-50 text-slate-800"
     data-logout-redirect="/index.php"
-    <!-- Server timestamp untuk sync countdown client-side -->
     data-server-timestamp="<?= $serverTimestamp ?>"
 >
 
-<!-- Navbar customer -->
 <?php require __DIR__ . '/../../app/partials/navbar.php'; ?>
 
 <!-- Tab Navigation Section -->
 <section class="bg-white">
     <div class="wrap pt-5">
 
-        <!-- Back button ke home -->
         <?php require __DIR__ . '/../../app/partials/back-button.php'; ?>
 
         <h1
@@ -315,7 +225,7 @@ $tabs = [
             Time Remaining Status
         </h1>
 
-        <!-- Tab List (role=tablist untuk accessibility) -->
+        <!-- Tabs: All | 4 Hours | 1 Hour | Overdue | Returned -->
         <div
             id="tabs"
             role="tablist"
@@ -341,39 +251,42 @@ $tabs = [
 
 <main class="wrap py-8">
 
-    <!-- Rental List Grid -->
     <ul id="rental-list" class="grid gap-5">
 
         <?php foreach ($rentals as $rental): ?>
 
             <?php
-            // Extract common data untuk readability
             $status = $rental['rental_status'];
             $returned = $status === 'Returned';
 
-            // URL untuk detail order
+            // URL ke detail order
             $detailUrl =
                 '/pages/order-detail.php?order=' .
                 rawurlencode($rental['booking_code']);
 
-            // Hitung remaining seconds dari server timestamp
+            // Hitung remaining seconds (serverTimestamp - end_timestamp)
+            // max(0, ...) agar tidak negatif
             $remaining = max(
                 0,
                 $rental['end_timestamp'] - $serverTimestamp
             );
 
-            // Total durasi rental dalam detik (duration_days * 86400)
+            // Total durasi rental dalam seconds (duration_days * 86400)
             $totalSeconds = (int) $rental['duration_days'] * 86400;
 
-            // Persentase progress bar (0-100%)
+            // Progress percentage (0-100)
             $remainingPercent = $totalSeconds > 0 ? max(0, min(100, ($remaining / $totalSeconds) * 100)) : 0;
 
-            // Cek overdue: not returned DAN (status Overdue ATAU remaining === 0)
+            // Flag overdue: belum returned DAN (status Overdue ATAU remaining = 0)
             $overdue = !$returned &&
                 ($status === 'Overdue' || $remaining === 0);
 
-            // Tentukan warna awal berdasarkan status & remaining time
-            // Returned: Green, Overdue: Red, <=1hr: Orange, <=4hr: Amber, Normal: Green
+            // Warna awal berdasarkan status:
+            // - Returned: green (#16a34a)
+            // - Overdue: red (#dc2626)
+            // - <= 1 jam: orange (#f97316)
+            // - <= 4 jam: amber (#d97706)
+            // - Normal: green (#16a34a)
             $initialColor = $returned
                 ? '#16a34a'
                 : ($overdue
@@ -395,22 +308,18 @@ $tabs = [
                 <div
                     class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1"
                 >
-                    <!-- Left: Rental Info -->
                     <div class="min-w-0">
 
-                        <!-- Device Name -->
                         <p class="font-semibold text-black">
                             <?= rental_escape($rental['device_name']) ?>
                         </p>
 
-                        <!-- Category + Duration + Address -->
                         <p class="text-[13px] wrap-break-word text-slate-500">
                             <?= rental_escape($rental['category']) ?>
                             (<?= $rental['duration_days'] ?> day(s))
                             · <?= rental_escape($rental['address']) ?>
                         </p>
 
-                        <!-- Return Date / Returned Date -->
                         <p class="text-[13px] text-slate-500">
                             <?php if ($returned): ?>
                                 Returned:
@@ -421,12 +330,11 @@ $tabs = [
                             <?php endif; ?>
                         </p>
 
-                        <!-- Total Cost -->
                         <p class="text-[13px] text-slate-500">
                             Total <?= rental_money($rental['total_cost']) ?>
                         </p>
 
-                        <!-- Late Fee Section (hidden jika <= 0) -->
+                        <!-- Late Fee Section (conditional) -->
                         <div
                             class="mt-2"
                             data-late-fee
@@ -458,7 +366,6 @@ $tabs = [
                             </p>
                         </div>
 
-                        <!-- Booking Code (small) -->
                         <p class="text-[12px] text-slate-400">
                             Booking:
                             <?= rental_escape($rental['booking_code']) ?>
@@ -466,10 +373,9 @@ $tabs = [
 
                     </div>
 
-                    <!-- Right: Countdown Clock / Status Badge -->
+                    <!-- Right Side: Countdown Clock / Status Badge -->
                     <div class="text-right">
                         <?php if ($returned): ?>
-                            <!-- Returned Status -->
                             <span class="font-medium text-green-600">
                                 Returned
                             </span>
@@ -478,17 +384,17 @@ $tabs = [
                                 <p class="text-xs text-red-600">
                                     Returned late
                                 </p>
+
                             <?php endif; ?>
 
                         <?php else: ?>
-                            <!-- Live Countdown Clock (di-update oleh time-remaining.js) -->
                             <span
                                 data-rental-clock
                                 class="inline-block rounded-md px-2.5 py-0.5 text-[15px] text-white tabular-nums"
                                 style="background-color: <?= $initialColor ?>;"
                             >
                                 <?php if ($overdue): ?>
-                                    <!-- Overdue: tampilkan negative time (sudah lewat) -->
+                                    <!-- Overdue: tampilkan negative time (-HH:MM:SS) -->
                                     -<?= sprintf('%02d:%02d:%02d',
                                             intdiv(max(0, $serverTimestamp - $rental['end_timestamp']), 3600),
                                             intdiv(max(0, $serverTimestamp - $rental['end_timestamp']) % 3600, 60),
@@ -502,7 +408,7 @@ $tabs = [
                     </div>
                 </div>
 
-                <!-- Progress Bar (hanya untuk rental aktif, bukan returned) -->
+                <!-- Progress Bar (hanya untuk rental yang belum returned) -->
                 <?php if (!$returned): ?>
                     <div
                         class="rental-progress <?= $overdue ? 'is-overdue' : '' ?>"
@@ -564,38 +470,38 @@ $tabs = [
                         // Cek active extension untuk rental ini
                         $extension = $activeExtensions[(int) $rental['rental_id']] ?? null;
 
-                        // Bisa extend jika: status Rented + not overdue + total duration < 7 hari
+                        // Can extend jika: status Rented, bukan overdue, duration < 7 hari
                         $canExtend = $status === 'Rented'
                             && !$overdue
                             && $rental['duration_days'] < 7;
                     ?>
 
                     <?php if ($extension !== null): ?>
-                        <!-- Ada active extension (PendingPayment atau AwaitingVerification) -->
+                        <!-- Ada active extension -->
                         <?php if ($extension['status'] === 'PendingPayment'): ?>
-                            <!-- Butuh bayar extension (QRIS 5 menit) -->
+                            <!-- PendingPayment: tombol complete payment -->
                             <button
-                                type="button"
-                                class="btn btn-indigo px-3 py-1 text-sm font-medium"
-                                data-extend-open
-                                data-extension-id="<?= (int) $extension['extension_id'] ?>"
-                                data-extra-days="<?= (int) $extension['extra_days'] ?>"
-                                data-created-at="<?= rental_escape((new DateTimeImmutable($extension['created_at']))->format(DATE_ATOM)) ?>"
-                                data-rental-id="<?= (int) $rental['rental_id'] ?>"
-                                data-device="<?= rental_escape($rental['device_name']) ?>"
-                                data-price="<?= rental_escape($rental['price_per_day']) ?>"
-                                data-max-days="<?= 7 - (int) $rental['duration_days'] ?>"
-                            >Complete Extend Payment
+                                    type="button"
+                                    class="btn btn-indigo px-3 py-1 text-sm font-medium"
+                                    data-extend-open
+                                    data-extension-id="<?= (int) $extension['extension_id'] ?>"
+                                    data-extra-days="<?= (int) $extension['extra_days'] ?>"
+                                    data-created-at="<?= rental_escape((new DateTimeImmutable($extension['created_at']))->format(DATE_ATOM)) ?>"
+                                    data-rental-id="<?= (int) $rental['rental_id'] ?>"
+                                    data-device="<?= rental_escape($rental['device_name']) ?>"
+                                    data-price="<?= rental_escape($rental['price_per_day']) ?>"
+                                    data-max-days="<?= 7 - (int) $rental['duration_days'] ?>"
+                                >Complete Extend Payment
                             </button>
                         <?php else: ?>
-                            <!-- AwaitingVerification: tunjukkan status badge -->
+                            <!-- AwaitingVerification: status badge -->
                             <span class="text-sm font-semibold text-amber-700">
                                 Extend Awaiting Verification
                             </span>
                         <?php endif; ?>
 
                     <?php elseif ($canExtend): ?>
-                        <!-- Bisa request extend baru -->
+                        <!-- Bisa extend: tombol Extend Rental -->
                         <button
                             type="button"
                             class="btn btn-indigo px-3 py-1 text-sm font-medium"
@@ -608,7 +514,7 @@ $tabs = [
                         </button>
                     <?php endif; ?>
 
-                    <!-- Look Detail (selalu ada) -->
+                    <!-- Look Detail button (selalu ada) -->
                     <a
                         href="<?= rental_escape($detailUrl) ?>"
                         class="btn px-3 py-1 text-sm font-medium border-slate-800 bg-white text-slate-800 hover:bg-slate-800 hover:text-white"
@@ -616,8 +522,8 @@ $tabs = [
                         Look Detail
                     </a>
 
+                    <!-- Order Again (hanya untuk returned) -->
                     <?php if ($returned): ?>
-                        <!-- Order Again (jika returned) -->
                         <a
                             href="/pages/order-form.php?unit=<?= rawurlencode(
                                 strtolower($rental['category'])
@@ -629,13 +535,12 @@ $tabs = [
                     <?php endif; ?>
                 </div>
 
-                <!-- Extension History Section (collapsible details) -->
+                <!-- Extension History Accordion -->
                 <?php
                 $history = $extensionHistory[
                     (int) $rental['rental_id']
                 ] ?? [];
 
-                // Mapping extension status -> label display
                 $extensionLabels = [
                     'PendingPayment' => 'Waiting for Payment',
                     'AwaitingVerification' => 'Awaiting Verification',
@@ -644,7 +549,6 @@ $tabs = [
                     'Expired' => 'Expired'
                 ];
 
-                // Mapping extension status -> CSS class untuk badge
                 $extensionClasses = [
                     'PendingPayment' => 'pending',
                     'AwaitingVerification' => 'review',
@@ -740,7 +644,7 @@ $tabs = [
                                         </p>
                                     <?php endif; ?>
 
-                                    <!-- Payment Proof (jika ada) -->
+                                    <!-- Payment Proof Viewer (jika ada proof) -->
                                     <?php if ($item['has_proof']): ?>
                                         <details class="extension-proof-details">
                                             <summary class="extension-proof-toggle">
@@ -776,14 +680,13 @@ $tabs = [
                         </div>
                     </details>
                 <?php endif; ?>
-
             </li>
 
         <?php endforeach; ?>
 
     </ul>
 
-    <!-- Empty State (hidden jika ada rental) -->
+    <!-- Empty State (tidak ada rental) -->
     <div
         id="empty-state"
         class="flex flex-col items-center gap-4 pt-25 text-center"
@@ -815,7 +718,7 @@ $tabs = [
 
 </main>
 
-<!-- Extend Rental Modal (hidden by default, shown via customer-extend.js) -->
+<!-- Extend Rental Modal (Popup) -->
 <div id="extend-modal"
      role="dialog"
      aria-modal="true"
@@ -839,7 +742,7 @@ $tabs = [
 
         <p id="extend-device" class="extend-device-name"></p>
 
-        <!-- Form Request Extension (step 1: pilih durasi) -->
+        <!-- Form 1: Request Extension (pilih extra days) -->
         <form id="extend-request-form">
             <div class="extend-field">
                 <label for="extend-days">Extra Duration</label>
@@ -862,7 +765,7 @@ $tabs = [
             </div>
         </form>
 
-        <!-- Form Payment Extension (step 2: QRIS + upload bukti) -->
+        <!-- Form 2: Upload Payment Proof (QRIS) -->
         <form id="extend-payment-form"
             hidden
             enctype="multipart/form-data">
