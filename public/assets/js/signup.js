@@ -1,261 +1,483 @@
-/**
- * NovaPS - Customer Sign Up Page (signup.js)
+
+/*
+ * NovaPS - Customer Registration
  *
- * Halaman registrasi pelanggan baru dengan upload KTP (identity document).
- * Flow: Validasi form → Upload file → Konversi ke Data URL (base64) → Kirim ke API.
- * Integrasi: validation.js (declarative), image.js (resize + base64), Popup (notifikasi).
- *
- * @module pages/signup
- * @version 1.0.0
- * @requires NovaPS namespace (session.js)
- * @requires Popup (popup.js)
- * @requires validation.js (data-validate rules)
- * @requires image.js (NovaPS.imageToDataUrl)
- *
- * ============================================================
- * ALUR REGISTRASI
- * ============================================================
- * 1. User isi form: nama lengkap, email, WhatsApp, password, konfirmasi password
- * 2. Upload KTP (input type=file, accept=image/*, max 5MB) - REQUIRED
- * 3. Client-side validation via validation.js:
- *    - required, email, phone, password, match (confirm), file (KTP)
- * 4. Preview KTP: ObjectURL → <img> (revoke setelah load)
- * 5. Submit: image.js → resize max 800px → base64 JPEG 80% quality
- * 6. POST ke /api/auth/register.php dengan FormData (JSON body):
- *    {full_name, email, phone, password, identity_doc: "data:image/jpeg;base64,..."}
- * 7. Server: simpan user, status identity_status = "Pending"
- * 8. Response sukses → Popup.success → redirect ke /pages/login.php
- *
- * ============================================================
- * FILE UPLOAD & PREVIEW
- * ==================================================----------
- * - Input: #identity-doc (type=file, accept=image/*)
- * - Preview container: #ktp-preview (hidden by default)
- * - Preview image: #ktp-preview-img
- * - On change:
- *    a. Validasi file (type image/*, size <= 5MB) via validation.js rule "file"
- *    b. Buat Object URL: URL.createObjectURL(file)
- *    c. Set ke img.src, show preview container
- *    d. img.onload → URL.revokeObjectURL() (bebaskan memori)
- * - On submit: NovaPS.imageToDataUrl(file, 800) → Promise<DataURL>
- *
- * ============================================================
- * PASSWORD VISIBILITY TOGGLE
- * ============================================================
- * - Dihandle oleh password-toggle.js (shared module)
- * - Target: #signup-form input[type="password"] (password & confirm)
- * - Otomatis menambahkan tombol show/hide
- *
- * ============================================================
- * VALIDASI RULES (via data-validate)
- * ============================================================
- * - full_name: required
- * - email: required email
- * - phone: required phone (WA Indonesia format)
- * - password: required password (min 8 char + 1 digit)
- * - confirm_password: required match (#password)
- * - identity_doc: required file (image/*, max 5MB)
- *
- * ============================================================
- * KEAMANAN
- * ============================================================
- * - Validasi client-side HANYA untuk UX
- * - Server-side validation WAJIB di PHP (functions/*, API endpoints)
- * - Password tidak pernah di-log atau disimpan di client
- * - File KTP dikonversi base64 di client → kirim sebagai string JSON
- * - Base64 overhead ~33% - acceptable untuk demo/localStorage
- * - Production: upload langsung ke server (multipart/form-data)
+ * Backend: PHP + PostgreSQL
+ * Identity document: Private Supabase Storage
  */
 
-(function () {
-    "use strict";
+(() => {
+  const API_BASE = "/api";
+  const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
-    // ============================================================
-    // DOM ELEMENTS
-    // ============================================================
-    const form = document.getElementById("signup-form");
-    const submitBtn = document.getElementById("signup-submit");
-    const fileInput = document.getElementById("identity-doc");
-    const previewContainer = document.getElementById("ktp-preview");
-    const previewImg = document.getElementById("ktp-preview-img");
-    const errorContainer = document.getElementById("signup-error");
+  const ALLOWED_TYPES = [
+    "image/jpeg",
+    "image/png"
+  ];
 
-    // Guard: jika form tidak ditemukan, hentikan
-    if (!form) return;
+  const form = document.getElementById("signup-form");
 
-    // ============================================================
-    // HELPER: Error Display
-    // ============================================================
-    /**
-     * Tampilkan pesan error
-     * @param {string} message
-     */
-    function showError(message) {
-        errorContainer.textContent = message;
-        errorContainer.hidden = false;
+  if (!form) {
+    console.error("Signup form tidak ditemukan.");
+    return;
+  }
+
+  const button = form.querySelector(
+    'button[type="submit"]'
+  );
+
+  const fields = {
+    fullName: form.elements.fullname,
+    phone: form.elements.phone,
+    address: form.elements.address,
+    email: form.elements.email,
+    password: form.elements.password,
+    confirm: form.elements.confirm,
+    recoveryPin: form.elements.recovery_pin,
+    confirmPin: form.elements.confirm_pin,
+    identityType: form.elements.identity_doc_type,
+    identityFile: form.elements.identity_doc
+  };
+
+  const upload = form.querySelector("[data-upload]");
+  const preview = form.querySelector("[data-preview]");
+  const placeholder = form.querySelector(
+    "[data-upload-placeholder]"
+  );
+
+  const fileName = form.querySelector(
+    "[data-file-name]"
+  );
+
+  let previewUrl = null;
+  let submitting = false;
+
+  /* ---------- Field errors ---------- */
+
+  function showError(input, message) {
+    const field = input?.closest("[data-field]");
+
+    if (!field) return;
+
+    field.toggleAttribute(
+      "data-invalid",
+      Boolean(message)
+    );
+
+    const errorElement = field.querySelector(
+      "[data-error]"
+    );
+
+    if (errorElement) {
+      errorElement.textContent = message || "";
+    }
+  }
+
+  function clearErrors() {
+    form.querySelectorAll("[data-field]").forEach(
+      field => {
+        field.removeAttribute("data-invalid");
+
+        const errorElement = field.querySelector(
+          "[data-error]"
+        );
+
+        if (errorElement) {
+          errorElement.textContent = "";
+        }
+      }
+    );
+  }
+
+  /* ---------- Image preview ---------- */
+
+  function clearPreview() {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
     }
 
-    /**
-     * Sembunyikan pesan error
-     */
-    function hideError() {
-        errorContainer.hidden = true;
-        errorContainer.textContent = "";
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+    preview.style.display = "none";
+
+    if (placeholder) {
+      placeholder.classList.remove("hidden");
     }
 
-    // ============================================================
-    // HELPER: Loading State
-    // ============================================================
-    /**
-     * Set loading state pada tombol submit
-     * @param {boolean} loading
-     */
-    function setLoading(loading) {
-        submitBtn.disabled = loading;
-        submitBtn.textContent = loading ? "Memproses..." : "Daftar";
+    upload.removeAttribute("data-has-image");
+
+    if (fileName) {
+      fileName.textContent = "";
+    }
+  }
+
+  function validateImage(file) {
+    if (!file) {
+      return "Please upload your ID Card.";
     }
 
-    // ============================================================
-    // FILE PREVIEW HANDLER
-    // ============================================================
-    // Tampilkan preview KTP saat user memilih file
-    fileInput.addEventListener("change", function () {
-        const file = this.files[0];
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      return "Only JPG and PNG images are accepted.";
+    }
 
-        if (!file) {
-            // Tidak ada file → sembunyikan preview
-            previewContainer.hidden = true;
-            previewImg.src = "";
-            return;
+    if (file.size < 1) {
+      return "The selected image is empty.";
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      return "Image must not exceed 2 MB.";
+    }
+
+    return "";
+  }
+
+
+function showPreview(file) {
+    clearPreview();
+
+    previewUrl = URL.createObjectURL(file);
+
+    preview.onload = () => {
+        preview.classList.remove("hidden");
+
+        preview.style.display = "block";
+        preview.style.width = "100%";
+        preview.style.height = "100%";
+        preview.style.objectFit = "contain";
+
+        if (placeholder) {
+            placeholder.classList.add("hidden");
         }
 
-        // Validasi tipe file (image/*)
-        if (!file.type.startsWith("image/")) {
-            showError("File harus berupa gambar (JPG, PNG, WebP).");
-            this.value = ""; // Reset input
-            return;
+        upload.setAttribute("data-has-image", "");
+    };
+
+    preview.onerror = () => {
+        clearPreview();
+        fields.identityFile.value = "";
+
+        showError(
+            fields.identityFile,
+            "Unable to preview this image. Please choose another file."
+        );
+    };
+
+    preview.src = previewUrl;
+
+    if (fileName) {
+        fileName.textContent = file.name;
+    }
+}
+
+  fields.identityFile.addEventListener(
+    "change",
+    () => {
+      const file = fields.identityFile.files?.[0];
+
+      clearPreview();
+
+      const error = validateImage(file);
+
+      if (error) {
+        showError(fields.identityFile, error);
+
+        if (file) {
+          fields.identityFile.value = "";
         }
 
-        // Validasi ukuran (max 5MB)
-        if (file.size > 5 * 1024 * 1024) {
-            showError("Ukuran file maksimal 5 MB.");
-            this.value = "";
-            return;
+        return;
+      }
+
+      showError(fields.identityFile, "");
+      showPreview(file);
+    }
+  );
+
+  window.addEventListener(
+    "pagehide",
+    clearPreview
+  );
+
+  /* ---------- Identity type validation ---------- */
+
+  const allowedIdentityTypes = [
+    "KTP",
+    "SIM",
+    "KTM",
+    "Kartu Pelajar"
+  ];
+
+  function validateIdentityType() {
+    const valid = allowedIdentityTypes.includes(
+      fields.identityType.value
+    );
+
+    showError(
+      fields.identityType,
+      valid ? "" : "Please select an identity type."
+    );
+
+    return valid;
+  }
+
+  fields.identityType.addEventListener(
+    "change",
+    validateIdentityType
+  );
+
+  /* ---------- Form validation ---------- */
+
+  function validateForm() {
+    const textInputs = [
+      fields.fullName,
+      fields.phone,
+      fields.address,
+      fields.email,
+      fields.password,
+      fields.confirm,
+      fields.recoveryPin,
+      fields.confirmPin
+    ];
+
+    let valid = true;
+
+    for (const input of textInputs) {
+      if (!NovaPS.checkField(input, form)) {
+        valid = false;
+      }
+    }
+
+    if (!validateIdentityType()) {
+      valid = false;
+    }
+
+    const password = fields.password.value;
+
+    if (new TextEncoder().encode(password).length > 72) {
+      showError(
+        fields.password,
+        "Password must not exceed 72 bytes."
+      );
+
+      valid = false;
+    }
+
+    const file = fields.identityFile.files?.[0];
+    const fileError = validateImage(file);
+
+    if (fileError) {
+      showError(fields.identityFile, fileError);
+      valid = false;
+    } else if (!previewUrl) {
+      showError(
+        fields.identityFile,
+        "Please choose a valid image."
+      );
+
+      valid = false;
+    }
+
+    return valid;
+  }
+
+  /* ---------- API Registration ---------- */
+
+  async function registerCustomer() {
+    const data = new FormData();
+
+    data.append(
+      "full_name",
+      fields.fullName.value.trim()
+    );
+
+    data.append(
+      "phone",
+      fields.phone.value.trim()
+    );
+
+    data.append(
+      "email",
+      fields.email.value.trim()
+    );
+
+    data.append(
+      "address",
+      fields.address.value.trim()
+    );
+
+    data.append(
+      "password",
+      fields.password.value
+    );
+
+    data.append(
+      "recovery_pin",
+      fields.recoveryPin.value
+    );
+
+    data.append(
+      "confirm_pin",
+      fields.confirmPin.value
+    );
+
+    data.append(
+      "identity_doc_type",
+      fields.identityType.value
+    );
+
+    data.append(
+      "identity_doc",
+      fields.identityFile.files[0]
+    );
+
+    const response = await fetch(
+      `${API_BASE}/auth/register.php`,
+      {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        body: data
+      }
+    );
+
+    let result;
+
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error(
+        `Server returned an invalid response ` +
+        `(HTTP ${response.status}).`
+      );
+    }
+
+    if (!response.ok || result.success !== true) {
+      const error = new Error(
+        result.message || "Registration failed."
+      );
+
+      error.code = result.code || "";
+      error.status = response.status;
+
+      throw error;
+    }
+
+    return result.data;
+  }
+
+  /* ---------- Submit ---------- */
+
+  form.addEventListener(
+    "submit",
+    async event => {
+      event.preventDefault();
+
+      if (submitting) return;
+
+      clearErrors();
+
+      if (!validateForm()) {
+        const firstInvalid = form.querySelector(
+          "[data-invalid] input, " +
+          "[data-invalid] select"
+        );
+
+        firstInvalid?.focus();
+        return;
+      }
+
+      submitting = true;
+
+      button.disabled = true;
+      button.textContent = "Creating account...";
+
+      try {
+          const customer = await registerCustomer();
+
+          if (customer.auto_login === true) {
+
+              button.textContent = "Signing in...";
+
+              // Verify the newly created PHP session.
+              try {
+
+                  const profileResponse = await fetch(
+                      `${API_BASE}/me/profile.php`,
+                      {
+                          method: "GET",
+                          credentials: "same-origin",
+                          cache: "no-store"
+                      }
+                  );
+
+                  const profileResult =
+                      await profileResponse.json();
+
+                  if (
+                      profileResponse.ok &&
+                      profileResult.success === true
+                  ) {
+                      window.location.replace(
+                          "/index.php"
+                      );
+
+                      return;
+                  }
+
+              } catch (sessionError) {
+
+                  console.error(
+                      "Auto login verification failed:",
+                      sessionError
+                  );
+              }
+          }
+
+          // Registration succeeded, but automatic
+          // login failed. Allow manual login.
+
+          window.location.replace(
+              "/pages/login.php?registered=1"
+          );
+
+      } catch (error) {
+        console.error(
+          "Registration failed:",
+          error
+        );
+
+        if (
+          error.status === 409 ||
+          error.code === "DUPLICATE_ACCOUNT"
+        ) {
+          showError(
+            fields.email,
+            error.message
+          );
+        } else if (
+          error.code === "IDENTITY_DOC_REQUIRED" ||
+          error.code === "INVALID_FILE_TYPE" ||
+          error.code === "INVALID_IMAGE" ||
+          error.code === "UPLOAD_ERROR" ||
+          error.status === 413
+        ) {
+          showError(
+            fields.identityFile,
+            error.message
+          );
+        } else {
+          showError(
+            fields.email,
+            error.message
+          );
         }
 
-        // Buat Object URL untuk preview
-        const objectUrl = URL.createObjectURL(file);
-
-        // Set ke image element
-        previewImg.src = objectUrl;
-        previewContainer.hidden = false;
-
-        // Revoke Object URL setelah image load (hemat memori)
-        previewImg.onload = function () {
-            URL.revokeObjectURL(objectUrl);
-        };
-
-        // Error handling untuk image load
-        previewImg.onerror = function () {
-            URL.revokeObjectURL(objectUrl);
-            showError("Gagal memuat preview gambar.");
-            previewContainer.hidden = true;
-            fileInput.value = "";
-        };
-
-        hideError();
-    });
-
-    // ============================================================
-    // FORM SUBMIT HANDLER
-    // ============================================================
-    form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        hideError();
-
-        // Validasi file KTP wajib dipilih
-        if (!fileInput.files[0]) {
-            showError("KTP/wajah wajib diupload.");
-            return;
-        }
-
-        setLoading(true);
-
-        try {
-            // Konversi file ke Data URL (resize max 800px, JPEG 80% quality)
-            // Menggunakan NovaPS.imageToDataUrl dari image.js
-            const identityDocBase64 = await NovaPS.imageToDataUrl(fileInput.files[0], 800);
-
-            // Siapkan payload registrasi
-            const payload = {
-                full_name: document.getElementById("full_name").value.trim(),
-                email: document.getElementById("email").value.trim(),
-                phone: document.getElementById("phone").value.trim(),
-                password: document.getElementById("password").value,
-                identity_doc: identityDocBase64 // Data URL base64
-            };
-
-            // Kirim ke API register
-            const response = await fetch("/api/auth/register.php", {
-                method: "POST",
-                credentials: "same-origin",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(payload)
-            });
-
-            const result = await response.json();
-
-            if (!response.ok || result.success !== true) {
-                throw new Error(result.message || "Registrasi gagal. Silakan coba lagi.");
-            }
-
-            // Registrasi sukses
-            await Popup.success(
-                "Akun berhasil dibuat! Silakan login dengan akun baru Anda.",
-                "Registrasi Berhasil"
-            );
-
-            // Redirect ke halaman login
-            window.location.replace("/pages/login.php");
-
-        } catch (error) {
-            console.error("Signup error:", error);
-            showError(error.message);
-        } finally {
-            setLoading(false);
-        }
-    });
-
-    // ============================================================
-    // REAL-TIME ERROR CLEARING
-    // ============================================================
-    // Sembunyikan error saat user mulai mengetik/mengubah field
-    form.querySelectorAll("input, select").forEach(input => {
-        input.addEventListener("input", () => {
-            if (!errorContainer.hidden) {
-                hideError();
-            }
-        });
-
-        // Untuk file input, gunakan event change
-        if (input.type === "file") {
-            input.addEventListener("change", () => {
-                if (!errorContainer.hidden) {
-                    hideError();
-                }
-            });
-        }
-    });
-
-    // ============================================================
-    // VALIDATION INIT
-    // ============================================================
-    // validation.js (NovaPS.initForm) dijalankan otomatis via inline script di HTML
-    // Atau bisa dipanggil manual di sini jika diperlukan:
-    // NovaPS.initForm(form, async (validForm) => { ... });
-    // Namun pada halaman ini, submit handler manual di atas digunakan
-    // karena butuh konversi file ke base64 sebelum submit.
-
+      } finally {
+        submitting = false;
+        button.disabled = false;
+        button.textContent = "Sign Up";
+      }
+    }
+  );
 })();

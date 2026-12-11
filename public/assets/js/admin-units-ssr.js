@@ -1,252 +1,12 @@
-/**
- * NovaPS - Admin Device/Unit Management (admin-units-ssr.js)
- *
- * Halaman admin untuk mengelola perangkat/inventory (PS3, PS4).
- * Fitur: tabel inventory dengan pagination, filter pencarian, kategori, status,
- * modal tambah/edit device, modal update harga kategori, modal edit status,
- * device scheduler dengan DayPilot Scheduler, auto-refresh 30 detik,
- * kategori pricing konsistensi check, responsive scheduler width.
- *
- * @module admin/units
- * @version 1.0.0
- * @requires DayPilot Scheduler library (window.DayPilot.Scheduler)
- * @requires NovaPS namespace: Popup (popup.js)
- * @requires PHP Session admin (server-side auth)
- *
- * ============================================================
- * STRUKTUR HTML (wajib ada di admin/units.php)
- * ============================================================
- * Inventory View:
- * - #units-body: <tbody> untuk tabel perangkat
- * - #units-message: pesan status loading/error/count
- * - #units-search: input pencarian (device name, serial, category)
- * - #units-status-filter: select filter status (all, Available, Rented, Maintenance)
- * - [data-category-filter]: button filter kategori (all, PS3, PS4)
- * - #units-prev, #units-next: pagination buttons
- * - #units-page-label: label halaman "1 / 5"
- * - #add-device: button buka modal tambah device
- * - #reload-units: button refresh manual
- * - #stat-total, #stat-available, #stat-rented, #stat-maintenance: statistik cards
- * - [data-price-card="PS3|PS4"]: pricing cards per kategori
- *   - [data-price-count]: jumlah unit
- *   - [data-price-value]: nilai harga
- *   - [data-price-note]: catatan pricing
- *   - [data-update-price]: button update harga kategori
- *
- * Modal Device:
- * - #unitModal: <dialog> modal
- * - #unit-form: form di modal
- * - #unitModalTitle: judul modal
- * - #unit-error: pesan error validasi
- * - #category-field, #quantity-field, #price-field, #status-field: wrapper field
- * - #f-category: select kategori (PS3/PS4)
- * - #f-quantity: input jumlah device
- * - #f-price: input harga per hari
- * - #f-status: select status (Available/Maintenance)
- * - #device-summary: ringkasan device (untuk mode status)
- * - #device-summary-name, #device-summary-code: nama & kode device
- * - #modal-price-summary: ringkasan harga di modal
- * - #inventory-code-hint: hint kode inventory
- * - #save-unit: button simpan
- * - #cancel-unit, #modal-close: button tutup
- * - #price-label: label harga (berubah sesuai mode)
- *
- * Scheduler View:
- * - [data-units-view="inventory|schedule"]: button switch view
- * - #inventory-view, #schedule-view: panel view
- * - #schedule-category: select filter kategori (all, PS3, PS4)
- * - #schedule-start: input date start schedule
- * - #schedule-days: select jumlah hari (7, 14, 31)
- * - #schedule-prev, #schedule-next: navigasi schedule
- * - #schedule-today: button jump ke hari ini
- * - #schedule-refresh: button refresh manual
- * - #schedule-range-label: label range tanggal
- * - #schedule-view-caption: caption view
- * - #schedule-today-label: label hari ini
- * - #schedule-message: pesan status schedule
- * - #device-scheduler: container DayPilot Scheduler
- * - #schedule-detail: <dialog> detail event
- * - #schedule-detail-title: judul detail
- * - #schedule-detail-content: <dl> konten detail
- * - #schedule-detail-note: catatan detail
- * - #schedule-detail-close, #schedule-detail-dismiss: button tutup detail
- *
- * Admin Account:
- * - #adminBtn: button dropdown account
- * - #adminLogout: button logout
- *
- * ============================================================
- * STATE MANAGEMENT
- * ============================================================
- * Inventory:
- * - devices: Array<Object> - daftar device dari API
- * - selectedCategory: "all" | "PS3" | "PS4" - filter kategori aktif
- * - currentPage: number - halaman pagination saat ini
- * - PAGE_SIZE: 10 - jumlah row per halaman
- * - CATEGORIES: ["PS3", "PS4"] - kategori yang didukung
- * - loading: boolean - lock saat fetch list
- * - loaded: boolean - flag data sudah load sekali
- * - submitting: boolean - lock saat submit modal
- * - previousFocus: Element - untuk restore focus setelah modal close
- *
- * Modal:
- * - modalMode: "add" | "category_price" | "status" - mode modal
- * - editingDevice: Object|null - device yang diedit (mode status)
- *
- * Scheduler:
- * - activeView: "inventory" | "schedule" - view aktif
- * - scheduler: DayPilot.Scheduler instance|null
- * - scheduleRequestId: number - request ID untuk deduping response lama
- * - scheduleLoading: boolean - lock saat fetch schedule
- *
- * ============================================================
- * API ENDPOINTS
- * ============================================================
- * Base: /api/admin/devices/
- * - GET list.php: daftar semua device
- *   Response: Array<Device>
- * - POST create.php: tambah device baru
- *   Body: {category, quantity, status, price_per_day?}
- *   Header: X-CSRF-Token
- * - POST update.php: update device (category_price atau status)
- *   Body: {action: "category_price", category, price_per_day}
- *   Body: {action: "status", device_id, status}
- *   Header: X-CSRF-Token
- * - GET schedule.php?start={date}&days={7|14|31}&category={all|PS3|PS4}: jadwal device
- *   Response: {start, end, days, resources: Array, events: Array}
- * - GET extension-proof.php?extension_id={id}: bukti pembayaran (digunakan di admin-extensions.js)
- *
- * Semua request: credentials: "same-origin" (PHPSESSID cookie)
- * Cache: no-store
- *
- * Device object:
- * {
- *   device_id: number,
- *   device_name: string,
- *   serial_number: string,
- *   category: "PS3"|"PS4",
- *   price_per_day: number,
- *   status: "Available"|"Maintenance",
- *   is_rented: boolean
- * }
- *
- * ============================================================
- * FLOW KERJA INVENTORY
- * ============================================================
- * 1. Load halaman -> load() -> fetch GET list.php
- * 2. Render: statistics cards, pricing cards, tabel dengan pagination
- * 3. Filter: search input, status filter, kategori filter buttons
- * 4. Pagination: prev/next button
- * 5. Admin klik "Add Device" -> openModal("add")
- *    - Pilih kategori, quantity, status, harga (jika kategori baru)
- *    - Validasi: quantity 1-50, harga 1-99999999, status valid
- *    - Klik "Add N Device(s)" -> POST create.php dengan CSRF
- *    - Sukses: close modal, load() ulang
- * 6. Admin klik "Update Price" pada pricing card -> openModal("category_price", category)
- *    - Input harga baru, konfirmasi window.confirm()
- *    - POST update.php action:category_price dengan CSRF
- *    - Sukses: close modal, load() ulang
- * 7. Admin klik "Edit" pada row tabel -> openModal("status", device)
- *    - Pilih status baru (Available/Maintenance)
- *    - Validasi: tidak bisa Maintenance jika device sedang rented
- *    - POST update.php action:status dengan CSRF
- *    - Sukses: close modal, load() ulang
- *
- * ============================================================
- * FLOW KERJA SCHEDULER
- * ============================================================
- * 1. Admin klik button "Schedule" -> switchUnitsView("schedule")
- * 2. loadSchedule() -> fetch GET schedule.php dengan filter
- * 3. initializeScheduler() -> DayPilot.Scheduler instance
- *    - Resources: device (name, serial, category)
- *    - Events: rental (booking, customer, start, end, status, delay)
- *    - Maintenance events
- *    - Read-only: tidak bisa drag/resize/delete
- *    - eventClickHandling: Enabled -> showScheduleDetail()
- * 4. Navigasi: prev/next (geser hari), today (reset ke hari ini)
- * 5. Filter: kategori, start date, days (7/14/31)
- * 6. Auto-refresh: 30 detik (setInterval) + visibilitychange
- *    - Silent mode: tidak loading indicator jika detail terbuka
- * 7. Responsive: ResizeObserver update cellWidth saat container resize
- *
- * ============================================================
- * DETAIL SCHEDULE EVENT (showScheduleDetail)
- * ============================================================
- * Menampilkan modal detail event (rental/maintenance/delayed delivery):
- * - Maintenance: status, availability, catatan completion date unknown
- * - Rental: inventory code, booking code, customer, booking type,
- *   schedule status (delayed?), scheduled delivery, rental start/end,
- *   actual return (jika sudah), duration, daily rate, subtotal,
- *   payment method/status, fulfillment status
- * - Delayed delivery: catatan blocked reservations, duration starts on receipt
- * - Open-ended blocking: device unavailable until resolved
- * - Read-only note: gunakan Orders/Time Remaining untuk manage
- *
- * ============================================================
- * CATEGORY PRICING LOGIC (getCategoryPricing)
- * ============================================================
- * Menghitung konsistensi harga per kategori:
- * - count: jumlah unit di kategori
- * - variations: jumlah unique price
- * - consistent: variations === 1
- * - price: harga jika consistent, null jika tidak
- * - minimum/maximum: range harga jika inconsistent
- * Digunakan untuk:
- * - Pricing cards display (consistent/inconsistent/empty state)
- * - Modal add device: harga field visible hanya jika kategori empty
- * - Modal category_price: validasi consistent sebelum update
- *
- * ============================================================
- * DEVICE STATUS LOGIC (getDisplayStatus)
- * ============================================================
- * Menentukan status tampilan device:
- * - Maintenance: status === "Maintenance" (manual admin)
- * - Rented: is_rented === true (aktif rental/booking)
- * - Available: selain di atas
- * Mengembalikan object: {key, label, state} untuk badge CSS
- *
- * ============================================================
- * KEAMANAN
- * ============================================================
- * - PHP Session = source of truth (server-side admin auth)
- * - Semua API: credentials: "same-origin" (PHPSESSID cookie)
- * - Server-side validasi: hanya admin yang bisa akses
- * - 401/403 response -> redirect ke /admin/login.php
- * - CSRF Token: header X-CSRF-Token pada POST create/update
- * - Rate limiting di server
- * - Double-check di submit: !submitting, !loading, loaded, modal.open
- * - Konfirmasi eksplisit untuk category-wide price update (window.confirm)
- *
- * ============================================================
- * ACCESSIBILITY & UX
- * ============================================================
- * - Focus management: restore previousFocus setelah modal close
- * - Modal: showModal(), close(), cancel event preventDefault saat submitting
- * - ARIA: aria-pressed pada filter buttons, aria-expanded pada account menu
- * - Keyboard: Escape key tutup modal/detail
- * - Click overlay tutup modal/detail
- * - Loading states: button disabled, text "Loading...", "Saving..."
- * - Form validation real-time: renderModal() pada input/change
- * - Smooth scroll ke panel review
- * - Responsive scheduler: cellWidth auto-calculate, ResizeObserver debounce 150ms
- * - Format Rupiah konsisten via Intl.NumberFormat id-ID
- * - Timezone WIB (Asia/Jakarta) untuk semua tanggal/jam
- */
-
 (() => {
     "use strict";
 
-    // ============================================================
-    // HELPER & DOM ELEMENTS
-    // ============================================================
     const $ = id => document.getElementById(id);
 
-    // CSRF Token dari meta tag
     const csrf = document.querySelector(
         'meta[name="admin-csrf"]'
     )?.content || "";
 
-    // Inventory DOM elements
     const tableBody = $("units-body");
     const message = $("units-message");
 
@@ -279,11 +39,6 @@
 
     let previousFocus = null;
 
-    /**
-     * Format angka ke Rupiah Indonesia
-     * @param {number|string} n
-     * @returns {string} "Rp 10.000"
-     */
     const rupiah = n => new Intl.NumberFormat("id-ID", {
         style: "currency",
         currency: "IDR",
@@ -296,13 +51,6 @@
        API Request
        ===================================== */
 
-    /**
-     * Generic API request ke /api/admin/devices/
-     * @param {string} path - API endpoint path (list.php, create.php, update.php, schedule.php)
-     * @param {Object|null} data - Request body (null = GET)
-     * @returns {Promise<any>} result.data
-     * @throws {Error} Jika 401/403 atau response tidak ok
-     */
     async function request(path, data = null) {
         const response = await fetch(
             "/api/admin/devices/" + path,
@@ -322,7 +70,6 @@
             }
         );
 
-        // Handle auth error: redirect ke login
         if (response.status === 401 || (response.status === 403 && data === null)) {
             location.replace("/admin/login.php");
             throw new Error("Sesi admin berakhir");
@@ -344,11 +91,6 @@
        Category Pricing
        ===================================== */
 
-    /**
-     * Hitung pricing konsistensi untuk kategori
-     * @param {string} category - "PS3" atau "PS4"
-     * @returns {Object} {count, variations, consistent, price, minimum, maximum}
-     */
     function getCategoryPricing(category) {
         const units = devices.filter(
             device => device.category === category
@@ -380,10 +122,6 @@
         };
     }
 
-    /**
-     * Render pricing cards untuk PS3 & PS4
-     * State: empty (0 unit), inconsistent (harga beda), consistent (harga sama)
-     */
     function renderPricing() {
         for (const category of CATEGORIES) {
 
@@ -461,11 +199,6 @@
        Device Status
        ===================================== */
 
-    /**
-     * Dapatkan status tampilan device
-     * @param {Object} device
-     * @returns {Object} {key, label, state}
-     */
     function getDisplayStatus(device) {
         if (device.status === "Maintenance") {
             return {
@@ -490,9 +223,6 @@
         };
     }
 
-    /**
-     * Render statistics cards (total, available, rented, maintenance)
-     */
     function renderStatistics() {
         const available = devices.filter(
             device =>
@@ -520,10 +250,6 @@
        Filtering
        ===================================== */
 
-    /**
-     * Filter & sort devices berdasarkan search, kategori, status
-     * @returns {Array} Filtered & sorted devices
-     */
     function getFilteredDevices() {
         const keyword = searchInput.value
             .trim()
@@ -571,12 +297,6 @@
        Inventory Table
        ===================================== */
 
-    /**
-     * Buat <td> dengan text content
-     * @param {HTMLTableRowElement} row
-     * @param {any} content
-     * @returns {HTMLTableCellElement}
-     */
     function textCell(row, content = "") {
         const cell = document.createElement("td");
 
@@ -587,15 +307,10 @@
         return cell;
     }
 
-    /**
-     * Buat row tabel untuk device
-     * @param {Object} device
-     * @returns {HTMLTableRowElement}
-     */
     function createDeviceRow(device) {
         const row = document.createElement("tr");
 
-        // Device name dan inventory code
+        // Device name and inventory code.
         const deviceCell = textCell(row);
 
         const name = document.createElement("strong");
@@ -612,7 +327,7 @@
 
         deviceCell.append(name, code);
 
-        // Category dan price
+        // Category and price.
         textCell(row, device.category);
 
         textCell(
@@ -620,7 +335,7 @@
             rupiah(device.price_per_day)
         );
 
-        // Device status badge
+        // Device status.
         const statusCell = textCell(row);
 
         const displayStatus = getDisplayStatus(device);
@@ -633,7 +348,7 @@
 
         statusCell.appendChild(status);
 
-        // Edit status action button
+        // Edit status action.
         const action = textCell(row);
 
         const editButton = document.createElement("button");
@@ -654,9 +369,6 @@
         return row;
     }
 
-    /**
-     * Render tabel inventory dengan pagination
-     */
     function renderTable() {
         const filtered = getFilteredDevices();
 
@@ -718,9 +430,6 @@
             : "0 devices found";
     }
 
-    /**
-     * Render semua komponen inventory
-     */
     function render() {
         renderStatistics();
         renderPricing();
@@ -738,9 +447,6 @@
        Load Inventory
        ===================================== */
 
-    /**
-     * Fetch daftar device dari API & render
-     */
     async function load() {
         if (loading) return;
 
@@ -786,11 +492,6 @@
        Modal Fields
        ===================================== */
 
-    /**
-     * Set visibility field wrapper & disable/enable input
-     * @param {string} id - ID wrapper element
-     * @param {boolean} visible
-     */
     function setFieldVisible(id, visible) {
         const wrapper = $(id);
 
@@ -841,10 +542,6 @@
        Modal Rendering
        ===================================== */
 
-    /**
-     * Render modal berdasarkan mode (add, category_price, status)
-     * @returns {boolean} valid - apakah form valid untuk submit
-     */
     function renderModal() {
         const category = categoryInput.value;
         const pricing = getCategoryPricing(category);
@@ -1012,11 +709,6 @@
        Open / Close Modal
        ===================================== */
 
-    /**
-     * Buka modal dengan mode tertentu
-     * @param {"add"|"category_price"|"status"} mode
-     * @param {string|Object|null} value - kategori (category_price) atau device (status)
-     */
     function openModal(mode, value = null) {
         if (
             loading ||
@@ -1083,16 +775,12 @@
         }
     }
 
-    /**
-     * Tutup modal
-     */
     function closeModal() {
         if (submitting) return;
 
         modal.close();
     }
 
-    // Restore focus saat modal close
     modal.addEventListener("close", () => {
         if (previousFocus?.isConnected) {
             previousFocus.focus();
@@ -1101,7 +789,6 @@
         }
     });
 
-    // Prevent close via Escape saat submitting
     modal.addEventListener("cancel", event => {
         if (submitting) {
             event.preventDefault();
@@ -1217,10 +904,6 @@
        Build Request Payload
        ===================================== */
 
-    /**
-     * Build request payload berdasarkan modalMode
-     * @returns {Object} {path, data}
-     */
     function buildRequest() {
         const category = categoryInput.value;
 
@@ -1234,7 +917,7 @@
                 status: statusInput.value
             };
 
-            // Hanya kategori empty butuh initial price
+            // Only empty categories need an initial price.
             if (pricing.count === 0) {
                 data.price_per_day = getPrice();
             }
@@ -1289,7 +972,7 @@
 
         const { path, data } = buildRequest();
 
-        // Prevent duplicate submission
+        // Prevent duplicate submission.
         submitting = true;
 
         $("unit-error").textContent = "";
@@ -1299,7 +982,7 @@
         let saved = false;
 
         try {
-            // Konfirmasi eksplisit untuk category-wide pricing
+            // Explicit confirmation for category-wide pricing.
             if (modalMode === "category_price") {
 
                 const pricing = getCategoryPricing(
@@ -1423,10 +1106,6 @@
     Schedule Date Helpers
     ===================================== */
 
-    /**
-     * Dapatkan hari ini dalam timezone WIB (Asia/Jakarta)
-     * @returns {string} YYYY-MM-DD
-     */
     function getTodayWIB() {
         const parts = new Intl.DateTimeFormat("en-GB", {
             timeZone: "Asia/Jakarta",
@@ -1441,12 +1120,6 @@
         return `${get("year")}-${get("month")}-${get("day")}`;
     }
 
-    /**
-     * Geser tanggal schedule (tanpa timezone browser)
-     * @param {string} value - YYYY-MM-DD
-     * @param {number} days - jumlah hari (positif/negatif)
-     * @returns {string} YYYY-MM-DD
-     */
     function shiftScheduleDate(value, days) {
         // Treat the selected date as a calendar date,
         // independent of the browser's local timezone.
@@ -1466,11 +1139,6 @@
         return date.toISOString().slice(0, 10);
     }
 
-    /**
-     * Format tanggal untuk label schedule (DD MMM YYYY)
-     * @param {string} value - YYYY-MM-DD
-     * @returns {string}
-     */
     function formatScheduleDay(value) {
         if (!value) return "—";
 
@@ -1486,15 +1154,10 @@
         }).format(date);
     }
 
-    /**
-     * Format datetime untuk detail event (DD MMM YYYY HH:MM WIB)
-     * @param {string} value - ISO timestamp (sudah WIB)
-     * @returns {string}
-     */
     function formatScheduleDateTime(value) {
         if (!value) return "—";
 
-        // API timestamps sudah dalam WIB
+        // API timestamps are already expressed in WIB.
         const date = new Date(`${value}+07:00`);
 
         if (!Number.isFinite(date.getTime())) {
@@ -1512,11 +1175,6 @@
         }).format(date) + " WIB";
     }
 
-    /**
-     * Format delivery delay minutes ke human readable
-     * @param {number|null} minutes
-     * @returns {string}
-     */
     function formatDeliveryDelay(minutes) {
 
         if (minutes === null || minutes === undefined) {
@@ -1570,10 +1228,6 @@
     /* =====================================
     Schedule Event Details
     ===================================== */
-
-    /**
-     * Tutup modal detail schedule
-     */
     function closeScheduleDetail() {
 
         if (scheduleDetail.open) {
@@ -1590,12 +1244,6 @@
         delete note.dataset.state;
     }
 
-    /**
-     * Tambah baris detail (dt + dd) ke modal
-     * @param {string} label
-     * @param {any} value
-     * @param {string} state - CSS state class
-     */
     function appendScheduleDetail(label, value, state = "") {
 
         const wrapper = document.createElement("div");
@@ -1619,10 +1267,6 @@
             .appendChild(wrapper);
     }
 
-    /**
-     * Tampilkan detail event schedule (rental/maintenance/delayed)
-     * @param {Object} eventData - Event data dari DayPilot (tags)
-     */
     function showScheduleDetail(eventData) {
 
         const tags = eventData.tags || {};
@@ -1796,12 +1440,6 @@
     /* =====================================
     DayPilot Initialization
     ===================================== */
-
-    /**
-     * Inisialisasi DayPilot Scheduler instance
-     * @returns {DayPilot.Scheduler}
-     * @throws {Error} Jika DayPilot tidak available
-     */
     function initializeScheduler() {
 
         if (scheduler !== null) {
@@ -1840,17 +1478,17 @@
                 rowHeaderWidth: 165,
                 cornerText: "Device",
 
-                // Event appearance
+                // Event appearance.
                 eventHeight: 30,
                 rowMarginTop: 7,
                 rowMarginBottom: 7,
                 eventBorderRadius: 4,
 
-                // Gunakan exact rental start/end times
+                // Use exact rental start/end times.
                 useEventBoxes: "Never",
                 durationBarVisible: false,
 
-                // Scheduler height
+                // Scheduler height.
                 heightSpec: "Max",
                 height: 560,
 
@@ -1859,7 +1497,7 @@
                 resources: [],
                 events: [],
 
-                // Read-only schedule
+                // Read-only schedule.
                 timeRangeClickHandling: "Disabled",
                 timeRangeSelectedHandling: "Disabled",
 
@@ -1869,7 +1507,7 @@
                 eventRightClickHandling: "Disabled",
                 eventTapAndHoldHandling: "Disabled",
 
-                // Allow inspection of event details
+                // Allow inspection of event details.
                 eventClickHandling: "Enabled",
 
                 onEventClick: args => {
@@ -1888,11 +1526,6 @@
         return scheduler;
     }
 
-    /**
-     * Hitung cell width berdasarkan container width & days
-     * @param {number} days
-     * @returns {number} cell width in pixels
-     */
     function calculateScheduleCellWidth(days) {
 
         const container = $("device-scheduler");
@@ -1922,11 +1555,6 @@
     /* =====================================
     Load Device Schedule
     ===================================== */
-
-    /**
-     * Fetch schedule dari API & update DayPilot
-     * @param {Object} options - {silent: boolean}
-     */
     async function loadSchedule({ silent = false } = {}) {
 
         if (activeView !== "schedule") {
@@ -1985,7 +1613,7 @@
                 `schedule.php?${params.toString()}`
             );
 
-            // Ignore responses dari request lama
+            // Ignore responses from older requests.
             if (requestId !== scheduleRequestId || activeView !== "schedule") {
                 return;
             }
@@ -2004,10 +1632,10 @@
                 );
             }
 
-            // Initialize setelah schedule view visible
+            // Initialize only after the schedule view is visible.
             const dp = initializeScheduler();
 
-            // Show container sebelum update layout
+            // Show the container before updating layout.
             $("device-scheduler").style.visibility =
                 "visible";
 
@@ -2021,7 +1649,7 @@
                 events: data.events
             });
 
-            // API end exclusive, kurangi 1 hari untuk label
+            // API end is exclusive.
             const lastDay = shiftScheduleDate(
                 data.end,
                 -1
@@ -2036,7 +1664,7 @@
             scheduleMessage.textContent =
                 `${data.resources.length} devices · ` +
                 `${data.events.length} schedule events · WIB`;
-
+        
         } catch (error) {
 
             if (
@@ -2078,10 +1706,6 @@
     Switch Inventory / Schedule
     ===================================== */
 
-    /**
-     * Switch antara inventory view & schedule view
-     * @param {"inventory"|"schedule"} view
-     */
     function switchUnitsView(view) {
 
         if (!["inventory", "schedule"].includes(view)) {
@@ -2094,7 +1718,7 @@
 
         activeView = view;
 
-        // Invalidate pending schedule requests
+        // Invalidate pending schedule requests.
         scheduleRequestId++;
         scheduleLoading = false;
 
@@ -2121,7 +1745,7 @@
 
         if (view === "schedule") {
 
-            // Render setelah panel visible
+            // Render after the panel becomes visible.
             requestAnimationFrame(() => {
 
                 if (activeView === "schedule") {
@@ -2137,9 +1761,6 @@
         }
     }
 
-    /**
-     * Update label navigasi schedule
-     */
     function updateScheduleNavigationLabels() {
 
         const days = Number(scheduleDays.value);
@@ -2174,10 +1795,6 @@
     Schedule Navigation
     ===================================== */
 
-    /**
-     * Navigasi schedule prev/next
-     * @param {number} direction - -1 (prev) atau 1 (next)
-     */
     function navigateSchedule(direction) {
 
         const days = Number(scheduleDays.value);
@@ -2257,7 +1874,7 @@
         closeScheduleDetail
     );
 
-    // Close dengan Escape key
+    //Close with escape
     scheduleDetail.addEventListener(
         "cancel",
         event => {
@@ -2270,11 +1887,6 @@
     /* =====================================
     Schedule Auto Refresh
     ===================================== */
-
-    /**
-     * Cek apakah bisa auto-refresh schedule
-     * @returns {boolean}
-     */
     function canAutoRefreshSchedule() {
 
         return (
@@ -2289,9 +1901,6 @@
         );
     }
 
-    /**
-     * Auto-refresh schedule (silent mode)
-     */
     function autoRefreshSchedule() {
 
         if (!canAutoRefreshSchedule()) {
@@ -2303,13 +1912,13 @@
         });
     }
 
-    // Refresh setiap 30 detik
+    // Refresh every 30 seconds.
     setInterval(
         autoRefreshSchedule,
         30000
     );
 
-    // Refresh saat kembali ke tab browser
+    // Refresh when returning to the browser tab.
     document.addEventListener(
         "visibilitychange",
         autoRefreshSchedule
