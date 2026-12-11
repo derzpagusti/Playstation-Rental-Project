@@ -1,33 +1,10 @@
-/**
- * @file customer.css
- * @description Komponen UI khusus halaman customer untuk proses rental PlayStation
- * Terdapat 5 bagian utama: Feature, Profile Card, Order Form (Rental Details, Customer Info, Payment), Time Remaining, dan Extension Modal
- */
-
 @layer components {
-  /* ========================================
-     Feature - Section dengan icon checkmark
-     ======================================== */
-
-  /*
-   * .feature - Highlight fitur utama dengan icon SVG inline
-   * Icon checkmark hijau (#22c55e) sebagai bullet visual
-   */
   .feature {
     padding-left: 26px;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2322c55e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E")
       no-repeat 0 3px;
   }
 
-  /* ========================================
-     Edit Profile Button
-     ======================================== */
-
-  /*
-   * .btn-edit - Tombol edit profile dengan tema biru
-   * Border dan teks biru-600, hover ke biru-600 dengan background putih
-   * Focus ring biru untuk accessibility
-   */
   .btn-edit {
     @apply min-h-9 whitespace-nowrap
            rounded-lg border-blue-600
@@ -38,24 +15,12 @@
            enabled:hover:text-white;
   }
 
-  /* ========================================
-     Profile Card - Card detail pelanggan
-     ======================================== */
-
-  /*
-   * .profile-card - Container utama card profile
-   * Rounded-xl, border, background putih, padding 6 (responsive 4 di mobile)
-   */
   .profile-card {
     @apply rounded-xl border border-slate-200
            bg-white p-6
            max-[480px]:p-4;
   }
 
-  /*
-   * .profile-card-header - Header card dengan judul dan info tambahan
-   * Flex layout dengan justify-between, border bawah untuk pemisah
-   */
   .profile-card-header {
     @apply mb-4 flex items-start
             justify-between gap-3
@@ -72,11 +37,6 @@
     @apply mt-1 text-xs text-slate-500;
   }
 
-  /*
-   * .identity-badge - Badge status verifikasi identitas
-   * Rounded-full, padding, font-semibold, warna berubah sesuai status
-   * Status: verified (hijau), pending (amber), rejected (merah), missing (merah), unsaved (indigo)
-   */
   .identity-badge {
     @apply mb-4 inline-flex items-center
            gap-1.5 rounded-full px-3 py-1.5
@@ -108,10 +68,6 @@
     @apply bg-indigo-100 text-indigo-700;
   }
 
-  /*
-   * .profile-security-row - Baris info keamanan (password, 2FA, dll)
-   * Flex layout dengan gap 3, border top untuk pemisah baris
-   */
   .profile-security-row {
     @apply flex items-center gap-3 py-3.5
            max-[480px]:flex-wrap;
@@ -144,13 +100,9 @@
   }
 
   /* ========================================
-     Order Form - Rental Details Section
-     ======================================== */
+    Order Form - Rental Details
+    ======================================== */
 
-  /*
-   * .novaps-rental-section - Container utama section rental details
-   * Text color black, [hidden] elements disembunyikan dengan display none
-   */
   .novaps-rental-section {
     @apply text-slate-900;
   }
@@ -177,7 +129,8 @@
     @apply mt-4.5 border-t border-slate-200 pt-4;
   }
 
-  /* Console Selection - Pemilihan konsol PlayStation */
+  /* Console Selection */
+
   .novaps-console-card {
     @apply flex w-full min-w-0 cursor-pointer
             flex-col items-start gap-2
@@ -268,7 +221,8 @@
     @apply bg-red-100 text-red-700;
   }
 
-  /* Rental Configuration - Pengaturan durasi dan kuantitas */
+  /* Rental Configuration */
+
   .novaps-rental-config {
     @apply rounded-xl border border-slate-200
             bg-slate-50 p-4;
@@ -344,9 +298,7 @@
     @apply text-[22px] leading-none;
   }
 
-  /* ========================================
-     Shopping Cart - Ringkasan keranjang belanja
-     ======================================== */
+  /* Shopping Cart */
 
   .novaps-cart-header {
     @apply mb-3 flex items-center
@@ -443,7 +395,8 @@
     @apply shrink-0 text-indigo-600;
   }
 
-  /* Rental Schedule - Form pengaturan jadwal rental */
+  /* Rental Schedule */
+
   .novaps-schedule-section {
     @apply mb-5 min-w-0 border-0 p-0;
   }
@@ -539,8 +492,8 @@
   }
 
   /* ========================================
-     Order Form - Customer Information Section
-     ======================================== */
+    Order Form - Customer Information
+    ======================================== */
 
   .novaps-customer-section {
     @apply text-slate-900;
@@ -565,7 +518,8 @@
             focus-visible:outline-indigo-400;
   }
 
-  /* Contact Information - Informasi kontak pelanggan */
+  /* Contact Information */
+
   .novaps-profile-contact-item {
     @apply flex items-start gap-2.5;
   }
@@ -588,7 +542,8 @@
             font-medium text-slate-700;
   }
 
-  /* Identity Verification - Ringkasan status verifikasi identitas */
+  /* Identity Verification */
+
   .novaps-identity-summary {
     @apply flex items-start gap-2.5
             rounded-[9px] border border-slate-200
@@ -626,7 +581,8 @@
             leading-[1.6] text-slate-500;
   }
 
-  /* Verified - Status terverifikasi (hijau) */
+  /* Verified */
+
   .novaps-identity-summary[data-state="verified"] {
     @apply border-green-200 bg-green-50;
   }
@@ -636,7 +592,8 @@
     @apply bg-green-100 text-green-700;
   }
 
-  /* Pending - Status menunggu verifikasi (amber) */
+  /* Pending */
+
   .novaps-identity-summary[data-state="pending"] {
     @apply border-amber-200 bg-amber-50;
   }
@@ -646,7 +603,8 @@
     @apply bg-amber-100 text-amber-800;
   }
 
-  /* Required - Status diperlukan atau ditolak (merah) */
+  /* Required */
+
   .novaps-identity-summary[data-state="required"],
   .novaps-identity-summary[data-state="rejected"] {
     @apply border-red-200 bg-red-50;
@@ -659,7 +617,8 @@
       @apply bg-red-100 text-red-700;
   }
 
-  /* Delivery Address - Alamat pengiriman */
+  /* Delivery Address */
+
   .novaps-customer-label {
     @apply mb-1.5 block text-[13px]
             font-semibold text-slate-700;
@@ -695,7 +654,8 @@
             leading-normal text-slate-500;
   }
 
-  /* Map Actions - Tombol aktaksi peta lokasi */
+  /* Map Actions */
+
   .novaps-map-locate,
   .novaps-map-clear {
     @apply inline-flex min-h-10.5
@@ -730,7 +690,8 @@
             enabled:hover:bg-slate-100;
   }
 
-  /* Location Status - Status pemilihan lokasi pengiriman */
+  /* Location Status */
+
   .novaps-location-status {
     @apply mt-3 flex items-start gap-2.5
             rounded-[9px] border border-amber-200
@@ -771,7 +732,8 @@
     @apply text-green-700;
   }
 
-  /* Delivery Notice - Informasi biaya pengiriman */
+  /* Delivery Notice */
+
   .novaps-delivery-info {
     @apply mt-3 flex items-start gap-2
             text-[11px] leading-[1.6]
@@ -782,7 +744,8 @@
     @apply shrink-0 text-indigo-500;
   }
 
-  /* Location Loading State - State loading pencarian lokasi */
+  /* Location Loading State */
+
   .novaps-map-locate[aria-busy="true"] {
     @apply cursor-wait opacity-85;
   }
@@ -811,8 +774,8 @@
   }
 
   /* ========================================
-     Order Form - Payment & Checkout Section
-     ======================================== */
+    Order Form - Payment & Checkout
+    ======================================== */
 
   .novaps-checkout-section {
     @apply text-slate-900;
@@ -827,7 +790,8 @@
             font-semibold text-slate-900;
   }
 
-  /* Payment Method - Pemilihan metode pembayaran */
+  /* Payment Method */
+
   .novaps-payment-card {
     @apply relative block cursor-pointer
             rounded-xl border-2 border-slate-200
@@ -907,7 +871,8 @@
             text-slate-500;
   }
 
-  /* Payment Instructions - Instruksi pembayaran QRIS */
+  /* Payment Instructions */
+
   .novaps-payment-instructions {
     @apply mt-4 flex items-start gap-2.5
             rounded-[10px] border border-blue-100
@@ -927,7 +892,8 @@
     @apply text-xs leading-[1.6] text-slate-600;
   }
 
-  /* Order Summary - Ringkasan pesanan */
+  /* Order Summary */
+
   .novaps-summary-empty {
     @apply my-3 flex flex-col items-center
             justify-center gap-1.75
@@ -980,7 +946,8 @@
             max-[640px]:text-xs;
   }
 
-  /* Price Breakdown - Pemisah detail harga */
+  /* Price Breakdown */
+
   .novaps-summary-line {
     @apply flex items-center justify-between
             gap-2.5 text-[13px];
@@ -1019,7 +986,8 @@
             max-[640px]:text-xl;
   }
 
-  /* Checkout Requirements - Pengecekan persyaratan checkout */
+  /* Checkout Requirements */
+
   .novaps-checkout-check {
     @apply flex items-center gap-2
             text-xs text-slate-500;
@@ -1057,7 +1025,8 @@
             border-green-700;
   }
 
-  /* Checkout Button - Tombol aksi checkout */
+  /* Checkout Button */
+
   .novaps-checkout-button {
     @apply block min-h-12 w-full
             cursor-pointer rounded-[9px]
@@ -1094,7 +1063,8 @@
             wrap-anywhere empty:hidden;
   }
 
-  /* Order Form - Field Overrides */
+  /* Order Form - Shared Section Layout */
+
   .novaps-order-page form > section {
     @apply rounded-2xl p-7
             shadow-[0_4px_20px_rgba(15,23,42,.04)]
@@ -1105,6 +1075,8 @@
     @apply mb-5.5 border-b border-slate-200
             pb-3 text-xl leading-[1.4];
   }
+
+  /* Order Form - Field Overrides */
 
   .novaps-order-page .field-input {
     @apply rounded-md;
@@ -1128,8 +1100,8 @@
   }
 
   /* ========================================
-     Order Detail - Progress Timeline
-     ======================================== */
+    Order Detail - Progress Timeline
+    ======================================== */
 
   .order-timeline {
     @apply mt-7 mb-6 rounded-xl
@@ -1170,7 +1142,8 @@
     padding-bottom: 0;
   }
 
-  /* Connecting Line - Garis sambung antar step */
+  /* Connecting Line */
+
   .timeline-step:not(:last-child)::after {
     content: "";
 
@@ -1178,7 +1151,8 @@
             left-4 w-0.5 bg-slate-200;
   }
 
-  /* Timeline Marker - Marker visual tiap langkah */
+  /* Timeline Marker */
+
   .timeline-marker {
     @apply relative z-10 flex size-8.5
             items-center justify-center
@@ -1204,7 +1178,8 @@
     @apply mt-1.25 block text-xs text-slate-500;
   }
 
-  /* Completed Step - Langkah yang sudah selesai (hijau) */
+  /* Completed Step */
+
   .timeline-step.is-done .timeline-marker {
     @apply bg-green-100 text-green-600;
   }
@@ -1217,7 +1192,8 @@
     @apply bg-green-300;
   }
 
-  /* Current Step - Langkah aktif saat ini (biru) */
+  /* Current Step */
+
   .timeline-step.is-active .timeline-marker {
     @apply bg-indigo-500 text-white
             ring-4 ring-indigo-100;
@@ -1227,12 +1203,14 @@
     @apply text-indigo-600;
   }
 
-  /* Pending Step - Langkah menunggu (abu-abu) */
+  /* Pending Step */
+
   .timeline-step.is-pending .timeline-title {
     @apply text-slate-500;
   }
 
-  /* Failed / Overdue Step - Langkah gagal atau overdue (merah) */
+  /* Failed / Overdue Step */
+
   .timeline-step.is-failed .timeline-marker {
     @apply bg-red-100 text-red-600;
   }
@@ -1242,8 +1220,8 @@
   }
 
   /* ========================================
-     Time Remaining - Progress rental yang berjalan
-     ======================================== */
+    Time Remaining - Rental Progress
+    ======================================== */
 
   .rental-progress {
     @apply mt-4.5 rounded-[10px]
@@ -1305,8 +1283,8 @@
   }
 
   /* ========================================
-     Customer - Extension Rental Modal
-     ======================================== */
+    Customer - Extension Rental Modal
+    ======================================== */
 
   #extend-modal[hidden],
   #extend-request-form[hidden],
@@ -1331,498 +1309,468 @@
             max-[640px]:p-4.5;
   }
 
-  transform: translateY(16px) scale(0.95);
-  transition: transform 250ms;
-}
-
-.extend-modal[data-open] .extend-modal-card {
-  transform: translateY(0) scale(1);
-}
-
-.extend-modal-icon {
-  @apply mx-auto mb-3.5 grid size-14
-         place-items-center rounded-full
-         bg-red-100 text-red-600;
-}
-
-.extend-modal-title {
-  @apply font-display text-2xl
-         font-bold text-slate-900;
-}
-
-.extend-modal-description {
-  @apply mt-2 mb-6 text-[15px]
-         leading-[1.6] text-slate-500;
-}
-
-.extend-modal-actions {
-  @apply flex gap-3;
-}
-
-.extend-modal-actions > * {
-  @apply flex-1 cursor-pointer
-         rounded-lg px-2 py-3
-         text-center text-[15px]
-         font-semibold no-underline;
-}
-
-.extend-modal-cancel {
-  @apply border border-slate-200
-         bg-slate-100 text-slate-700;
-}
-
-.extend-modal-primary {
-  @apply border border-indigo-600
-         bg-indigo-600 text-white
-         hover:bg-indigo-700;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .extend-modal,
-  .extend-modal-card {
-    transition: none;
+  .extend-modal-header {
+    @apply mb-5 flex items-center
+            justify-between gap-3;
   }
-}
-
-/* ========================================
-   Extension Request Form
-   ======================================== */
-
-.extend-field {
-  @apply relative mt-3.5;
-}
-
-.extend-field label {
-  @apply mb-2 block text-sm
-          font-medium text-slate-700;
-}
-
-.extend-field select {
-  @apply block min-h-11.5 w-full
-          cursor-pointer appearance-auto
-          rounded-[10px] border border-slate-300
-          bg-white px-3.5 py-2.5
-          text-sm leading-normal text-slate-800
-          focus:border-indigo-500
-          focus:outline-2
-          focus:outline-offset-2
-          focus:outline-indigo-500;
-}
-
-.extend-field select option {
-  @apply bg-white text-slate-800;
-}
-
-.extend-device-name {
-  @apply mb-2 font-semibold text-slate-900;
-}
-
-.extend-price {
-  @apply mt-4.5 text-[1.35rem]
-          font-bold text-slate-900;
-}
-
-.extend-note {
-  @apply mt-1.5 text-xs text-slate-500;
-}
-
-.extend-action {
-  @apply mt-5;
-}
-
-.extend-action .btn {
-  @apply min-h-11.5 w-full justify-center
-          rounded-[9px]
-          transition-[background-color,transform,box-shadow]
-          duration-150 ease-out
-          enabled:hover:bg-indigo-600
-          enabled:hover:-translate-y-0.5
-          enabled:hover:shadow-[0_5px_12px_rgba(99,102,241,.22)]
-          disabled:cursor-not-allowed
-          disabled:opacity-55
-          motion-reduce:transition-none;
-}
-
-.extend-error {
-  @apply mt-3 text-sm text-red-600;
-}
-
-/* ========================================
-   Extension Payment Summary
-   ======================================== */
-
-.extend-payment-summary {
-  @apply mt-3 rounded-xl
-          border border-slate-200
-          bg-slate-50 p-4.5 text-center
-          max-[640px]:p-3.5;
-}
-
-.extend-payment-label {
-  @apply text-[13px] font-medium text-slate-500;
-}
-
-.extend-qris {
-  @apply mx-auto mt-4 block object-contain;
-}
-
-.extend-payment-summary .extend-qris {
-  @apply mx-auto my-4.5 block
-          height: auto; max-width: none; width: 100%; max-width: 80px;
-          object-contain
-          max-[640px]:max-width: 100%;
-
-  image-rendering: auto;
-}
-
-.extend-payment-amount {
-  @apply mt-4 text-center text-[1.35rem]
-          font-bold text-slate-900;
-}
-
-.extend-payment-timer {
-  @apply mt-2 text-center
-          font-semibold text-red-600;
-}
-
-.extend-payment-summary .extend-payment-amount {
-  @apply mt-3 text-2xl font-bold;
-}
-
-.extend-payment-summary .extend-payment-timer {
-  @apply mt-1.5 text-sm font-semibold;
-}
-
-/* ========================================
-   Extension Payment Proof Upload
-   ======================================== */
-
-.extend-file-input {
-  @apply absolute overflow-hidden opacity-0;
-
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  clip-path: inset(50%);
-}
-
-.extend-upload-area {
-  display: flex !important;
-
-  @apply mt-2 min-h-30 cursor-pointer
-          flex-col items-center justify-center
-          rounded-xl border-2 border-dashed
-          border-slate-300 bg-slate-50
-          p-4.5 text-center
-          transition-[border-color,background-color]
-          duration-150 ease-out
-          hover:border-indigo-500
-          hover:bg-indigo-50
-          motion-reduce:transition-none;
-}
-
-.extend-field:has(.extend-file-input:focus-visible) .extend-upload-area {
-  @apply outline-2 outline-offset-3
-          outline-indigo-500;
-}
-
-.extend-upload-icon {
-  @apply mb-2.5 text-[26px]
-          leading-none text-indigo-500;
-}
-
-.extend-upload-title {
-  @apply text-sm font-semibold text-slate-700;
-}
-
-.extend-upload-hint {
-  @apply mt-1.25 text-xs text-slate-500;
-}
-
-/* ========================================
-   Extension Payment Proof Preview
-   ======================================== */
-
-.extend-preview-wrapper {
-  @apply mt-4 rounded-xl
-          border border-slate-200
-          bg-slate-50 p-3.5;
-}
-
-.extend-preview-wrapper[hidden] {
-  display: none !important;
-}
-
-.extend-preview-header {
-  @apply mb-3 flex items-center
-          justify-between gap-3
-          text-[13px] font-semibold
-          text-slate-700;
-}
-
-.extend-remove-proof {
-  @apply cursor-pointer border-0
-          bg-transparent text-[13px]
-          text-red-600 hover:underline;
-}
-
-.extend-preview-image {
-  @apply mx-auto block w-auto
-          max-width: 100%; max-height: 60px;
-          rounded-lg object-contain
-          max-[640px]:max-height: 50px;
-}
-
-.extend-file-name {
-  @apply mt-2.5 text-center text-xs
-          wrap-anywhere text-slate-500;
-}
-
-/* ========================================
-   Customer - Extension History
-   ======================================== */
-
-.extension-history {
-  @apply mt-4.5 border-t
-          border-slate-200 pt-3.5;
-}
-
-.extension-history-toggle {
-  @apply flex cursor-pointer list-none
-          items-center justify-between gap-3
-          text-sm font-semibold text-slate-700;
-}
-
-.extension-history-toggle::-webkit-details-marker {
-  display: none;
-}
-
-.extension-history-count {
-  @apply ml-1.5 inline-block rounded-full
-          bg-indigo-50 px-2 py-0.5
-          text-xs text-indigo-600;
-}
-
-.extension-history-chevron {
-  @apply text-xl transition-transform
-          duration-150 ease-out;
-}
-
-.extension-history[open] .extension-history-chevron {
-  @apply rotate-180;
-}
-
-.extension-history-list {
-  @apply mt-4 grid gap-3;
-}
-
-.extension-history-item {
-  @apply min-w-0 rounded-xl
-          border border-slate-200
-          bg-slate-50 p-4
-          max-[640px]:p-3;
-}
-
-.extension-history-top {
-  @apply flex flex-wrap items-start
-          justify-between gap-3;
-}
-
-.extension-history-days {
-  @apply m-0 text-[15px]
-          font-bold text-slate-900;
-}
-
-.extension-history-date {
-  @apply mt-1.25 text-xs text-slate-500;
-}
-
-/* Extension History Status - Status history perpanjangan */
-.extension-history-status {
-  @apply inline-block whitespace-nowrap
-          rounded-full px-2.5 py-1.25
-          text-xs font-semibold
-          max-[640px]:text-[11px];
-}
-
-.extension-history-status.pending {
-  @apply bg-indigo-100 text-indigo-700;
-}
-
-.extension-history-status.review {
-  @apply bg-amber-100 text-amber-800;
-}
-
-.extension-history-status.approved {
-  @apply bg-green-100 text-green-700;
-}
-
-.extension-history-status.rejected,
-.extension-history-status.expired {
-  @apply bg-red-100 text-red-800;
-}
-
-.extension-history-message {
-  @apply mt-3 text-[13px]
-          leading-[1.6] text-slate-600;
-}
-
-.extension-history-no-proof {
-  @apply mt-3 text-xs text-slate-400;
-}
-
-/* ========================================
-   Extension History - Payment Proof Details
-   ======================================== */
-
-.extension-proof-details {
-  @apply mt-3.5;
-}
-
-.extension-proof-toggle {
-  @apply inline-block cursor-pointer
-          text-[13px] font-semibold
-          text-indigo-600 hover:underline;
-}
-
-.extension-proof-content {
-  @apply mt-3 rounded-[10px]
-          border border-slate-200
-          bg-white p-3 text-center;
-}
-
-.extension-proof-image {
-  @apply mx-auto block w-auto
-          max-width: 100%; max-height: 90px;
-          rounded-lg object-contain
-          max-[640px]:max-height: 65px;
-}
-
-.extension-proof-link {
-  @apply mt-2.5 inline-block
-          text-[13px] font-semibold
-          text-indigo-600 underline;
-}
-
-.extension-history-toggle:focus-visible,
-.extension-proof-toggle:focus-visible,
-.extension-proof-link:focus-visible {
-  @apply outline-2 outline-offset-3
-          outline-indigo-500;
-}
-
-#rental-list [hidden],
-#rental-list > [hidden] {
-  display: none !important;
-}
-
-/* ========================================
-   Customer - Order Receipt (Struk Pembayaran)
-   ======================================== */
-
-.receipt-divider {
-  @apply my-4.5 border-t
-          border-dashed border-slate-400
-          print:my-3;
-}
-
-.receipt-row {
-  @apply my-2.25 flex justify-between
-          gap-4 text-[13px];
-}
-
-.receipt-row span:first-child {
-  @apply text-slate-500;
-}
-
-.receipt-row strong,
-.receipt-row span:last-child {
-  @apply min-w-0 wrap-anywhere text-right;
-}
-
-.receipt-action {
-  @apply flex-1 cursor-pointer
-          rounded-lg border-0 p-3
-          text-center text-sm font-semibold
-          no-underline
-          transition-colors duration-150
-          focus-visible:outline-2
-          focus-visible:outline-offset-2
-          focus-visible:outline-indigo-500;
-}
-
-/* ========================================
+
+  .extend-modal-title {
+    @apply m-0 text-2xl font-bold
+            leading-[1.2] text-slate-900;
+  }
+
+  .extend-modal-close {
+    @apply cursor-pointer rounded-[10px]
+            border border-slate-300 bg-white
+            px-3 py-2 text-slate-700
+            transition-all duration-150 ease-out
+            hover:-translate-y-px
+            hover:border-slate-400
+            hover:bg-slate-50
+            active:scale-98;
+  }
+
+  /* Extension Request Form */
+
+  .extend-field {
+    @apply relative mt-3.5;
+  }
+
+  .extend-field label {
+    @apply mb-2 block text-sm
+            font-medium text-slate-700;
+  }
+
+  .extend-field select {
+    @apply block min-h-11.5 w-full
+            cursor-pointer appearance-auto
+            rounded-[10px] border border-slate-300
+            bg-white px-3.5 py-2.5
+            text-sm leading-normal text-slate-800
+            focus:border-indigo-500
+            focus:outline-2
+            focus:outline-offset-2
+            focus:outline-indigo-500;
+  }
+
+  .extend-field select option {
+    @apply bg-white text-slate-800;
+  }
+
+  .extend-device-name {
+    @apply mb-2 font-semibold text-slate-900;
+  }
+
+  .extend-price {
+    @apply mt-4.5 text-[1.35rem]
+            font-bold text-slate-900;
+  }
+
+  .extend-note {
+    @apply mt-1.5 text-xs text-slate-500;
+  }
+
+  .extend-action {
+    @apply mt-5;
+  }
+
+  .extend-action .btn {
+    @apply min-h-11.5 w-full justify-center
+            rounded-[9px]
+            transition-[background-color,transform,box-shadow]
+            duration-150 ease-out
+            enabled:hover:bg-indigo-600
+            enabled:hover:-translate-y-0.5
+            enabled:hover:shadow-[0_5px_12px_rgba(99,102,241,.22)]
+            disabled:cursor-not-allowed
+            disabled:opacity-55
+            motion-reduce:transition-none;
+  }
+
+  .extend-error {
+    @apply mt-3 text-sm text-red-600;
+  }
+
+  /* Extension Payment Summary */
+
+  .extend-payment-summary {
+    @apply mt-3 rounded-xl
+            border border-slate-200
+            bg-slate-50 p-4.5 text-center
+            max-[640px]:p-3.5;
+  }
+
+  .extend-payment-label {
+    @apply text-[13px] font-medium text-slate-500;
+  }
+
+  .extend-qris {
+    @apply mx-auto mt-4 block object-contain;
+  }
+
+  .extend-payment-summary .extend-qris {
+    @apply mx-auto my-4.5 block
+            h-auto max-h-none w-full max-w-80
+            object-contain
+            max-[640px]:max-w-full;
+
+    image-rendering: auto;
+  }
+
+  .extend-payment-amount {
+    @apply mt-4 text-center text-[1.35rem]
+            font-bold text-slate-900;
+  }
+
+  .extend-payment-timer {
+    @apply mt-2 text-center
+            font-semibold text-red-600;
+  }
+
+  .extend-payment-summary .extend-payment-amount {
+    @apply mt-3 text-2xl font-bold;
+  }
+
+  .extend-payment-summary .extend-payment-timer {
+    @apply mt-1.5 text-sm font-semibold;
+  }
+
+  /* Extension Payment Proof Upload */
+
+  .extend-file-input {
+    @apply absolute overflow-hidden opacity-0;
+
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    clip-path: inset(50%);
+  }
+
+  .extend-upload-area {
+    display: flex !important;
+
+    @apply mt-2 min-h-30 cursor-pointer
+            flex-col items-center justify-center
+            rounded-xl border-2 border-dashed
+            border-slate-300 bg-slate-50
+            p-4.5 text-center
+            transition-[border-color,background-color]
+            duration-150 ease-out
+            hover:border-indigo-500
+            hover:bg-indigo-50
+            motion-reduce:transition-none;
+  }
+
+  .extend-field:has(.extend-file-input:focus-visible) .extend-upload-area {
+    @apply outline-2 outline-offset-3
+            outline-indigo-500;
+  }
+
+  .extend-upload-icon {
+    @apply mb-2.5 text-[26px]
+            leading-none text-indigo-500;
+  }
+
+  .extend-upload-title {
+    @apply text-sm font-semibold text-slate-700;
+  }
+
+  .extend-upload-hint {
+    @apply mt-1.25 text-xs text-slate-500;
+  }
+
+  /* Extension Payment Proof Preview */
+
+  .extend-preview-wrapper {
+    @apply mt-4 rounded-xl
+            border border-slate-200
+            bg-slate-50 p-3.5;
+  }
+
+  .extend-preview-wrapper[hidden] {
+    display: none !important;
+  }
+
+  .extend-preview-header {
+    @apply mb-3 flex items-center
+            justify-between gap-3
+            text-[13px] font-semibold
+            text-slate-700;
+  }
+
+  .extend-remove-proof {
+    @apply cursor-pointer border-0
+            bg-transparent text-[13px]
+            text-red-600 hover:underline;
+  }
+
+  .extend-preview-image {
+    @apply mx-auto block w-auto
+            max-w-full max-h-60
+            rounded-lg object-contain
+            max-[640px]:max-h-50;
+  }
+
+  .extend-file-name {
+    @apply mt-2.5 text-center text-xs
+            wrap-anywhere text-slate-500;
+  }
+
+  /* ========================================
+    Customer - Extension History
+    ======================================== */
+
+  .extension-history {
+    @apply mt-4.5 border-t
+            border-slate-200 pt-3.5;
+  }
+
+  .extension-history-toggle {
+    @apply flex cursor-pointer list-none
+            items-center justify-between gap-3
+            text-sm font-semibold text-slate-700;
+  }
+
+  .extension-history-toggle::-webkit-details-marker {
+    display: none;
+  }
+
+  .extension-history-count {
+    @apply ml-1.5 inline-block rounded-full
+            bg-indigo-50 px-2 py-0.5
+            text-xs text-indigo-600;
+  }
+
+  .extension-history-chevron {
+    @apply text-xl transition-transform
+            duration-150 ease-out;
+  }
+
+  .extension-history[open] .extension-history-chevron {
+    @apply rotate-180;
+  }
+
+  .extension-history-list {
+    @apply mt-4 grid gap-3;
+  }
+
+  .extension-history-item {
+    @apply min-w-0 rounded-xl
+            border border-slate-200
+            bg-slate-50 p-4
+            max-[640px]:p-3;
+  }
+
+  .extension-history-top {
+    @apply flex flex-wrap items-start
+            justify-between gap-3;
+  }
+
+  .extension-history-days {
+    @apply m-0 text-[15px]
+            font-bold text-slate-900;
+  }
+
+  .extension-history-date {
+    @apply mt-1.25 text-xs text-slate-500;
+  }
+
+  /* Extension History Status */
+
+  .extension-history-status {
+    @apply inline-block whitespace-nowrap
+            rounded-full px-2.5 py-1.25
+            text-xs font-semibold
+            max-[640px]:text-[11px];
+  }
+
+  .extension-history-status.pending {
+    @apply bg-indigo-100 text-indigo-700;
+  }
+
+  .extension-history-status.review {
+    @apply bg-amber-100 text-amber-800;
+  }
+
+  .extension-history-status.approved {
+    @apply bg-green-100 text-green-800;
+  }
+
+  .extension-history-status.rejected,
+  .extension-history-status.expired {
+    @apply bg-red-100 text-red-800;
+  }
+
+  .extension-history-message {
+    @apply mt-3 text-[13px]
+            leading-[1.6] text-slate-600;
+  }
+
+  .extension-history-no-proof {
+    @apply mt-3 text-xs text-slate-400;
+  }
+
+  /* Extension History - Payment Proof */
+
+  .extension-proof-details {
+    @apply mt-3.5;
+  }
+
+  .extension-proof-toggle {
+    @apply inline-block cursor-pointer
+            text-[13px] font-semibold
+            text-indigo-600 hover:underline;
+  }
+
+  .extension-proof-content {
+    @apply mt-3 rounded-[10px]
+            border border-slate-200
+            bg-white p-3 text-center;
+  }
+
+  .extension-proof-image {
+    @apply mx-auto block w-auto
+            max-w-full max-h-90
+            rounded-lg object-contain
+            max-[640px]:max-h-65;
+  }
+
+  .extension-proof-link {
+    @apply mt-2.5 inline-block
+            text-[13px] font-semibold
+            text-indigo-600 underline;
+  }
+
+  .extension-history-toggle:focus-visible,
+  .extension-proof-toggle:focus-visible,
+  .extension-proof-link:focus-visible {
+    @apply outline-2 outline-offset-3
+            outline-indigo-500;
+  }
+
+  #rental-list [hidden],
+  #rental-list > [hidden] {
+    display: none !important;
+  }
+
+  /* ========================================
+    Customer - Order Receipt
+    ======================================== */
+
+  .receipt-divider {
+    @apply my-4.5 border-t
+            border-dashed border-slate-400
+            print:my-3;
+  }
+
+  .receipt-row {
+    @apply my-2.25 flex justify-between
+            gap-4 text-[13px];
+  }
+
+  .receipt-row span:first-child {
+    @apply text-slate-500;
+  }
+
+  .receipt-row strong,
+  .receipt-row span:last-child {
+    @apply min-w-0 wrap-anywhere text-right;
+  }
+
+  .receipt-action {
+    @apply flex-1 cursor-pointer
+            rounded-lg border-0 p-3
+            text-center text-sm font-semibold
+            no-underline
+            transition-colors duration-150
+            focus-visible:outline-2
+            focus-visible:outline-offset-2
+            focus-visible:outline-indigo-500;
+  }
+
+  /* ========================================
    Customer - Overdue Rental Modal
    ======================================== */
 
-.overdue-modal {
-  @apply invisible fixed inset-0
-         z-[9999] grid place-items-center
-         bg-slate-950/65 p-6 opacity-0
-         transition-[opacity,visibility]
-         duration-200;
-}
+  .overdue-modal {
+    @apply invisible fixed inset-0
+           z-[9999] grid place-items-center
+           bg-slate-950/65 p-6 opacity-0
+           transition-[opacity,visibility]
+           duration-200;
+  }
 
-.overdue-modal[data-open] {
-  @apply visible opacity-100;
-}
+  .overdue-modal[data-open] {
+    @apply visible opacity-100;
+  }
 
-.overdue-modal-card {
-  @apply w-full max-w-95
-         rounded-[14px] bg-white
-         px-7 pt-8 pb-7 text-center
-         shadow-[0_20px_60px_rgba(0,0,0,.25)];
-
-  transform: translateY(16px) scale(0.95);
-  transition: transform 250ms;
-}
-
-.overdue-modal[data-open] .overdue-modal-card {
-  transform: translateY(0) scale(1);
-}
-
-.overdue-modal-icon {
-  @apply mx-auto mb-3.5 grid size-14
-         place-items-center rounded-full
-         bg-red-100 text-red-600;
-}
-
-.overdue-modal-title {
-  @apply font-display text-2xl
-         font-bold text-slate-900;
-}
-
-.overdue-modal-description {
-  @apply mt-2 mb-6 text-[15px]
-         leading-[1.6] text-slate-500;
-}
-
-.overdue-modal-actions {
-  @apply flex gap-3;
-}
-
-.overdue-modal-actions > * {
-  @apply flex-1 cursor-pointer
-         rounded-lg px-2 py-3
-         text-center text-[15px]
-         font-semibold no-underline;
-}
-
-.overdue-modal-cancel {
-  @apply border border-slate-200
-         bg-slate-100 text-slate-700;
-}
-
-.overdue-modal-primary {
-  @apply border border-indigo-600
-         bg-indigo-600 text-white
-         hover:bg-indigo-700;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .overdue-modal,
   .overdue-modal-card {
-    transition: none;
+    @apply w-full max-w-95
+           rounded-[14px] bg-white
+           px-7 pt-8 pb-7 text-center
+           shadow-[0_20px_60px_rgba(0,0,0,.25)];
+
+    transform: translateY(16px) scale(0.95);
+    transition: transform 250ms;
+  }
+
+  .overdue-modal[data-open] .overdue-modal-card {
+    transform: translateY(0) scale(1);
+  }
+
+  .overdue-modal-icon {
+    @apply mx-auto mb-3.5 grid size-14
+           place-items-center rounded-full
+           bg-red-100 text-red-600;
+  }
+
+  .overdue-modal-title {
+    @apply font-display text-2xl
+           font-bold text-slate-900;
+  }
+
+  .overdue-modal-description {
+    @apply mt-2 mb-6 text-[15px]
+           leading-[1.6] text-slate-500;
+  }
+
+  .overdue-modal-actions {
+    @apply flex gap-3;
+  }
+
+  .overdue-modal-actions > * {
+    @apply flex-1 cursor-pointer
+           rounded-lg px-2 py-3
+           text-center text-[15px]
+           font-semibold no-underline;
+  }
+
+  .overdue-modal-cancel {
+    @apply border border-slate-200
+           bg-slate-100 text-slate-700;
+  }
+
+  .overdue-modal-primary {
+    @apply border border-indigo-600
+           bg-indigo-600 text-white
+           hover:bg-indigo-700;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .overdue-modal,
+    .overdue-modal-card {
+      transition: none;
+    }
   }
 }
+
+/* Delivery Map - Leaflet Overrides */
+
+.novaps-order-page #delivery-map {
+  font-family: var(--font-sans);
+  background-color: var(--color-slate-200);
+}
+
+.novaps-order-page #delivery-map .leaflet-control-attribution {
+  font-size: 10px;
 }

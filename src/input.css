@@ -1,107 +1,47 @@
-/**
- * @file input.css
- * @description Entry point utama untuk Tailwind CSS v4 - mengimpor theme, component layers, dan source content paths
- * File ini adalah titik awal build CSS, mengonfigurasi design tokens, layer komponen, dan path scanning untuk class detection
- */
+@import "tailwindcss" source(none);
 
-@import "tailwindcss";
+/* Component Imports */
 
-/*
- * @source directive memberitahu Tailwind dimana mencari class utility yang digunakan di project
- * Path ini akan di-scan saat build untuk generate CSS hanya untuk class yang benar-benar dipakai
- * Termasuk file PHP di public/, komponen di src/components/, dan file JS
- */
-@source "../public/**/*.php";
-@source "../src/components/**/*.css";
-@source "../public/assets/js/**/*.js";
+@import "./components/shared.css";
+@import "./components/customer.css";
+@import "./components/admin.css";
+@import "./components/admin/units.css";
+@import "./components/admin/users.css";
+@import "./components/admin/time-remaining.css";
+@import "./components/print.css";
 
-/*
- * @theme mendefinisikan design tokens (design system) untuk NovaPS
- * Token ini bisa diakses via utility class Tailwind (contoh: bg-novaps-bg, text-novaps-text)
- * Menggunakan CSS custom properties untuk theming yang konsisten
- */
+/* Source Detection */
+
+@source "../public/index.php";
+@source "../public/pages";
+@source "../public/admin";
+@source "../public/assets/js";
+@source "../app/partials";
+
+/* Design Tokens */
+
 @theme {
-  /* Font family tokens */
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-display: "Poppins", system-ui, sans-serif;
-
-  /* Breakpoint tokens untuk responsive design */
-  --breakpoint-xs: 320px;
-  --breakpoint-2xs: 280px;
-
-  /* Warna brand NovaPS - Indigo sebagai primary */
-  --color-novaps-50: #eef2ff;
-  --color-novaps-100: #e0e7ff;
-  --color-novaps-200: #c7d2fe;
-  --color-novaps-300: #a5b4fc;
-  --color-novaps-400: #818cf8;
-  --color-novaps-500: #6366f1;
-  --color-novaps-600: #4f46e5;
-  --color-novaps-700: #4338ca;
-  --color-novaps-800: #3730a3;
-  --color-novaps-900: #312e81;
-  --color-novaps-950: #1e1b4b;
-
-  /* Semantic color tokens untuk background */
-  --color-novaps-bg: #f8fafc;        /* Background utama halaman (slate-50) */
-  --color-novaps-bg-elevated: #ffffff; /* Background elevated (card, modal) */
-  --color-novaps-bg-muted: #f1f5f9;   /* Background muted (disabled, secondary) */
-
-  /* Semantic color tokens untuk text */
-  --color-novaps-text: #0f172a;       /* Text utama (slate-900) */
-  --color-novaps-text-muted: #64748b;  /* Text sekunder (slate-500) */
-  --color-novaps-text-inverse: #ffffff; /* Text pada background gelap */
-
-  /* Semantic color tokens untuk border */
-  --color-novaps-border: #e2e8f0;     /* Border default (slate-200) */
-  --color-novaps-border-strong: #cbd5e1; /* Border lebih tebal (slate-300) */
-
-  /* Semantic color tokens untuk status */
-  --color-novaps-success: #16a34a;     /* Hijau - success/available */
-  --color-novaps-warning: #eab308;     /* Kuning - warning/pending */
-  --color-novaps-danger: #dc2626;      /* Merah - danger/error */
-  --color-novaps-info: #0284c7;        /* Biru - info/delivery */
-
-  /* Shadow tokens untuk elevation */
-  --shadow-novaps-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-novaps-md: 0 4px 12px rgba(15, 23, 42, 0.08);
-  --shadow-novaps-lg: 0 12px 28px rgba(15, 23, 42, 0.12);
-  --shadow-novaps-xl: 0 20px 50px rgba(15, 23, 42, 0.18);
-  --shadow-novaps-focus: 0 0 0 3px rgba(99, 102, 241, 0.12);
-
-  /* Radius tokens untuk rounded corners */
-  --radius-novaps-sm: 6px;
-  --radius-novaps-md: 8px;
-  --radius-novaps-lg: 10px;
-  --radius-novaps-xl: 12px;
-  --radius-novaps-2xl: 14px;
-  --radius-novaps-3xl: 16px;
-  --radius-novaps-full: 9999px;
-
-  /* Transition tokens untuk animasi konsisten */
-  --transition-novaps-fast: 100ms ease-out;
-  --transition-novaps-base: 150ms ease-out;
-  --transition-novaps-slow: 250ms ease-out;
-
-  /* Z-index tokens untuk layering */
-  --z-novaps-dropdown: 40;
-  --z-novaps-modal-backdrop: 50;
-  --z-novaps-modal: 60;
-  --z-novaps-toast: 70;
-  --z-novaps-tooltip: 80;
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Poppins", "Inter", ui-sans-serif, sans-serif;
+    --color-tip: #0b2a5f;
 }
 
-/*
- * @layer components - Layer untuk komponen UI reusable
- * Mengimpor file CSS komponen yang menggunakan @apply Tailwind
- * Urutan import menentukan prioritas cascade (yang terakhir menang)
- */
-@layer components {
-  @import "./components/shared.css";     /* Komponen shared (button, input, card, dll) */
-  @import "./components/customer.css";   /* Komponen customer-facing (order form, rental, dll) */
-  @import "./components/admin.css";      /* Komponen admin panel (sidebar, table, modal, dll) */
-  @import "./components/admin/units.css";    /* Khusus halaman units (inventory & schedule) */
-  @import "./components/admin/users.css";    /* Khusus halaman users management */
-  @import "./components/admin/time-remaining.css"; /* Khusus halaman time remaining */
-  @import "./components/print.css";      /* Print stylesheet untuk receipt & reports */
+/* Global Base Styling */
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
