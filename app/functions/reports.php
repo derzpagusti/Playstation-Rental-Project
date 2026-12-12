@@ -125,38 +125,20 @@ function get_business_report(
                 CAST(:start AS TIMESTAMPTZ) AS start_at,
                 CAST(:end AS TIMESTAMPTZ) AS end_at
         ),
-        approved_extensions AS (
-            SELECT rental_id, SUM(extra_days) AS extra_days
-            FROM rental_extension
-            WHERE status = 'Approved'
-            GROUP BY rental_id
-        ),
         receipt_events AS (
             SELECT
                 p.paid_at AS receipt_at,
                 p.payment_method AS method,
-
-                SUM(
-                    (
-                        r.duration_hours / 24
-                        - COALESCE(e.extra_days, 0)
-                    ) * r.price_per_day
-                ) + b.shipping_cost AS amount,
-
+                SUM(r.initial_cost) + b.shipping_cost AS amount,
                 0 AS extension_count
-
             FROM payment p
-            JOIN booking b
-                ON b.booking_id = p.booking_id
-            JOIN rental r
-                ON r.booking_id = b.booking_id
-            LEFT JOIN approved_extensions e
-                ON e.rental_id = r.rental_id
+                JOIN booking b ON b.booking_id = p.booking_id
+                JOIN v_rental_financials r ON r.booking_id = b.booking_id
             CROSS JOIN bounds x
 
             WHERE p.payment_status = 'Paid'
-              AND p.paid_at >= x.start_at
-              AND p.paid_at < x.end_at
+            AND p.paid_at >= x.start_at
+            AND p.paid_at < x.end_at
 
             GROUP BY
                 b.booking_id,
@@ -174,13 +156,12 @@ function get_business_report(
                 1 AS extension_count
 
             FROM rental_extension e
-            JOIN rental r
-                ON r.rental_id = e.rental_id
+            JOIN rental r ON r.rental_id = e.rental_id
             CROSS JOIN bounds x
 
             WHERE e.status = 'Approved'
-              AND e.reviewed_at >= x.start_at
-              AND e.reviewed_at < x.end_at
+            AND e.reviewed_at >= x.start_at
+            AND e.reviewed_at < x.end_at
         )
 
         SELECT

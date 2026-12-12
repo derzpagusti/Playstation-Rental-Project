@@ -23,38 +23,30 @@ function get_unpaid_booking(PDO $pdo, int $customerId): ?array
     // Menyiapkan query untuk mencari booking pending dengan metode QRIS yang belum kadaluarsa
     $stmt = $pdo->prepare(
         "SELECT
-            b.booking_code,
-            p.payment_method,
-            p.payment_status,
+            booking_code,
+            payment_method,
+            payment_status,
             to_char(
-                p.payment_expires_at,
+                payment_expires_at,
                 'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM'
             ) AS expires_at,
             CASE
-                WHEN p.payment_expires_at IS NULL THEN NULL
+                WHEN payment_expires_at IS NULL THEN NULL
                 ELSE GREATEST(
                     0,
                     CEIL(EXTRACT(EPOCH FROM (
-                        p.payment_expires_at - statement_timestamp()
+                        payment_expires_at - statement_timestamp()
                     )))
                 )::INTEGER
             END AS seconds_left,
-            (
-                SELECT COALESCE(SUM(r.total_cost), 0)
-                FROM v_rental r
-                WHERE r.booking_id = b.booking_id
-            ) + b.shipping_cost AS total_cost
-        FROM booking b
-        JOIN payment p
-            ON p.booking_id = b.booking_id
-        WHERE b.customer_id = :customer_id
-        AND b.fulfillment_status = 'Pending'
-        AND p.payment_status = 'Pending'
-        AND p.payment_method = 'QRIS'
-        AND p.payment_expires_at > statement_timestamp()
-        ORDER BY
-            p.payment_expires_at ASC,
-            b.booking_id ASC
+            total_cost
+        FROM v_booking_summary
+        WHERE customer_id = :customer_id
+            AND fulfillment_status = 'Pending'
+            AND payment_status = 'Pending'
+            AND payment_method = 'QRIS'
+            AND payment_expires_at > statement_timestamp()
+        ORDER BY payment_expires_at ASC, booking_id ASC
         LIMIT 1"
     );
 
@@ -263,31 +255,27 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
     // Mengambil ringkasan booking dan status pembayaran
     $stmt = $pdo->prepare(
         "SELECT
-            b.booking_id,
-            b.booking_code,
+            s.booking_id,
+            s.booking_code,
             b.address_snapshot,
-            b.created_at,
-            b.scheduled_at,
-            b.fulfillment_status,
+            s.created_at,
+            s.scheduled_at,
+            s.fulfillment_status,
             b.shipped_at,
             b.completed_at,
             b.cancel_reason,
-            p.payment_method,
-            p.payment_status,
-            p.payment_expires_at,
+            s.payment_method,
+            s.payment_status,
+            s.payment_expires_at,
             p.payment_proof_url,
-            b.shipping_cost,
-            COALESCE(
-                (
-                    SELECT SUM(r.total_cost)
-                    FROM v_rental r
-                    WHERE r.booking_id = b.booking_id
-                ), 0
-            ) + b.shipping_cost AS total_cost
-         FROM booking b
-         JOIN payment p ON p.booking_id = b.booking_id
-         WHERE b.customer_id = :customer_id
-         ORDER BY b.created_at DESC, b.booking_id DESC"
+            s.shipping_cost,
+            s.rental_subtotal,
+            s.total_cost
+        FROM v_booking_summary s
+            JOIN booking b ON b.booking_id = s.booking_id
+            JOIN payment p ON p.booking_id = s.booking_id
+        WHERE s.customer_id = :customer_id
+        ORDER BY s.created_at DESC, s.booking_id DESC"
     );
 
     // Eksekusi query utama
@@ -417,7 +405,7 @@ function get_customer_bookings(PDO $pdo, int $customerId): array
             'status' => $uiStatus,
             'rental_statuses' => $rentalStatuses,
             'shipping_cost' => (int) $booking['shipping_cost'],
-            'rental_subtotal' => (float) $booking['total_cost'] - (int) $booking['shipping_cost'],
+            'rental_subtotal' => (float) $booking['rental_subtotal'],
             'total_cost' => (float) $booking['total_cost'],
             'payment' => [
                 'expires_at' => $expiresAt?->format(DATE_ATOM),
