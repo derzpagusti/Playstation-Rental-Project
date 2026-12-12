@@ -1,4 +1,3 @@
-
 <?php
 
 if (PHP_SAPI !== 'cli') {
@@ -105,10 +104,7 @@ function confirm_fresh(): void
     }
 }
 
-function fresh_database(
-    PDO $pdo,
-    bool $withDemo
-): void {
+function fresh_database(PDO $pdo, bool $withDemo): void {
     confirm_fresh();
 
     $sql = file_get_contents(__DIR__ . '/reset.sql');
@@ -127,6 +123,7 @@ function fresh_database(
     ensure_tracking_table($pdo);
 
     run_folder($pdo, 'migrations');
+    run_folder($pdo, 'views');
     run_folder($pdo, 'seeders');
 
     if ($withDemo) {
@@ -140,6 +137,7 @@ switch ($command) {
     case 'migrations':
         ensure_tracking_table($pdo);
         run_folder($pdo, 'migrations');
+        run_folder($pdo, 'views');
         break;
 
     case 'seeders':
@@ -154,11 +152,16 @@ switch ($command) {
     case 'fresh-demo':
         fresh_database($pdo, true);
         break;
+    
+    case 'views':
+        ensure_tracking_table($pdo);
+        run_folder($pdo, 'views');
+        break;
 
     default:
         exit(
             "Perintah tidak dikenal.\n" .
-            "Gunakan: migrations | seeders | " .
+            "Gunakan: migrations | views | seeders | " .
             "fresh | fresh-demo\n"
         );
 }
